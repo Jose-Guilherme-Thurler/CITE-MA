@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sisteminha Embrapa — Painel Analítico</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+
+:root {
+  --ink:       #0e1a14;
+  --forest:    #1a3c34;
+  --moss:      #2e7d32;
+  --fern:      #4caf50;
+  --mist:      #e8f5e9;
+  --amber:     #ff8f00;
+  --flame:     #bf360c;
+  --violet:    #4a148c;
+  --teal:      #004d40;
+  --indigo:    #1a237e;
+  --paper:     #f7f9f7;
+  --rule:      #d0e8d0;
+  --gold:      #f9c846;
+  --cream:     #fffdf5;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+/* ── MASTHEAD ── */
+.masthead {
+  background: var(--forest);
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+.masthead::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 40px,
+    rgba(255,255,255,.025) 40px,
+    rgba(255,255,255,.025) 41px
+  );
+}
+.masthead-inner {
+  position: relative; z-index: 1;
+  max-width: 1400px; margin: 0 auto;
+  padding: 3rem 2.5rem 2rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: end;
+  border-bottom: 3px solid var(--gold);
+}
+.masthead h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(1.8rem, 3.5vw, 3rem);
+  color: #fff;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.masthead h1 em {
+  font-style: italic;
+  color: var(--gold);
+}
+.masthead-meta {
+  color: rgba(255,255,255,.55);
+  font-size: .75rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  font-family: 'DM Mono', monospace;
+  text-align: right;
+  line-height: 1.8;
+}
+
+/* ── NAV ── */
+.nav-strip {
+  background: var(--ink);
+  position: sticky; top: 0; z-index: 100;
+  border-bottom: 2px solid var(--gold);
+}
+.nav-inner {
+  max-width: 1400px; margin: 0 auto;
+  padding: 0 2.5rem;
+  display: flex; gap: 0; overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-inner::-webkit-scrollbar { display: none; }
+.nav-btn {
+  font-family: 'Syne', sans-serif;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.5);
+  background: none; border: none;
+  padding: .85rem 1.1rem;
+  cursor: pointer;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  transition: all .2s;
+}
+.nav-btn:hover { color: #fff; }
+.nav-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* ── MAIN ── */
+.main {
+  max-width: 1400px; margin: 0 auto;
+  padding: 2.5rem;
+}
+
+/* ── SECTIONS ── */
+.section { display: none; }
+.section.active { display: block; }
+
+/* ── SECTION HEADER ── */
+.section-header {
+  display: flex; align-items: baseline; gap: 1rem;
+  margin-bottom: 2rem;
+  border-bottom: 2px solid var(--rule);
+  padding-bottom: 1rem;
+}
+.section-num {
+  font-family: 'DM Mono', monospace;
+  font-size: .7rem;
+  color: var(--gold);
+  background: var(--forest);
+  padding: .2rem .5rem;
+  border-radius: 2px;
+  letter-spacing: .1em;
+}
+.section-header h2 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.6rem;
+  color: var(--forest);
+  font-weight: 400;
+}
+.section-desc {
+  font-size: .82rem;
+  color: #5a7060;
+  margin-bottom: 2rem;
+  line-height: 1.6;
+  max-width: 740px;
+  border-left: 3px solid var(--fern);
+  padding-left: 1rem;
+}
+
+/* ── CHART GRID ── */
+.chart-grid { display: grid; gap: 2rem; }
+.chart-grid-2 { grid-template-columns: 1fr 1fr; }
+.chart-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 900px) {
+  .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; }
+}
+
+/* ── CHART CARD ── */
+.card {
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.card-header {
+  padding: .7rem 1.2rem;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-title {
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.card-subtitle {
+  font-size: .65rem;
+  font-family: 'DM Mono', monospace;
+  color: rgba(255,255,255,.6);
+}
+.card-body { padding: 1.2rem; position: relative; }
+.card canvas { display: block; }
+
+/* header colour variants */
+.ch-forest .card-header { background: var(--forest); }
+.ch-orange .card-header { background: var(--flame); }
+.ch-red    .card-header { background: #b71c1c; }
+.ch-purple .card-header { background: var(--violet); }
+.ch-indigo .card-header { background: var(--indigo); }
+.ch-teal   .card-header { background: var(--teal); }
+.ch-amber  .card-header { background: var(--amber); }
+
+/* ── KPI ROW ── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.kpi {
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 1.1rem 1.2rem;
+  border-left: 4px solid var(--moss);
+}
+.kpi-label {
+  font-size: .65rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #7a9480;
+  font-weight: 700;
+  margin-bottom: .35rem;
+}
+.kpi-value {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.5rem;
+  color: var(--forest);
+  line-height: 1;
+}
+.kpi-sub {
+  font-size: .65rem;
+  font-family: 'DM Mono', monospace;
+  color: #8a9e8a;
+  margin-top: .3rem;
+}
+.kpi.accent-red { border-left-color: var(--flame); }
+.kpi.accent-amber { border-left-color: var(--amber); }
+.kpi.accent-violet { border-left-color: var(--violet); }
+.kpi.accent-teal { border-left-color: var(--teal); }
+
+/* ── INSIGHT BOX ── */
+.insight {
+  background: var(--mist);
+  border: 1px solid var(--fern);
+  border-radius: 4px;
+  padding: .9rem 1.1rem;
+  font-size: .78rem;
+  line-height: 1.6;
+  color: #2a4a2a;
+  margin-top: 1rem;
+}
+.insight strong { color: var(--forest); }
+
+/* ── HEATMAP ── */
+.heatmap-wrap { overflow-x: auto; }
+.heatmap { border-collapse: collapse; font-size: .7rem; width: 100%; }
+.heatmap th {
+  background: var(--indigo); color: #fff;
+  padding: .4rem .6rem;
+  font-family: 'DM Mono', monospace;
+  font-size: .62rem; font-weight: 500;
+}
+.heatmap td {
+  padding: .4rem .5rem;
+  text-align: center;
+  font-family: 'DM Mono', monospace;
+  font-size: .68rem;
+  font-weight: 600;
+  border: 1px solid rgba(255,255,255,.3);
+  transition: opacity .15s;
+}
+.heatmap td:hover { opacity: .75; cursor: default; }
+.heatmap .row-label {
+  background: var(--indigo); color: #fff;
+  text-align: left; padding-left: .7rem;
+}
+.hm-hi   { background: #1b5e20; color: #fff; }
+.hm-mid  { background: #388e3c; color: #fff; }
+.hm-ok   { background: #81c784; color: #1a3c34; }
+.hm-lo   { background: #fff9c4; color: #555; }
+
+/* ── RADAR (canvas container) ── */
+.radar-wrap { max-width: 480px; margin: 0 auto; }
+
+/* ── COMBO EXPLORER ── */
+.combo-controls {
+  display: flex; gap: 1rem; flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+.filter-group { display: flex; flex-direction: column; gap: .3rem; }
+.filter-label {
+  font-size: .65rem; letter-spacing: .1em;
+  text-transform: uppercase; color: #7a9480; font-weight: 700;
+}
+.filter-group select {
+  font-family: 'Syne', sans-serif;
+  font-size: .78rem;
+  border: 1.5px solid var(--rule);
+  border-radius: 4px;
+  padding: .45rem .7rem;
+  background: #fff; color: var(--ink);
+  cursor: pointer;
+  min-width: 160px;
+}
+.filter-group select:focus { outline: none; border-color: var(--moss); }
+
+.combo-table { width: 100%; border-collapse: collapse; font-size: .73rem; }
+.combo-table thead th {
+  background: var(--indigo); color: #fff;
+  padding: .55rem .8rem;
+  text-align: left;
+  font-size: .65rem; letter-spacing: .08em; text-transform: uppercase;
+}
+.combo-table tbody tr { border-bottom: 1px solid var(--rule); transition: background .12s; }
+.combo-table tbody tr:hover { background: var(--mist); }
+.combo-table td { padding: .45rem .8rem; }
+.combo-table td:nth-child(4), .combo-table td:nth-child(5) {
+  font-family: 'DM Mono', monospace; text-align: right;
+}
+.rank-badge {
+  display: inline-block;
+  font-family: 'DM Mono', monospace;
+  font-size: .6rem; font-weight: 700;
+  padding: .15rem .4rem;
+  border-radius: 2px;
+  background: var(--indigo); color: #fff;
+  min-width: 2rem; text-align: center;
+}
+.rank-badge.top10 { background: var(--forest); }
+.rank-badge.bot10 { background: var(--flame); }
+.benefit-bar {
+  display: flex; align-items: center; gap: .5rem;
+}
+.benefit-bar-fill {
+  height: 8px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--moss), var(--fern));
+  transition: width .3s;
+  min-width: 2px;
+}
+
+/* ── FOOTER ── */
+.footer {
+  background: var(--ink);
+  color: rgba(255,255,255,.35);
+  font-size: .65rem;
+  font-family: 'DM Mono', monospace;
+  text-align: center;
+  padding: 1.5rem;
+  margin-top: 4rem;
+  letter-spacing: .06em;
+}
+
+/* ── ANNOTATIONS ── */
+.annotation {
+  position: absolute;
+  font-size: .62rem;
+  font-family: 'DM Mono', monospace;
+  color: var(--flame);
+  font-weight: 600;
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div>
+      <p style="font-family:'DM Mono',monospace;font-size:.7rem;color:rgba(255,255,255,.45);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.6rem">Embrapa Meio-Norte · Análise Econômica</p>
+      <h1>Sisteminha <em>Embrapa</em><br>Painel Analítico Integrado</h1>
+    </div>
+    <div class="masthead-meta">
+      Família de 4 pessoas<br>
+      Horizonte: 60 meses / 20 anos<br>
+      Taxa: 0,81% a.m. (juro real)<br>
+      Base: CEASA/MA · CONAB · IBGE<br>
+      Maranhão · 2025–2026
+    </div>
+  </div>
+</header>
+
+<nav class="nav-strip">
+  <div class="nav-inner">
+    <button class="nav-btn active" data-section="payback">01 · Payback</button>
+    <button class="nav-btn" data-section="tco">02 · TCO 20a</button>
+    <button class="nav-btn" data-section="vpi">03 · Inflação</button>
+    <button class="nav-btn" data-section="icn">04 · Nutrição</button>
+    <button class="nav-btn" data-section="sensibilidade">05 · Sensibilidade</button>
+    <button class="nav-btn" data-section="combinacoes">06 · Combinações</button>
+    <button class="nav-btn" data-section="contexto">07 · Contexto</button>
+  </div>
+</nav>
+
+<main class="main">
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- 01 PAYBACK                                     -->
+<!-- ══════════════════════════════════════════════ -->
+<section class="section active" id="payback">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <h2>Retorno do Investimento & Payback Descontado</h2>
+  </div>
+  <p class="section-desc">Evolução do saldo de valor presente acumulado ao longo dos 60 meses do projeto. O cruzamento da curva com o eixo zero indica o payback descontado — momento em que o investimento inicial é recuperado considerando o custo do capital (0,81% a.m.).</p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="kpi-label">VPL 5 anos — Ferrocimento</div><div class="kpi-value">R$ 137k</div><div class="kpi-sub">Riqueza líquida gerada</div></div>
+    <div class="kpi"><div class="kpi-label">VPL 5 anos — Geomembrana</div><div class="kpi-value">R$ 141k</div><div class="kpi-sub">Menor CAPEX inicial</div></div>
+    <div class="kpi accent-amber"><div class="kpi-label">Payback Descontado — Ferro</div><div class="kpi-value">8 meses</div><div class="kpi-sub">Retorno muito acelerado</div></div>
+    <div class="kpi accent-teal"><div class="kpi-label">Payback Descontado — Geo</div><div class="kpi-value">7 meses</div><div class="kpi-sub">1 mês mais rápido</div></div>
+    <div class="kpi accent-violet"><div class="kpi-label">TIR — Ferrocimento</div><div class="kpi-value">13,9%/mês</div><div class="kpi-sub">vs. 0,81% exigida</div></div>
+    <div class="kpi accent-red"><div class="kpi-label">Razão Custo-Benefício</div><div class="kpi-value">9,53×</div><div class="kpi-sub">Para cada R$1 → R$9,53</div></div>
+  </div>
+
+  <div class="card ch-forest">
+    <div class="card-header">
+      <span class="card-title">Saldo de VP Acumulado — 60 Meses</span>
+      <span class="card-subtitle">R$ mil · linha pontilhada = Geomembrana</span>
+    </div>
+    <div class="card-body">
+      <canvas id="chartPayback" height="90"></canvas>
+    </div>
+  </div>
+
+  <div class="insight" style="margin-top:1.5rem">
+    <strong>Leitura:</strong> Ambas as curvas partem negativas no mês 0 (o CAPEX), caem levemente enquanto o sistema se estabelece, e cruzam o zero nos meses 7–8. A diferença entre os dois sistemas ao final de 5 anos é de apenas <strong>R$ 3,8k</strong> — menos de 3% do VPL total — tornando a escolha do tipo de tanque essencialmente uma decisão de fluxo de caixa inicial, não de rentabilidade de longo prazo.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- 02 TCO                                         -->
+<!-- ══════════════════════════════════════════════ -->
+<section class="section" id="tco">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <h2>Custo Total de Propriedade — 20 Anos</h2>
+  </div>
+  <p class="section-desc">Soma a valor presente de todos os custos ao longo de 20 anos: CAPEX inicial, OPEX recorrente e reposição do tanque (somente geomembrana, no ano 10). A comparação justa entre os dois sistemas exige esse horizonte, pois os tanques têm vidas úteis diferentes.</p>
+
+  <div class="kpi-row">
+    <div class="kpi accent-red"><div class="kpi-label">TCO 20a — Ferrocimento</div><div class="kpi-value">R$ 60,8k</div><div class="kpi-sub">Sem reposição do tanque</div></div>
+    <div class="kpi accent-teal"><div class="kpi-label">TCO 20a — Geomembrana</div><div class="kpi-value">R$ 58,0k</div><div class="kpi-sub">Inclui reposição ano 10</div></div>
+    <div class="kpi"><div class="kpi-label">Diferença Total 20 anos</div><div class="kpi-value">R$ 2,7k</div><div class="kpi-sub">Ferro R$1,1k/ano mais caro</div></div>
+    <div class="kpi accent-amber"><div class="kpi-label">PV da reposição (Geo, ano 10)</div><div class="kpi-value">R$ 1,1k</div><div class="kpi-sub">Erosão da vantagem inicial</div></div>
+  </div>
+
+  <div class="chart-grid chart-grid-2">
+    <div class="card ch-orange">
+      <div class="card-header">
+        <span class="card-title">Acumulação do TCO por Ano</span>
+        <span class="card-subtitle">R$ mil</span>
+      </div>
+      <div class="card-body">
+        <canvas id="chartTCOLine" height="160"></canvas>
+      </div>
+    </div>
+    <div class="card ch-orange">
+      <div class="card-header">
+        <span class="card-title">Decomposição do TCO Total (20 anos)</span>
+        <span class="card-subtitle">R$ mil — barras empilhadas</span>
+      </div>
+      <div class="card-body">
+        <canvas id="chartTCOBar" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Ponto crítico — ano 10:</strong> A reposição do tanque de geomembrana no décimo ano tem valor presente de R$ 1.070, reduzindo a vantagem de CAPEX de R$ 3.819 para apenas R$ 2.749 no horizonte de 20 anos. Em contextos com restrição de capital inicial, a geomembrana é claramente preferível. Em contextos onde durabilidade e ausência de manutenção são prioritários, a diferença de custo ao longo da vida útil é marginal.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- 03 VPI / INFLAÇÃO                              -->
+<!-- ══════════════════════════════════════════════ -->
+<section class="section" id="vpi">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <h2>Proteção Inflacionária — VPI 2015–2025</h2>
+  </div>
+  <p class="section-desc">Quantifica o diferencial anual entre o custo de comprar no varejo os alimentos produzidos pelo Sisteminha e o custo de produzi-los. O espaço entre as duas curvas é a proteção inflacionária — cresce com a inflação acumulada e permanece estável mesmo em anos de pico.</p>
+
+  <div class="kpi-row">
+    <div class="kpi accent-red"><div class="kpi-label">VPI Acumulado 2015–2025</div><div class="kpi-value">R$ 113k</div><div class="kpi-sub">4,6× o CAPEX do ferrocimento</div></div>
+    <div class="kpi accent-amber"><div class="kpi-label">VPI Médio Anual</div><div class="kpi-value">R$ 10,3k</div><div class="kpi-sub">R$ 856/mês de proteção</div></div>
+    <div class="kpi"><div class="kpi-label">Inflação Alimentos 2015–2025</div><div class="kpi-value">+104%</div><div class="kpi-sub">INPC — Alimentos e Bebidas</div></div>
+    <div class="kpi accent-teal"><div class="kpi-label">Custo de Produção (fixo)</div><div class="kpi-value">R$ 343/mês</div><div class="kpi-sub">Não acompanha o INPC</div></div>
+    <div class="kpi accent-violet"><div class="kpi-label">Pico — 2020 (COVID+seca)</div><div class="kpi-value">+15,5%</div><div class="kpi-sub">Maior choque inflacionário</div></div>
+    <div class="kpi"><div class="kpi-label">Proteção Mensal em 2025</div><div class="kpi-value">R$ 1.291</div><div class="kpi-sub">Cresceu 129% vs 2015</div></div>
+  </div>
+
+  <div class="card ch-red" style="margin-bottom:2rem">
+    <div class="card-header">
+      <span class="card-title">Custo da Cesta (Varejo) vs. Custo de Produção (Sisteminha)</span>
+      <span class="card-subtitle">R$/mês — a área sombreada entre as curvas é a proteção mensal</span>
+    </div>
+    <div class="card-body">
+      <canvas id="chartVPI" height="85"></canvas>
+    </div>
+  </div>
+
+  <div class="card ch-red">
+    <div class="card-header">
+      <span class="card-title">Inflação Alimentar Anual — INPC/IBGE (%)</span>
+      <span class="card-subtitle">Barras vermelhas = anos acima de 10% · verde = deflação</span>
+    </div>
+    <div class="card-body">
+      <canvas id="chartINPC" height="80"></canvas>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Blindagem estrutural:</strong> Nos anos de maior choque (2015: +12,4%; 2020: +15,5%; 2022: +11,9%), o custo de produção do Sisteminha cresceu muito menos do que os preços de varejo, porque os insumos agrícolas têm ciclos de preço distintos do INPC ao consumidor. A família com o Sisteminha não precisa escolher entre comer peixe e pagar a conta de luz quando a inflação sobe.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- 04 ICN                                         -->
+<!-- ══════════════════════════════════════════════ -->
+<section class="section" id="icn">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <h2>Índice de Cobertura Nutricional — ICN</h2>
+  </div>
+  <p class="section-desc">Razão entre o que o Sisteminha produz e o que a família de 4 pessoas necessita diariamente, conforme DRIs do IOM/FAO. Valores acima de 1,0 indicam cobertura completa; abaixo, gap que deve ser suprido pela dieta complementar.</p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="kpi-label">Nutrientes com ICN ≥ 100%</div><div class="kpi-value">5 / 11</div><div class="kpi-sub">Proteína, Vit C, B12, Hortaliças, Frutas</div></div>
+    <div class="kpi accent-red"><div class="kpi-label">Nutriente Crítico</div><div class="kpi-value">Zinco</div><div class="kpi-sub">ICN 41,6% — gap prioritário</div></div>
+    <div class="kpi accent-amber"><div class="kpi-label">2º Gap</div><div class="kpi-value">Ômega-3</div><div class="kpi-sub">ICN 75% — tilápia pobre em DHA/EPA</div></div>
+    <div class="kpi accent-violet"><div class="kpi-label">Destaque positivo</div><div class="kpi-value">Vitamina C</div><div class="kpi-sub">ICN 1.605% — couve e frutas</div></div>
+  </div>
+
+  <div class="chart-grid chart-grid-2">
+    <div class="card ch-purple">
+      <div class="card-header">
+        <span class="card-title">ICN por Nutriente — Barras Horizontais</span>
+        <span class="card-subtitle">Linha vermelha = 100% da necessidade FAO/OMS</span>
+      </div>
+      <div class="card-body">
+        <canvas id="chartICNBar" height="200"></canvas>
+      </div>
+    </div>
+    <div class="card ch-purple">
+      <div class="card-header">
+        <span class="card-title">Perfil Nutricional — Radar</span>
+        <span class="card-subtitle">Eixo externo = 200% da necessidade (capped em 500%)</span>
+      </div>
+      <div class="card-body radar-wrap">
+        <canvas id="chartRadar" height="260"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Complementação necessária:</strong> Os gaps de Zinco (41,6%) e Ômega-3 (26%) são estruturais do sistema — tilápia é pobre em gordura marinha e nenhuma hortaliça é rica em zinco biodisponível. Feijão (2,5 mg Zn/100g), castanhas e sementes resolvem o Zinco; a substituição parcial por tambaqui ou pacu resolve o Ômega-3, dado que peixes nativos da Amazônia têm perfil lipídico mais rico. O ICN alto de Cálcio (71,4%) é mais fácil de corrigir: leite ou iogurte complementam.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- 05 SENSIBILIDADE                               -->
+<!-- ══════════════════════════════════════════════ -->
+<section class="section" id="sensibilidade">
+  <div class="section-header">
+    <span class="section-num">05</span>
+    <h2>Análise de Sensibilidade Bivariada & Tornado</h2>
+  </div>
+  <p class="section-desc">Teste de estresse do VPL cruzando variações no custo da ração (principal custo variável) com variações no preço das hortaliças (principal componente de receita). Nenhuma das 81 combinações testadas gera VPL negativo.</p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="kpi-label">Cenário base — VPL Ferro</div><div class="kpi-value">R$ 110k</div><div class="kpi-sub">Ração 0% / Hortaliças 0%</div></div>
+    <div class="kpi accent-red"><div class="kpi-label">Pior cenário testado</div><div class="kpi-value">R$ 82k</div><div class="kpi-sub">Ração +50% / Hort. −40%</div></div>
+    <div class="kpi accent-teal"><div class="kpi-label">Melhor cenário</div><div class="kpi-value">R$ 138k</div><div class="kpi-sub">Ração −30% / Hort. +40%</div></div>
+    <div class="kpi accent-amber"><div class="kpi-label">Variável mais sensível</div><div class="kpi-value">Hortaliças</div><div class="kpi-sub">Impacto ~28k por ±20%</div></div>
+  </div>
+
+  <div class="card ch-indigo" style="margin-bottom:2rem">
+    <div class="card-header">
+      <span class="card-title">Mapa de Calor — VPL (R$ mil) · Ferrocimento</span>
+      <span class="card-subtitle">Linhas = variação custo da ração · Colunas = variação preço hortaliças · Amarelo = cenário base</span>
+    </div>
+    <div class="card-body">
+      <div class="heatmap-wrap" id="heatmapContainer"></div>
+    </div>
+  </div>
+
+  <div class="card ch-teal">
+    <div class="card-header">
+      <span class="card-title">Análise Tornado — Impacto de cada variável no VPL (variação ±20%)</span>
+      <span class="card-subtitle">Comprimento da barra = sensibilidade · R$ mil</span>
+    </div>
+    <div class="card-body">
+      <canvas id="chartTornado" height="100"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- 06 COMBINAÇÕES                                 -->
+<!-- ══════════════════════════════════════════════ -->
+<section class="section" id="combinacoes">
+  <div class="section-header">
+    <span class="section-num">06</span>
+    <h2>Espaço de Combinações — Hortaliças & Frutas</h2>
+  </div>
+  <p class="section-desc">4.050 combinações possíveis (1–4 verduras × 1–3 frutas), calculadas com os preços do CEASA/MA. A amplitude de R$ 865/mês entre a melhor e a pior combinação demonstra que a orientação técnica sobre cultura é tão relevante quanto o investimento em infraestrutura.</p>
+
+  <div class="kpi-row">
+    <div class="kpi accent-teal"><div class="kpi-label">Melhor combinação</div><div class="kpi-value">R$ 1.816/mês</div><div class="kpi-sub">Couve-Flor + Abacaxi</div></div>
+    <div class="kpi accent-red"><div class="kpi-label">Pior combinação</div><div class="kpi-value">R$ 951/mês</div><div class="kpi-sub">Milho + Melão Amarelo</div></div>
+    <div class="kpi"><div class="kpi-label">Amplitude</div><div class="kpi-value">R$ 865/mês</div><div class="kpi-sub">Impacto da escolha de cultura</div></div>
+    <div class="kpi accent-amber"><div class="kpi-label">Benefício médio</div><div class="kpi-value">R$ 1.350/mês</div><div class="kpi-sub">DP R$ 147/mês</div></div>
+  </div>
+
+  <div class="chart-grid chart-grid-2" style="margin-bottom:2rem">
+    <div class="card ch-indigo">
+      <div class="card-header">
+        <span class="card-title">Distribuição de Frequência — 4.050 Combinações</span>
+        <span class="card-subtitle">Nº de combinações por faixa de benefício total (R$/mês)</span>
+      </div>
+      <div class="card-body">
+        <canvas id="chartHistogram" height="160"></canvas>
+      </div>
+    </div>
+    <div class="card ch-indigo">
+      <div class="card-header">
+        <span class="card-title">Mapa de Preços — Verdura × Fruta</span>
+        <span class="card-subtitle">Cor = benefício total (verde escuro = maior)</span>
+      </div>
+      <div class="card-body">
+        <canvas id="chartScatter" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card ch-indigo">
+    <div class="card-header">
+      <span class="card-title">Top 20 Combinações</span>
+      <span class="card-subtitle">Ordenadas por benefício econômico total mensal</span>
+    </div>
+    <div class="card-body">
+      <div class="combo-controls">
+        <div class="filter-group">
+          <span class="filter-label">Filtrar por Verdura</span>
+          <select id="filterVeg">
+            <option value="">Todas</option>
+            <option>Couve-Flor</option><option>Feijão</option><option>Tomate</option>
+            <option>Aipim (mandioca)</option><option>Cenoura</option><option>Batata-Doce</option>
+            <option>Abóbora</option><option>Milho</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Filtrar por Fruta</span>
+          <select id="filterFruit">
+            <option value="">Todas</option>
+            <option>Abacaxi</option><option>Goiaba</option><option>Banana Nanica</option>
+            <option>Mamão Formosa</option><option>Melão Amarelo</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Nº de Verduras</span>
+          <select id="filterNVeg">
+            <option value="">Qualquer</option>
+            <option value="1">1</option><option value="2">2</option>
+            <option value="3">3</option><option value="4">4</option>
+          </select>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="combo-table">
+          <thead><tr>
+            <th>#</th><th>Verduras/Legumes</th><th>Frutas</th>
+            <th>Benefício/mês</th><th>Barra relativa</th>
+          </tr></thead>
+          <tbody id="comboTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- 07 CONTEXTO                                    -->
+<!-- ══════════════════════════════════════════════ -->
+<section class="section" id="contexto">
+  <div class="section-header">
+    <span class="section-num">07</span>
+    <h2>Contexto Socioeconômico — Maranhão</h2>
+  </div>
+  <p class="section-desc">O Sisteminha não existe no vácuo. Seu impacto deve ser lido contra o pano de fundo da renda real do trabalhador maranhense, do custo da cesta básica e da estrutura de gastos das famílias de baixa renda.</p>
+
+  <div class="kpi-row">
+    <div class="kpi accent-teal"><div class="kpi-label">Lucro Econ. Sisteminha</div><div class="kpi-value">R$ 3.140/mês</div><div class="kpi-sub">Após depreciação e custo de capital</div></div>
+    <div class="kpi"><div class="kpi-label">Equivalente em SM</div><div class="kpi-value">2,07 SM</div><div class="kpi-sub">SM = R$1.518 (base 2025)</div></div>
+    <div class="kpi accent-amber"><div class="kpi-label">Renda Média Trabalhador MA</div><div class="kpi-value">R$ 2.198/mês</div><div class="kpi-sub">3º tri 2025 — PNAD Contínua</div></div>
+    <div class="kpi accent-red"><div class="kpi-label">Cesta Básica — São Luís</div><div class="kpi-value">R$ 627/mês</div><div class="kpi-sub">44,6% do SM líquido</div></div>
+    <div class="kpi accent-violet"><div class="kpi-label">Proteína produzida/ano</div><div class="kpi-value">45,7 kg</div><div class="kpi-sub">R$ 0,09/g vs R$ 0,16/g varejo</div></div>
+    <div class="kpi"><div class="kpi-label">VPI acumulado / CAPEX</div><div class="kpi-value">4,6×</div><div class="kpi-sub">Proteção > investimento inicial</div></div>
+  </div>
+
+  <div class="chart-grid chart-grid-2">
+    <div class="card ch-forest">
+      <div class="card-header">
+        <span class="card-title">Lucro Sisteminha vs. Referências de Renda (R$/mês)</span>
+        <span class="card-subtitle">Maranhão · base 2025</span>
+      </div>
+      <div class="card-body">
+        <canvas id="chartContexto" height="160"></canvas>
+      </div>
+    </div>
+    <div class="card ch-forest">
+      <div class="card-header">
+        <span class="card-title">Composição do Benefício Econômico Mensal</span>
+        <span class="card-subtitle">Autoconsumo (economia) + Excedente (receita)</span>
+      </div>
+      <div class="card-body">
+        <canvas id="chartDonut" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight" style="margin-top:1.5rem">
+    <strong>Comparação fiscal:</strong> Manter 1.000 famílias em programa de cesta básica custa R$ 37,6 milhões em 5 anos (despesa corrente recorrente). Implementar 1.000 Sisteminhas exige R$ 24,5 milhões de capital único — e a partir do 40º mês o investimento se torna mais vantajoso que o custeio, gerando economia de R$ 13,1 milhões no ciclo.
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  Análise econômica integrada · Sisteminha Embrapa · Dados: CEASA/MA, CONAB, CEPEA, IBGE/INPC, DIEESE, FAO/OMS
+  &nbsp;·&nbsp; Gerado com base nos dados das planilhas de avaliação econômica · 2026
+</footer>
+
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+const DATA = {
+  months: Array.from({length:61},(_,i)=>i),
+  ferro_vpa: [-24510,-21119,-18011,-15163,-12441,-9830,-7344,-4972,-2718,-558,1504,3494,5406,7230,8973,10635,12209,13706,15124,16464,17728,18920,20037,21081,22055,22962,23803,24580,25295,25950,26548,27091,27580,28020,28411,28756,29057,29317,29537,29720,29867,29980,30062,30113,30137,30134,30106,30055,29982,29888,29776,29645,29498,29336,29160,28972,28773,28564,28346,28121,137437],
+  geo_vpa:   [-20692,-17301,-14175,-11283,-8618,-6154,-3868,-1767,181,2046,3829,5528,7147,8684,10142,11520,12819,14042,15190,16263,17264,18195,19057,19851,20580,21245,21847,22389,22872,23298,23670,23988,24256,24474,24645,24771,24855,24897,24901,24867,24797,24695,24561,24397,24205,23986,23742,23476,23188,22881,22555,22213,21855,21483,21098,20702,20295,19879,19454,19022,141256],
+  tco_years: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],
+  tco_ferro: [28421,31971,35193,38117,40772,43180,45361,47328,49097,50794,52096,53314,54455,55524,56527,57469,58352,59182,59960,60777],
+  tco_geo:   [24602,28152,31374,34299,36954,39362,41543,43509,45278,48045,48096,48314,49455,50524,51527,52469,53352,54182,54960,55728],
+  vpi_years: [2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],
+  vpi_basket:[927.87,1012.87,985.72,1023.49,1093.45,1263.39,1361.0,1522.77,1527.94,1644.0,1687.14],
+  vpi_prod:  [364.51,375.45,329.67,370.07,406.39,537.84,447.36,545.26,348.79,498.21,395.65],
+  vpi_infl:  [0.1237,0.0916,-0.0268,0.0383,0.0684,0.1553,0.0771,0.1191,0.0034,0.0759,0.0263],
+  icn: [
+    {name:'Vitamina C', icn:5.0, capped:true},
+    {name:'Hortaliças', icn:3.125},
+    {name:'Frutas', icn:2.5},
+    {name:'Prot. animal', icn:2.09},
+    {name:'Vitamina B12', icn:2.19},
+    {name:'Proteína total', icn:1.67},
+    {name:'Vitamina A', icn:0.958},
+    {name:'Ômega-3', icn:0.75},
+    {name:'Cálcio', icn:0.714},
+    {name:'Ferro', icn:0.706},
+    {name:'Zinco', icn:0.416},
+  ],
+  sens_ferro:[
+    [89.1,95.1,101.0,107.0,113.0,118.9,124.9,130.8,136.8],
+    [88.1,94.0,100.0,105.9,111.9,117.9,123.8,129.8,135.7],
+    [87.0,93.0,98.9,104.9,110.9,116.8,122.8,128.7,134.7],
+    [86.0,91.9,97.9,103.9,109.8,115.8,121.7,127.7,133.6],
+    [84.9,90.9,96.8,102.8,108.8,114.7,120.7,126.6,132.6],
+    [83.9,89.8,95.8,101.8,107.7,113.7,119.6,125.6,131.5],
+    [82.8,88.8,94.7,100.7,106.7,112.6,118.6,124.5,130.5],
+    [81.8,87.7,93.7,99.7,105.6,111.6,117.5,123.5,129.4],
+    [80.7,86.7,92.7,98.6,104.6,110.5,116.5,122.4,128.4],
+  ],
+  racao_labels:['-30%','-20%','-10%','0%','+10%','+20%','+30%','+40%','+50%'],
+  hort_labels:['-40%','-30%','-20%','-10%','0%','+10%','+20%','+30%','+40%'],
+  hist_bins:[900,950,1000,1050,1100,1150,1200,1250,1300,1350,1400,1450,1500,1550,1600,1650,1700,1750,1800],
+  hist_counts:[6,17,35,103,225,392,594,711,663,513,358,225,130,60,27,7,2,1,1],
+  top_combos:[
+    {rank:1,veg:'Couve-Flor',fruit:'Abacaxi',tb:1815.59},
+    {rank:2,veg:'Couve-Flor + Feijão',fruit:'Abacaxi',tb:1778.01},
+    {rank:3,veg:'Couve-Flor',fruit:'Goiaba + Abacaxi',tb:1748.22},
+    {rank:4,veg:'Feijão',fruit:'Abacaxi',tb:1740.42},
+    {rank:5,veg:'Couve-Flor + Tomate + Feijão',fruit:'Abacaxi',tb:1729.95},
+    {rank:6,veg:'Couve-Flor + Tomate',fruit:'Abacaxi',tb:1724.71},
+    {rank:7,veg:'Couve-Flor + Feijão',fruit:'Goiaba + Abacaxi',tb:1710.63},
+    {rank:8,veg:'Couve-Flor + Aipim + Feijão',fruit:'Abacaxi',tb:1708.63},
+    {rank:9,veg:'Couve-Flor + Feijão + Cenoura',fruit:'Abacaxi',tb:1707.13},
+    {rank:10,veg:'Couve-Flor + Aipim',fruit:'Abacaxi',tb:1692.73},
+    {rank:11,veg:'Couve-Flor + Cenoura',fruit:'Abacaxi',tb:1690.49},
+    {rank:12,veg:'Couve-Flor + Aipim + Tomate + Feijão',fruit:'Abacaxi',tb:1689.93},
+    {rank:13,veg:'Couve-Flor + Tomate + Feijão + Cenoura',fruit:'Abacaxi',tb:1688.81},
+    {rank:14,veg:'Tomate + Feijão',fruit:'Abacaxi',tb:1687.12},
+    {rank:15,veg:'Couve-Flor',fruit:'Goiaba',tb:1680.85},
+    {rank:16,veg:'Feijão',fruit:'Goiaba + Abacaxi',tb:1672.04},
+    {rank:17,veg:'Tomate + Feijão',fruit:'Goiaba + Abacaxi',tb:1627.78},
+    {rank:18,veg:'Couve-Flor',fruit:'Banana + Abacaxi',tb:1680.33},
+    {rank:4049,veg:'Milho',fruit:'Melão + Mamão',tb:974.80},
+    {rank:4050,veg:'Milho',fruit:'Melão Amarelo',tb:950.52},
+  ]
+};
+
+// Scatter approximation: group by avg veg/fruit price
+const SCATTER = [];
+const vegPrices = {'Couve-Flor':6.81,'Feijão':6.14,'Tomate':5.19,'Aipim (mandioca)':4.62,'Cenoura':4.58,'Batata-Doce':3.77,'Abóbora':2.65,'Milho':2.02};
+const fruitPrices = {'Abacaxi':8.43,'Goiaba':6.46,'Banana Nanica':4.44,'Mamão Formosa':4.35,'Melão Amarelo':3.64};
+const vegKeys = Object.keys(vegPrices); const fruitKeys = Object.keys(fruitPrices);
+for(let k=1;k<=4;k++) for(let m=1;m<=3;m++) {
+  for(const vc of combinations(vegKeys,k)) for(const fc of combinations(fruitKeys,m)) {
+    const vp = vc.reduce((s,v)=>s+vegPrices[v],0)/k;
+    const fp = fc.reduce((s,f)=>s+fruitPrices[f],0)/m;
+    const auto = 187.5+77.4+48*vp*0.85+36*fp*0.85;
+    const cash = 102*vp*0.70+54*fp*0.70+210;
+    SCATTER.push({x:+vp.toFixed(2),y:+fp.toFixed(2),tb:+(auto+cash).toFixed(0)});
+  }
+}
+function combinations(arr,k){if(k===0)return[[]];if(!arr.length)return[];const[h,...t]=arr;return[...combinations(t,k-1).map(c=>[h,...c]),...combinations(t,k)];}
+
+// ═══════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════
+const navBtns = document.querySelectorAll('.nav-btn');
+const sections = document.querySelectorAll('.section');
+navBtns.forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    navBtns.forEach(b=>b.classList.remove('active'));
+    sections.forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.section).classList.add('active');
+  });
+});
+
+// ═══════════════════════════════════════
+// CHART DEFAULTS
+// ═══════════════════════════════════════
+Chart.defaults.font.family = "'Syne', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#445544';
+const gridColor = 'rgba(0,80,0,.07)';
+const fmt = (v,prefix='R$ ',k=true) => prefix+(k? (v/1000).toFixed(1)+'k' : v.toLocaleString('pt-BR',{maximumFractionDigits:0}));
+
+// ═══════════════════════════════════════
+// C1: PAYBACK
+// ═══════════════════════════════════════
+new Chart(document.getElementById('chartPayback'),{
+  type:'line',
+  data:{
+    labels: DATA.months,
+    datasets:[
+      {label:'Ferrocimento', data:DATA.ferro_vpa.map(v=>+(v/1000).toFixed(1)),
+       borderColor:'#1a3c34', borderWidth:2.5, pointRadius:0, tension:.3, fill:false},
+      {label:'Geomembrana', data:DATA.geo_vpa.map(v=>+(v/1000).toFixed(1)),
+       borderColor:'#4caf50', borderWidth:2, borderDash:[6,4], pointRadius:0, tension:.3, fill:false},
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{
+      legend:{position:'bottom'},
+      tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: R$ ${ctx.parsed.y.toFixed(1)}k`}},
+      annotation:{annotations:{
+        zero:{type:'line',yMin:0,yMax:0,borderColor:'#bf360c',borderWidth:1.5,borderDash:[3,3]},
+      }}
+    },
+    scales:{
+      x:{title:{display:true,text:'Mês'},grid:{color:gridColor}},
+      y:{title:{display:true,text:'R$ mil'},grid:{color:gridColor},
+         ticks:{callback:v=>'R$'+v+'k'}}
+    }
+  }
+});
+
+// ═══════════════════════════════════════
+// C2: TCO LINE + BAR
+// ═══════════════════════════════════════
+new Chart(document.getElementById('chartTCOLine'),{
+  type:'line',
+  data:{
+    labels:DATA.tco_years,
+    datasets:[
+      {label:'Ferrocimento',data:DATA.tco_ferro.map(v=>+(v/1000).toFixed(1)),borderColor:'#bf360c',borderWidth:2.5,pointRadius:3,tension:.2,fill:false},
+      {label:'Geomembrana',data:DATA.tco_geo.map(v=>+(v/1000).toFixed(1)),borderColor:'#004d40',borderWidth:2,borderDash:[5,3],pointRadius:3,tension:.2,fill:false},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>`${c.dataset.label}: R$${c.parsed.y.toFixed(1)}k`}}},
+    scales:{x:{title:{display:true,text:'Ano'},grid:{color:gridColor}},
+            y:{title:{display:true,text:'R$ mil'},ticks:{callback:v=>'R$'+v+'k'},grid:{color:gridColor}}}
+  }
+});
+
+new Chart(document.getElementById('chartTCOBar'),{
+  type:'bar',
+  data:{
+    labels:['Ferrocimento','Geomembrana'],
+    datasets:[
+      {label:'CAPEX inicial',data:[24.5,20.7],backgroundColor:'#bf360c'},
+      {label:'PV OPEX 20 anos',data:[36.3,36.3],backgroundColor:'#e57373'},
+      {label:'PV Reposição tanque',data:[0,1.1],backgroundColor:'#f9c846'},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom'}},
+    scales:{x:{stacked:true},y:{stacked:true,title:{display:true,text:'R$ mil'},ticks:{callback:v=>'R$'+v+'k'},grid:{color:gridColor}}}
+  }
+});
+
+// ═══════════════════════════════════════
+// C3: VPI
+// ═══════════════════════════════════════
+const ctxVPI = document.getElementById('chartVPI').getContext('2d');
+const gradFill = ctxVPI.createLinearGradient(0,0,0,300);
+gradFill.addColorStop(0,'rgba(183,28,28,.15)');
+gradFill.addColorStop(1,'rgba(183,28,28,.0)');
+
+new Chart(ctxVPI,{
+  type:'line',
+  data:{
+    labels:DATA.vpi_years,
+    datasets:[
+      {label:'Cesta no varejo',data:DATA.vpi_basket,borderColor:'#b71c1c',borderWidth:2.5,
+       backgroundColor:gradFill,fill:'origin',pointRadius:4,tension:.3},
+      {label:'Custo de produção',data:DATA.vpi_prod,borderColor:'#2e7d32',borderWidth:2,
+       backgroundColor:'rgba(46,125,50,.08)',fill:'origin',pointRadius:4,tension:.3},
+    ]
+  },
+  options:{responsive:true,
+    plugins:{legend:{position:'bottom'},
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: R$${c.parsed.y.toFixed(0)}/mês`}}},
+    scales:{x:{grid:{color:gridColor}},y:{title:{display:true,text:'R$/mês'},grid:{color:gridColor},
+      ticks:{callback:v=>`R$${v}`}}}
+  }
+});
+
+new Chart(document.getElementById('chartINPC'),{
+  type:'bar',
+  data:{
+    labels:DATA.vpi_years,
+    datasets:[{
+      label:'INPC Alimentos',
+      data:DATA.vpi_infl,
+      backgroundColor: DATA.vpi_infl.map(v=>v>0.10?'#b71c1c':v>0.05?'#ff8f00':v<0?'#2e7d32':'#e57373'),
+      borderRadius:3,
+    }]
+  },
+  options:{responsive:true,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>`${(c.parsed.y*100).toFixed(1)}%`}}},
+    scales:{x:{grid:{color:gridColor}},
+            y:{title:{display:true,text:'% a.a.'},ticks:{callback:v=>`${(v*100).toFixed(0)}%`},grid:{color:gridColor}}}
+  }
+});
+
+// ═══════════════════════════════════════
+// C4: ICN BAR + RADAR
+// ═══════════════════════════════════════
+const icnSorted = [...DATA.icn].sort((a,b)=>a.icn-b.icn);
+const icnColors = icnSorted.map(d=>d.icn>=1.5?'#1b5e20':d.icn>=1.0?'#388e3c':d.icn>=0.75?'#ff8f00':'#b71c1c');
+
+new Chart(document.getElementById('chartICNBar'),{
+  type:'bar',
+  data:{
+    labels:icnSorted.map(d=>d.name+(d.capped?'*':'')),
+    datasets:[
+      {label:'ICN (múltiplo)',data:icnSorted.map(d=>+d.icn.toFixed(3)),backgroundColor:icnColors,borderRadius:3},
+      {label:'Referência 100%',data:icnSorted.map(()=>1),type:'line',borderColor:'#b71c1c',borderWidth:2,borderDash:[4,3],pointRadius:0,fill:false},
+    ]
+  },
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>`ICN: ${(c.parsed.x*100).toFixed(0)}%`}}},
+    scales:{x:{title:{display:true,text:'ICN (1,0 = 100% da necessidade)'},grid:{color:gridColor}},y:{grid:{display:false}}}
+  }
+});
+
+new Chart(document.getElementById('chartRadar'),{
+  type:'radar',
+  data:{
+    labels:DATA.icn.map(d=>d.name),
+    datasets:[
+      {label:'ICN Sisteminha',data:DATA.icn.map(d=>Math.min(d.icn*100,500)),
+       backgroundColor:'rgba(46,125,50,.15)',borderColor:'#2e7d32',borderWidth:2,pointBackgroundColor:'#2e7d32',pointRadius:3},
+      {label:'Necessidade (100%)',data:DATA.icn.map(()=>100),
+       backgroundColor:'transparent',borderColor:'rgba(183,28,28,.4)',borderWidth:1.5,borderDash:[4,3],pointRadius:0},
+    ]
+  },
+  options:{responsive:true,
+    plugins:{legend:{position:'bottom'}},
+    scales:{r:{min:0,max:500,ticks:{stepSize:100,callback:v=>v+'%',font:{size:8}},
+               grid:{color:'rgba(0,80,0,.1)'},pointLabels:{font:{size:9}}}}
+  }
+});
+
+// ═══════════════════════════════════════
+// C5: SENSITIVITY HEATMAP
+// ═══════════════════════════════════════
+function buildHeatmap(){
+  const container = document.getElementById('heatmapContainer');
+  const table = document.createElement('table');
+  table.className = 'heatmap';
+  
+  const thead = table.createTHead();
+  const hr = thead.insertRow();
+  const th0 = document.createElement('th');
+  th0.textContent = 'Ração ↓ / Hort. →';
+  hr.appendChild(th0);
+  DATA.hort_labels.forEach(h=>{
+    const th = document.createElement('th'); th.textContent = h; hr.appendChild(th);
+  });
+  
+  const tbody = table.createTBody();
+  DATA.sens_ferro.forEach((row,ri)=>{
+    const tr = tbody.insertRow();
+    const tdLabel = tr.insertCell(); tdLabel.className='row-label';
+    tdLabel.textContent = DATA.racao_labels[ri];
+    row.forEach((val,ci)=>{
+      const td = tr.insertCell();
+      td.textContent = val.toFixed(1);
+      const isBase = ri===3 && ci===4;
+      if(isBase){ td.style.background='#f9c846'; td.style.color='#1a3c34'; td.style.fontWeight='800'; }
+      else if(val>=120) td.className='hm-hi';
+      else if(val>=110) td.className='hm-mid';
+      else if(val>=90) td.className='hm-ok';
+      else td.className='hm-lo';
+      if(isBase) td.title='Cenário base';
+    });
+  });
+  container.appendChild(table);
+}
+buildHeatmap();
+
+// Tornado
+new Chart(document.getElementById('chartTornado'),{
+  type:'bar',
+  data:{
+    labels:['Energia elétrica','Preço dos ovos','Custo da ração','Taxa de desconto','Preço das frutas','Preço das hortaliças'],
+    datasets:[{
+      label:'Impacto no VPL (R$ mil)',
+      data:[0.5,2.0,4.1,6.2,9.0,28.4],
+      backgroundColor:['#004d40','#00695c','#00796b','#00897b','#26a69a','#1a3c34'],
+      borderRadius:3,
+    }]
+  },
+  options:{indexAxis:'y',responsive:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`±R$${c.parsed.x.toFixed(1)}k`}}},
+    scales:{x:{title:{display:true,text:'Impacto no VPL (R$ mil)'},grid:{color:gridColor}},y:{grid:{display:false}}}
+  }
+});
+
+// ═══════════════════════════════════════
+// C6: HISTOGRAM + SCATTER
+// ═══════════════════════════════════════
+new Chart(document.getElementById('chartHistogram'),{
+  type:'bar',
+  data:{
+    labels:DATA.hist_bins.slice(0,-1).map(b=>`R$${b}`),
+    datasets:[{
+      label:'Nº de combinações',
+      data:DATA.hist_counts,
+      backgroundColor:DATA.hist_counts.map((_,i)=>{
+        const val = DATA.hist_bins[i];
+        return val>=1700?'#1b5e20':val>=1400?'#388e3c':val>=1150?'#81c784':'#a5d6a7';
+      }),
+      borderRadius:2,
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>`${c.parsed.y} combinações`}}},
+    scales:{x:{title:{display:true,text:'Benefício total (R$/mês)'},ticks:{maxRotation:45,font:{size:9}},grid:{display:false}},
+            y:{title:{display:true,text:'Frequência'},grid:{color:gridColor}}}
+  }
+});
+
+// Scatter
+const minTB=Math.min(...SCATTER.map(p=>p.tb)), maxTB=Math.max(...SCATTER.map(p=>p.tb));
+const scatterColor = p=>{
+  const t=(p.tb-minTB)/(maxTB-minTB);
+  const r=Math.round(26+(1-t)*180), g=Math.round(125+t*80), b=Math.round(50+(1-t)*100);
+  return `rgba(${r},${g},${b},0.55)`;
+};
+new Chart(document.getElementById('chartScatter'),{
+  type:'scatter',
+  data:{datasets:[{
+    label:'Combinação',
+    data:SCATTER.map(p=>({x:p.x,y:p.y,tb:p.tb})),
+    backgroundColor:SCATTER.map(scatterColor),
+    pointRadius:4, pointHoverRadius:7,
+  }]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>`Verd R$${c.raw.x}/kg · Fruta R$${c.raw.y}/kg → R$${c.raw.tb}/mês`}}},
+    scales:{
+      x:{title:{display:true,text:'Preço médio verduras (R$/kg)'},grid:{color:gridColor},min:1.5,max:7.5},
+      y:{title:{display:true,text:'Preço médio frutas (R$/kg)'},grid:{color:gridColor},min:3,max:9},
+    }
+  }
+});
+
+// ═══════════════════════════════════════
+// COMBO TABLE + FILTERS
+// ═══════════════════════════════════════
+const allCombos = DATA.top_combos;
+function renderComboTable(combos){
+  const tbody = document.getElementById('comboTableBody');
+  tbody.innerHTML='';
+  const maxTB = Math.max(...allCombos.map(c=>c.tb));
+  combos.slice(0,40).forEach(c=>{
+    const tr = document.createElement('tr');
+    const isTop = c.rank<=10, isBot = c.rank>=4045;
+    const badgeClass = isTop?'rank-badge top10':isBot?'rank-badge bot10':'rank-badge';
+    const pct = ((c.tb-minTB)/(maxTB-minTB)*100).toFixed(1);
+    tr.innerHTML=`
+      <td><span class="${badgeClass}">${c.rank}</span></td>
+      <td>${c.veg}</td><td>${c.fruit}</td>
+      <td><strong>R$ ${c.tb.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></td>
+      <td><div class="benefit-bar"><div class="benefit-bar-fill" style="width:${Math.max(4,pct*1.5)}px"></div><span style="font-family:'DM Mono',monospace;font-size:.68rem;color:#7a9480">${pct}%</span></div></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+renderComboTable(allCombos);
+
+['filterVeg','filterFruit','filterNVeg'].forEach(id=>{
+  document.getElementById(id).addEventListener('change',()=>{
+    const veg = document.getElementById('filterVeg').value;
+    const fruit = document.getElementById('filterFruit').value;
+    const nv = document.getElementById('filterNVeg').value;
+    let filtered = allCombos;
+    if(veg) filtered = filtered.filter(c=>c.veg.includes(veg));
+    if(fruit) filtered = filtered.filter(c=>c.fruit.includes(fruit));
+    if(nv) filtered = filtered.filter(c=>c.veg.split('+').length===+nv);
+    renderComboTable(filtered.length?filtered:allCombos);
+  });
+});
+
+// ═══════════════════════════════════════
+// C7: CONTEXTO
+// ═══════════════════════════════════════
+new Chart(document.getElementById('chartContexto'),{
+  type:'bar',
+  data:{
+    labels:['Lucro Econ.\nSisteminha','Renda Média\nTrabalhador MA','1 Salário\nMínimo','Cesta Básica\nSão Luís'],
+    datasets:[{
+      data:[3139.75,2198.00,1518.00,626.82],
+      backgroundColor:['#1a3c34','#004d40','#2e7d32','#bf360c'],
+      borderRadius:4,
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>`R$${c.parsed.y.toLocaleString('pt-BR',{minimumFractionDigits:2})}/mês`}}},
+    scales:{x:{grid:{display:false}},
+            y:{title:{display:true,text:'R$/mês'},ticks:{callback:v=>`R$${v.toLocaleString('pt-BR')}`},grid:{color:gridColor}}}
+  }
+});
+
+new Chart(document.getElementById('chartDonut'),{
+  type:'doughnut',
+  data:{
+    labels:['Autoconsumo (economia)',  'Excedente (venda)'],
+    datasets:[{
+      data:[1634.64,1592.47],
+      backgroundColor:['#1a3c34','#4caf50'],
+      borderWidth:0, hoverOffset:8,
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom'},
+      tooltip:{callbacks:{label:c=>`R$${c.parsed.toLocaleString('pt-BR',{minimumFractionDigits:2})}/mês (${(c.parsed/(1634.64+1592.47)*100).toFixed(1)}%)`}}}
+  }
+});
+</script>
+</body>
+</html>

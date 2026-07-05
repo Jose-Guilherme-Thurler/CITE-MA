@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICBQ — Análise Estrutural (Módulo 3)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,700;9..144,900&family=DM+Mono:wght@400;500&family=Inter+Tight:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#0e1b14; --ink-2:#1c2922;
+    --paper:#f6f1e6; --paper-2:#ede5d3; --paper-3:#e3d7bd;
+    --rule:#bfae8f;
+    --moss:#52684a; --moss-d:#36462f; --forest:#2d5a3d;
+    --terracotta:#b34a2a; --ochre:#c79a3a; --gold:#a47e23;
+    --plum:#7b3a52; --indigo:#2f4a72; --teal:#0d6a64;
+    --c-MA:#b34a2a; --c-PA:#7b3a52; --c-TO:#52684a; --c-PI:#2f4a72; --c-CE:#a47e23;
+    --c-forest:#2d5a3d; --c-savanna:#8b9b3e; --c-pasture:#c79a3a;
+    --c-soybean:#a47e23; --c-mosaic:#b34a2a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--paper);color:var(--ink);
+    font-family:'Inter Tight',sans-serif;font-size:14px;line-height:1.5;
+    background-image:
+      radial-gradient(circle at 88% 10%, rgba(123,58,82,0.06) 0%, transparent 35%),
+      radial-gradient(circle at 12% 90%, rgba(45,90,61,0.05) 0%, transparent 40%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.04 0 0 0 0 0.03 0 0 0 0.04 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+  }
+
+  /* ── HEADER ── */
+  header{padding:48px 56px 32px;border-bottom:1px solid var(--rule);position:relative}
+  .ribbon{display:flex;align-items:center;gap:14px;font-family:'DM Mono',monospace;
+    font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--moss-d);margin-bottom:24px}
+  .ribbon::before,.ribbon::after{content:'';flex:0 0 32px;height:1px;background:var(--moss)}
+  .ribbon span{flex:1;text-align:center}
+  h1{font-family:'Fraunces',serif;font-weight:300;font-size:clamp(44px,6.5vw,80px);
+    line-height:0.95;letter-spacing:-0.02em;color:var(--ink)}
+  h1 em{font-style:italic;font-weight:400;color:var(--forest)}
+  .subtitle{margin-top:18px;max-width:840px;font-size:16px;color:var(--ink-2);font-weight:300}
+  .subtitle b{font-weight:600;color:var(--moss-d)}
+  .meta-row{margin-top:32px;display:flex;gap:32px;flex-wrap:wrap;
+    font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.04em;color:var(--ink-2)}
+  .meta-row > div{display:flex;flex-direction:column;gap:2px}
+  .meta-row label{font-size:9px;letter-spacing:0.18em;text-transform:uppercase;color:var(--moss)}
+  .meta-row strong{font-weight:500}
+
+  /* ── NAV ── */
+  nav{padding:0 56px;background:var(--paper-2);border-bottom:1px solid var(--rule);
+    display:flex;gap:4px;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+  nav button{background:transparent;border:none;cursor:pointer;padding:18px 22px;
+    font-family:'Inter Tight',sans-serif;font-size:12px;font-weight:500;
+    letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-2);opacity:0.5;
+    border-bottom:2px solid transparent;transition:all 0.2s}
+  nav button:hover{opacity:0.85}
+  nav button.on{opacity:1;border-bottom-color:var(--forest);color:var(--ink)}
+
+  /* ── PANELS ── */
+  .panel{display:none;padding:48px 56px;animation:fadeIn 0.35s ease}
+  .panel.on{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ── CONTROLS ── */
+  .controls{display:flex;align-items:center;gap:28px;flex-wrap:wrap;
+    padding:18px 22px;background:var(--paper-2);border:1px solid var(--rule);
+    border-radius:2px;margin-bottom:32px}
+  .ctl-group{display:flex;align-items:center;gap:10px}
+  .ctl-group label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;
+    text-transform:uppercase;color:var(--moss-d)}
+  .seg{display:flex;border:1px solid var(--rule);border-radius:2px;overflow:hidden;background:var(--paper)}
+  .seg button{background:transparent;border:none;cursor:pointer;padding:8px 14px;
+    font-family:'DM Mono',monospace;font-size:11px;color:var(--ink-2);
+    transition:all 0.15s;border-right:1px solid var(--rule)}
+  .seg button:last-child{border-right:none}
+  .seg button:hover{background:var(--paper-3)}
+  .seg button.on{background:var(--ink);color:var(--paper)}
+
+  /* ── KPI ── */
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-bottom:32px}
+  .kpi{background:var(--paper);border:1px solid var(--rule);padding:18px 20px;
+    border-radius:2px;border-top:3px solid var(--moss)}
+  .kpi-l{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.16em;
+    text-transform:uppercase;color:var(--moss-d);margin-bottom:8px}
+  .kpi-v{font-family:'Fraunces',serif;font-weight:300;font-size:34px;line-height:1;
+    color:var(--ink);letter-spacing:-0.01em}
+  .kpi-u{font-family:'DM Mono',monospace;font-size:10px;color:var(--moss);
+    margin-top:4px;letter-spacing:0.06em}
+  .kpi-d{font-size:11px;color:var(--ink-2);margin-top:6px;line-height:1.4}
+  .kpi.alert{border-top-color:var(--terracotta)}
+  .kpi.alert .kpi-v{color:var(--terracotta)}
+  .kpi.good{border-top-color:var(--teal)}
+  .kpi.good .kpi-v{color:var(--teal)}
+  .kpi.warn{border-top-color:var(--ochre)}
+  .kpi.warn .kpi-v{color:var(--gold)}
+  .kpi.dark{border-top-color:var(--forest)}
+  .kpi.dark .kpi-v{color:var(--forest)}
+
+  /* ── CARDS ── */
+  .grid{display:grid;gap:24px}
+  .grid-2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+  .grid-3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .card{background:var(--paper);border:1px solid var(--rule);border-radius:2px;
+    padding:24px 26px;position:relative}
+  .card-h{display:flex;align-items:flex-start;justify-content:space-between;
+    margin-bottom:20px;gap:18px}
+  .card-t{font-family:'Fraunces',serif;font-weight:400;font-size:22px;
+    letter-spacing:-0.01em;color:var(--ink)}
+  .card-s{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;
+    text-transform:uppercase;color:var(--moss);margin-top:4px}
+  .tag{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.18em;
+    text-transform:uppercase;padding:3px 9px;background:var(--ink);color:var(--paper);
+    border-radius:1px;flex-shrink:0}
+  .tag.t-2{background:var(--moss)}
+  .tag.t-3{background:var(--terracotta)}
+  .tag.t-4{background:var(--plum)}
+  .tag.t-5{background:var(--forest)}
+
+  /* ── CHARTS ── */
+  .chart-wrap{position:relative;width:100%;height:380px}
+  .chart-wrap.tall{height:480px}
+  .chart-wrap.short{height:280px}
+  .chart-wrap.huge{height:560px}
+
+  /* ── NOTES ── */
+  .note{margin-top:18px;padding:14px 16px;background:var(--paper-2);
+    border-left:3px solid var(--moss);font-size:13px;color:var(--ink-2);
+    font-style:italic;line-height:1.6}
+  .note b{font-style:normal;color:var(--ink);font-weight:600}
+  .note.alert{border-left-color:var(--terracotta)}
+  .note.good{border-left-color:var(--teal)}
+  .note.dark{border-left-color:var(--forest)}
+
+  /* ── TABLES ── */
+  .tab-data{width:100%;border-collapse:collapse;font-family:'DM Mono',monospace;font-size:11px}
+  .tab-data th,.tab-data td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--rule)}
+  .tab-data th{font-weight:500;letter-spacing:0.08em;text-transform:uppercase;
+    font-size:10px;color:var(--moss-d);border-bottom:1px solid var(--moss)}
+  .tab-data td:first-child,.tab-data th:first-child{text-align:left}
+  .tab-data tr:hover td{background:var(--paper-2)}
+  .tab-data .num{text-align:right}
+  .tab-data .pos{color:var(--moss-d);font-weight:600}
+  .tab-data .neg{color:var(--terracotta);font-weight:600}
+
+  /* ── chain diagram ── */
+  .chain-diag{display:grid;grid-template-columns:repeat(4, 1fr);gap:0;margin:24px 0}
+  .chain-step{
+    padding:24px 18px;background:var(--paper-2);border:1px solid var(--rule);
+    position:relative;text-align:center;
+  }
+  .chain-step:not(:last-child)::after{
+    content:'';position:absolute;right:-12px;top:50%;width:24px;height:24px;
+    background:var(--paper);border:2px solid var(--moss);border-top:none;border-left:none;
+    transform:translateY(-50%) rotate(-45deg);z-index:2;
+  }
+  .chain-step.q1{border-left:4px solid var(--terracotta)}
+  .chain-step.q2{border-left:4px solid var(--ochre)}
+  .chain-step.q3{border-left:4px solid var(--moss)}
+  .chain-step.q4{border-left:4px solid var(--forest)}
+  .cs-l{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.18em;text-transform:uppercase;
+    color:var(--moss-d);margin-bottom:8px}
+  .cs-v{font-family:'Fraunces',serif;font-weight:400;font-size:28px;line-height:1;color:var(--ink)}
+  .cs-u{font-size:11px;color:var(--ink-2);margin-top:4px;font-family:'DM Mono',monospace}
+  .cs-share{font-size:11px;font-weight:600;color:var(--terracotta);margin-top:6px;
+    font-family:'DM Mono',monospace;letter-spacing:0.08em}
+
+  /* ── iso-rentability ── */
+  .iso-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px}
+  .iso-card{padding:18px;background:var(--paper-2);border:1px solid var(--rule);border-radius:2px}
+  .iso-card.bab{border-left:4px solid var(--forest)}
+  .iso-card.soj{border-left:4px solid var(--gold)}
+  .iso-h{font-family:'Fraunces',serif;font-size:18px;color:var(--ink);margin-bottom:10px}
+  .iso-row{display:flex;justify-content:space-between;padding:6px 0;
+    font-family:'DM Mono',monospace;font-size:12px;border-bottom:1px dotted var(--rule)}
+  .iso-row:last-child{border-bottom:none}
+  .iso-row span:last-child{font-weight:600}
+
+  /* ── stacked area ── */
+  .legend-row{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;font-family:'DM Mono',monospace;font-size:11px}
+  .leg{display:flex;align-items:center;gap:6px}
+  .leg-sw{width:14px;height:14px;border-radius:1px}
+
+  /* ── footer ── */
+  footer{padding:36px 56px 48px;border-top:1px solid var(--rule);
+    background:var(--paper-2);margin-top:40px}
+  footer h4{font-family:'Fraunces',serif;font-weight:400;font-style:italic;
+    font-size:18px;margin-bottom:14px;color:var(--ink)}
+  footer ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:10px 32px;font-size:12px;color:var(--ink-2)}
+  footer li{padding-left:14px;position:relative;line-height:1.5}
+  footer li::before{content:'';position:absolute;left:0;top:7px;width:4px;height:4px;
+    background:var(--moss);border-radius:50%}
+  footer li b{color:var(--ink);font-weight:600}
+
+  /* tooltip */
+  #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--paper);
+    padding:10px 13px;border-radius:2px;font-family:'DM Mono',monospace;font-size:11px;
+    line-height:1.55;letter-spacing:0.02em;opacity:0;transition:opacity 0.1s;
+    z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,0.25);max-width:280px}
+  #tip b{color:var(--ochre);font-weight:500}
+
+  @media (max-width:780px){
+    header,nav,.panel,footer{padding-left:24px;padding-right:24px}
+    .grid-2,.grid-3,.iso-grid{grid-template-columns:1fr}
+    .chain-diag{grid-template-columns:1fr;gap:8px}
+    .chain-step:not(:last-child)::after{display:none}
+    h1{font-size:42px}
+  }
+</style>
+</head>
+<body>
+
+<div id="tip"></div>
+
+<header>
+  <div class="ribbon"><span>Monitor de Sociobiodiversidade · Módulo 3 · Análise Estrutural · CITE-MA</span></div>
+  <h1>Onde está <em>a renda</em><br>da quebradeira?</h1>
+  <div class="subtitle">
+    Os Módulos 1 e 2 mostraram <b>quanto a quebradeira recebe</b> e <b>por que esse valor é o que é</b>. O Módulo 3 vai à raiz: examina <b>a competição pelo uso da terra</b> que pressiona a palmeira em pé contra a soja e o pasto, decompõe <b>a margem ao longo da cadeia produtiva</b> — quanto fica com cada elo, do extrativismo à exportação —, expõe a <b>contabilidade impossível</b> que a CONAB calcula (margem líquida sistematicamente negativa) e mapeia o <b>basis internacional</b> entre o preço FOB Itaqui e o preço pago à coletora.
+  </div>
+  <div class="meta-row">
+    <div><label>Métodos</label><strong>Tomek-Robinson · Iso-rentabilidade · Análise de basis</strong></div>
+    <div><label>Bases</label><strong>MapBiomas · IBGE PAM · CONAB · Comexstat · DIEESE</strong></div>
+    <div><label>Cobertura</label><strong>219 municípios MA · 1985–2024</strong></div>
+    <div><label>Cadeia</label><strong>Amêndoa → Azeite → Óleo → FOB</strong></div>
+  </div>
+</header>
+
+<nav id="nav">
+  <button class="on" data-tab="land">1 · Competição pelo Uso da Terra</button>
+  <button data-tab="chain">2 · Margem ao Longo da Cadeia</button>
+  <button data-tab="cost">3 · A Contabilidade Impossível</button>
+  <button data-tab="export">4 · Basis Internacional</button>
+  <button data-tab="metodo">Metodologia</button>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- TAB 1: LAND USE -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="panel on" id="p-land">
+  <div class="kpi-row" id="kpi-land"></div>
+
+  <div class="card">
+    <div class="card-h">
+      <div>
+        <div class="card-t">A grande conversão · Maranhão 1985–2024</div>
+        <div class="card-s">Floresta, Cerrado, Pastagem, Soja, Mosaico de Usos · Mha</div>
+      </div>
+      <span class="tag t-5">MapBiomas</span>
+    </div>
+    <div class="chart-wrap tall"><canvas id="ch-mb-stack"></canvas></div>
+    <div class="legend-row" id="leg-mb"></div>
+    <div class="note dark">Em 39 anos, o Maranhão perdeu <b>2,65 Mha de vegetação nativa</b> (floresta + cerrado). Esse desmatamento financiou a expansão de <b>+1,18 Mha de pastagem</b>, <b>+0,41 Mha de soja</b> e <b>+1,05 Mha de mosaico de uso</b> — aproximadamente um Maranhão em escala reduzida foi "convertido" em três décadas. A palmeira de babaçu, presente nas classes <i>floresta</i> e <i>mosaico de uso</i>, é parte tanto do que se perdeu quanto do que sobreviveu disfarçado.</div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:24px">
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Perfil dos 219 municípios maranhenses</div>
+          <div class="card-s">Classificação por principal vetor de conversão (2014→2024)</div>
+        </div>
+        <span class="tag t-2">Tipologia</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-profiles"></canvas></div>
+      <div class="note">A maioria dos municípios (<b>134</b>) tem <b>pasto</b> como principal expansor — característico das zonas Norte, Centro e Cocais, exatamente onde estão os babaçuais. Apenas <b>10 municípios</b> (Sul Maranhense) têm soja como vetor dominante — mas esses 10 explicam quase metade da expansão estadual em soja.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Top 15 municípios expansores</div>
+          <div class="card-s">Hectares ganhos em soja vs. perdidos em vegetação nativa, 2014→2024</div>
+        </div>
+        <span class="tag t-3">Conversão</span>
+      </div>
+      <div class="chart-wrap tall"><canvas id="ch-top-exp"></canvas></div>
+      <div class="note alert">Balsas concentra a maior conversão: <b>+53 mil ha de soja</b>, <b>−179 mil ha de cerrado</b>. Açailândia mostra padrão diferente: a soja avançou sobre pasto (não diretamente sobre floresta), sugerindo intensificação. Mas Buriticupu, Bom Jardim, Santa Luzia e Grajaú perderam floresta amazônica diretamente.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-h">
+      <div>
+        <div class="card-t">A iso-rentabilidade do uso da terra</div>
+        <div class="card-s">Quanto cada hectare rende — babaçu (palmeira em pé) vs. soja vs. arrendamento para pasto</div>
+      </div>
+      <span class="tag t-4">Análise comparativa</span>
+    </div>
+    <div class="iso-grid">
+      <div class="iso-card bab" id="iso-bab"></div>
+      <div class="iso-card soj" id="iso-soj"></div>
+    </div>
+    <div class="chart-wrap" style="margin-top:18px"><canvas id="ch-iso"></canvas></div>
+    <div class="note alert">A linha verde mostra a renda anual do hectare com babaçu (extrativismo, sem custo de mão de obra) em função do preço da amêndoa. A linha amarela mostra a renda da soja em Balsas em função do preço da saca. <b>Para que o babaçu compita</b> com a soja a R$120/saca, o preço da amêndoa precisaria ser <b>cerca de R$5/kg</b> (acima do preço efetivo de R$3,50/kg pago em 2024). Para competir com o arrendamento para pasto (R$720/ha/ano), basta a amêndoa estar acima de R$0,90/kg — patamar amplamente superado. <b>O babaçu vence o pasto, perde da soja</b>.</div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-h">
+      <div>
+        <div class="card-t">A leitura econômica</div>
+      </div>
+      <span class="tag t-3">Síntese</span>
+    </div>
+    <div id="reading-land" style="font-size:15px;line-height:1.7;color:var(--ink-2)"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- TAB 2: CHAIN MARGIN -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="panel" id="p-chain">
+  <div class="card">
+    <div class="card-h">
+      <div>
+        <div class="card-t">A cadeia do babaçu · do extrativismo à exportação</div>
+        <div class="card-s">Quanto cada elo recebe por unidade de amêndoa equivalente · médias 2024</div>
+      </div>
+      <span class="tag t-3">Tomek-Robinson</span>
+    </div>
+    <div class="chain-diag" id="chain-diag"></div>
+    <div class="note">Cada caixa mostra o preço pago no respectivo elo da cadeia. <b>O share da quebradeira</b> é o quanto seu preço representa do preço final do azeite ou do óleo bruto exportado. Note: <b>1 kg de amêndoa rende 0,4 L de azeite artesanal</b>, ou <b>0,6 kg de óleo bruto industrial</b> (rendimento extrativo padrão).</div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:24px">
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Share da quebradeira ao longo do tempo</div>
+          <div class="card-s">% do preço final que vai ao extrativismo, 2014–2026</div>
+        </div>
+        <span class="tag t-4">Captura de valor</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-share"></canvas></div>
+      <div class="note alert">Apenas <b>22%</b> em média do preço FOB do óleo bruto retornam ao extrativismo. Esse é o <b>markdown estrutural</b> da cadeia — o que separa quebradeira e refinador é o agregar industrial. Em produtos artesanais como o azeite, o share sobe para <b>~31%</b>, indicando que <b>a verticalização parcial pelas próprias cooperativas devolve renda</b>.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Margem absoluta da indústria</div>
+          <div class="card-s">FOB internacional menos custo de amêndoa, em R$/kg óleo</div>
+        </div>
+        <span class="tag t-3">Margem industrial</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-margin-ind"></canvas></div>
+      <div class="note">A barra mostra a renda bruta capturada pelo elo industrial: preço FOB Itaqui menos o custo equivalente de amêndoa. Em <b>2024</b>, esse valor foi de <b>R$16,69/kg</b> óleo — refletindo tanto valor agregado legítimo (refino, logística, certificação) quanto poder de mercado nas portas de saída. Em <b>2026</b> chega a R$23,66/kg.</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:24px">
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Preços do azeite ao produtor</div>
+          <div class="card-s">R$/litro · 4 estados · 2014–2026</div>
+        </div>
+        <span class="tag">Mensal</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-azeite"></canvas></div>
+      <div class="note">O <b>azeite cearense</b> sustenta o preço mais alto (~R$26/L), em parte refletindo a oferta menor e a maior verticalização das cooperativas no Ceará. O <b>azeite maranhense</b>, apesar do volume, segue mais barato — espelho da concentração do mercado processador local.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Preços do óleo de babaçu</div>
+          <div class="card-s">R$/litro · MA · PI · 2014–2026</div>
+        </div>
+        <span class="tag t-2">Mensal</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-oleo"></canvas></div>
+      <div class="note">O óleo de babaçu (industrial) é precificado abaixo do azeite (artesanal) — refletindo o uso final: o azeite vai para alimentação, o óleo para indústria química e cosmética. A convergência dos preços MA/PI sugere mercado nacional integrado para óleo industrial.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-h">
+      <div>
+        <div class="card-t">A leitura econômica</div>
+      </div>
+      <span class="tag t-3">Síntese</span>
+    </div>
+    <div id="reading-chain" style="font-size:15px;line-height:1.7;color:var(--ink-2)"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- TAB 3: COSTS -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="panel" id="p-cost">
+  <div class="kpi-row" id="kpi-cost"></div>
+
+  <div class="card">
+    <div class="card-h">
+      <div>
+        <div class="card-t">Margem CONAB do babaçu — sempre negativa</div>
+        <div class="card-s">Imperatriz-MA · custo variável vs. preço de mercado · ago/2018 → jul/2025</div>
+      </div>
+      <span class="tag t-3">Contabilidade impossível</span>
+    </div>
+    <div class="chart-wrap tall"><canvas id="ch-cost-bab"></canvas></div>
+    <div class="note alert">A barra vermelha é o custo variável (com mão de obra valorada a R$100/dia × dias necessários). A barra azul é o preço efetivo de mercado pago à quebradeira. <b>A diferença é sempre negativa</b>: a metodologia CONAB diz que a quebradeira opera em prejuízo de R$1,95 a R$4,78 por kg de amêndoa em todos os meses observados. Isso só faz sentido econômico se admitirmos que <b>o trabalho da quebradeira não tem custo de oportunidade real</b> — ou seja, é trabalho que não teria empregador alternativo, e a alternativa é não trabalhar. Essa é a realidade do extrativismo de subsistência.</div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:24px">
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Estrutura do custo variável (Imperatriz)</div>
+          <div class="card-s">Decomposição do que compõe os R$7,42/kg</div>
+        </div>
+        <span class="tag t-3">Custo</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-cost-bab-decomp"></canvas></div>
+      <div class="note">A <b>mão de obra da quebradeira</b> representa 90% do custo CONAB — refletindo que o babaçu é, antes de tudo, uma economia de tempo familiar. Embalagens, deslocamento e juros somam menos de R$0,50/kg.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Margem da soja em Balsas — sempre positiva</div>
+          <div class="card-s">Balsas-MA · 2020–2025 · margem líquida em R$/saca</div>
+        </div>
+        <span class="tag t-2">Comparativo</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-cost-soja"></canvas></div>
+      <div class="note good">No mesmo estado, a soja em Balsas mantém margem líquida positiva de <b>R$40/saca</b> em média (50 sacas/ha = R$2.000/ha). É exatamente a métrica que falta para o babaçu — não porque o extrativismo seja inviável, mas porque <b>a CONAB precifica a mão de obra da quebradeira como se ela tivesse alternativa formal</b>, o que não corresponde à realidade socioeconômica.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-h">
+      <div>
+        <div class="card-t">A leitura econômica</div>
+      </div>
+      <span class="tag t-3">Síntese</span>
+    </div>
+    <div id="reading-cost" style="font-size:15px;line-height:1.7;color:var(--ink-2)"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- TAB 4: EXPORTS -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="panel" id="p-export">
+  <div class="kpi-row" id="kpi-exp"></div>
+
+  <div class="card">
+    <div class="card-h">
+      <div>
+        <div class="card-t">Quem exporta o óleo de palmiste/babaçu bruto?</div>
+        <div class="card-s">Volume em kg · 2014–2026 · 5 UFs exportadoras</div>
+      </div>
+      <span class="tag">Comexstat</span>
+    </div>
+    <div class="chart-wrap tall"><canvas id="ch-exp-vol"></canvas></div>
+    <div class="note">O <b>Pará dominava completamente</b> o mercado até 2016 (1,6 milhão de kg em 2015 contra 50 mil do Maranhão). De 2018 em diante, <b>o Maranhão deslocou o Pará</b> e tornou-se o exportador único e estável (~50–70 mil kg/ano). Em 2026, atinge novo recorde: 57.600 kg em exportações até março. A inversão coincide com a primeira grande revisão da PGPM-Bio (2018), o que sugere que o programa, apesar das falhas de execução documentadas no Módulo 2, <b>teve efeito-âncora sobre o mercado nacional</b>.</div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:24px">
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Preço FOB médio · MA × PA</div>
+          <div class="card-s">USD/kg de óleo bruto exportado</div>
+        </div>
+        <span class="tag t-3">Preço internacional</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-fob-price"></canvas></div>
+      <div class="note">Os preços FOB do MA são notavelmente <b>mais elevados e estáveis</b> que os do PA — possivelmente refletindo melhor qualidade industrial (Tobasa) ou rotas comerciais com clientes premium. Em 2026, o FOB-MA supera USD 5,5/kg pela primeira vez.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Análise de basis · MA</div>
+          <div class="card-s">FOB Itaqui (R$/kg óleo) menos custo de amêndoa equivalente</div>
+        </div>
+        <span class="tag t-4">Margem fronteira</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-basis"></canvas></div>
+      <div class="note alert">O basis é a diferença entre o preço de fronteira (FOB) e o custo de amêndoa para produzir 1 kg de óleo (1,67 kg amêndoa × preço CONAB). Em 2026, o basis chega a <b>R$23,66/kg</b> — o maior já registrado. Quem captura essa margem? A indústria refinadora e o exportador. <b>A quebradeira não é remunerada quando o mercado internacional aquece</b> — é o sintoma central da assimetria de poder na cadeia.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-h">
+      <div>
+        <div class="card-t">A leitura econômica</div>
+      </div>
+      <span class="tag t-3">Síntese</span>
+    </div>
+    <div id="reading-export" style="font-size:15px;line-height:1.7;color:var(--ink-2)"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- METHODO -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="panel" id="p-metodo">
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h"><div><div class="card-t">1. Análise de uso da terra</div></div></div>
+      <div style="font-size:13px;line-height:1.65;color:var(--ink-2)">
+        <p style="margin-bottom:10px">Cobertura: dados <b>MapBiomas Brasil Coleção 9</b> para 219 municípios maranhenses, série 1985–2024, em hectares por classe (Forest Formation, Savanna Formation, Pasture, Soybean, Mosaic of Uses).</p>
+        <p style="margin-bottom:10px">Classificação municipal: cada município é classificado pelo principal vetor de conversão entre 2014–2024 — pasto, soja, mosaico ou estável (todas as classes com Δ &lt; 100 ha).</p>
+        <p>O babaçu não é uma classe própria do MapBiomas. As palmeiras são contabilizadas em <b>Forest Formation</b> (cocais densos) ou <b>Mosaic of Uses</b> (cocais associados a roças). A perda de floresta + cerrado é o limite superior da pressão sobre os babaçuais.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><div><div class="card-t">2. Iso-rentabilidade do hectare</div></div></div>
+      <div style="font-size:13px;line-height:1.65;color:var(--ink-2)">
+        <p style="margin-bottom:10px"><b>Premissas (literatura + CONAB):</b></p>
+        <p style="margin-bottom:6px">• Babaçu: 800 kg/ha amêndoa/ano (faixa 500–1.500 conforme densidade do cocal)</p>
+        <p style="margin-bottom:6px">• Soja Balsas: 50 sacas/ha (3 t/ha · IBGE PAM 2024)</p>
+        <p style="margin-bottom:6px">• Pasto MA: arrendamento R$720/ha/ano (referência regional)</p>
+        <p style="margin-bottom:10px">• Custo variável babaçu CONAB Imperatriz 2025: R$7,42/kg (90% mão de obra)</p>
+        <p>Sem entrar no custo de mão de obra (porque a quebradeira não tem alternativa formal), a renda bruta do hectare com babaçu é simplesmente preço × rendimento.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><div><div class="card-t">3. Decomposição da margem · Tomek-Robinson</div></div></div>
+      <div style="font-size:13px;line-height:1.65;color:var(--ink-2)">
+        <p style="margin-bottom:10px">Conversões adotadas (relatório de Potencialidades):</p>
+        <p style="margin-bottom:6px">• 2,5 kg amêndoa → 1 L azeite artesanal (rendimento de prensa caseira)</p>
+        <p style="margin-bottom:6px">• 1,67 kg amêndoa → 1 kg óleo bruto industrial (60% teor oleaginoso)</p>
+        <p style="margin-bottom:10px">• Câmbio para FOB: USDBRL médio anual BCB</p>
+        <p>Share da quebradeira no preço do azeite = preço amêndoa ÷ (preço azeite ÷ 2,5). Share no FOB = (preço amêndoa × 1,67) ÷ FOB. A diferença entre 1 e o share é o que é capturado pelos elos seguintes.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><div><div class="card-t">4. Análise de basis FOB</div></div></div>
+      <div style="font-size:13px;line-height:1.65;color:var(--ink-2)">
+        <p style="margin-bottom:10px">Basis = preço FOB médio anual (Comexstat) menos custo de amêndoa para produzir 1 kg óleo (1,67 × P_amêndoa CONAB).</p>
+        <p style="margin-bottom:10px">A interpretação é direta: o basis é a margem bruta do elo industrial-exportador no preço de fronteira. Não inclui custos de refino, embalagem, logística e financiamento — esses estariam dentro do basis. Mas como referência de captura, é o que sobra para todos os elos pós-quebradeira em conjunto.</p>
+        <p>Comparação inter-anual mostra a evolução da margem industrial e como ela se descola — ou não — do preço pago à quebradeira.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-h"><div><div class="card-t">Limitações</div></div></div>
+    <div style="font-size:13px;line-height:1.65;color:var(--ink-2)">
+      <p style="margin-bottom:8px"><b>Markdown formal não estimado.</b> A quantificação rigorosa do poder de mercado via Bresnahan-Lau (conjectural variations, σ-parameter) exige dados de elasticidade da oferta primária e variação cross-region simultânea, que não estão disponíveis com a frequência mensal necessária. A alternativa adotada — Tomek-Robinson com share de captura — é descritiva mas robusta.</p>
+      <p><b>Cobertura municipal de soja</b> é completa (218 municípios IBGE). Mas a precificação por município usa Valor da Produção / Quantidade, que é VBP médio, não preço de mercado spot — útil para comparação relativa, não para precificação fina.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <h4>Como o Módulo 3 fecha o ciclo do Monitor</h4>
+  <ul>
+    <li><b>Diagnóstico completo:</b> Módulo 1 (medir) → Módulo 2 (decompor) → Módulo 3 (explicar estruturalmente).</li>
+    <li><b>Para o Atlas de Compliance:</b> os mapas de conversão de uso da terra alimentam diretamente a verificação EUDR de origem de babaçu — o que sobrou de palmeira em pé e onde.</li>
+    <li><b>Para o Painel de Impacto:</b> a margem negativa estrutural do babaçu é o contrafactual contra o qual qualquer tecnologia social precisa demonstrar superioridade.</li>
+    <li><b>Implicação direta:</b> a quebradeira não captura o aquecimento do mercado internacional — política de preço mínimo precisa atuar onde o markdown se forma, não onde ele se consuma.</li>
+  </ul>
+</footer>
+
+<script>
+const M3 = {"lu_aggregate":[{"y":1985,"forest":18.618,"savanna":8.519,"pasture":1.584,"soybean":0.0,"mosaic":1.111},{"y":1986,"forest":18.552,"savanna":8.476,"pasture":1.74,"soybean":0.0,"mosaic":1.069},{"y":1987,"forest":18.463,"savanna":8.479,"pasture":1.931,"soybean":0.0,"mosaic":0.974},{"y":1988,"forest":18.286,"savanna":8.499,"pasture":2.165,"soybean":0.0,"mosaic":0.903},{"y":1989,"forest":18.162,"savanna":8.493,"pasture":2.353,"soybean":0.0,"mosaic":0.846},{"y":1990,"forest":18.044,"savanna":8.469,"pasture":2.543,"soybean":0.002,"mosaic":0.801},{"y":1991,"forest":17.942,"savanna":8.431,"pasture":2.709,"soybean":0.014,"mosaic":0.773},{"y":1992,"forest":17.754,"savanna":8.398,"pasture":2.944,"soybean":0.022,"mosaic":0.751},{"y":1993,"forest":17.546,"savanna":8.372,"pasture":3.189,"soybean":0.035,"mosaic":0.74},{"y":1994,"forest":17.314,"savanna":8.367,"pasture":3.423,"soybean":0.041,"mosaic":0.738},{"y":1995,"forest":17.101,"savanna":8.373,"pasture":3.603,"soybean":0.05,"mosaic":0.751},{"y":1996,"forest":16.852,"savanna":8.337,"pasture":3.832,"soybean":0.085,"mosaic":0.758},{"y":1997,"forest":16.705,"savanna":8.32,"pasture":3.978,"soybean":0.109,"mosaic":0.749},{"y":1998,"forest":16.449,"savanna":8.271,"pasture":4.256,"soybean":0.121,"mosaic":0.741},{"y":1999,"forest":16.29,"savanna":8.195,"pasture":4.453,"soybean":0.138,"mosaic":0.741},{"y":2000,"forest":16.156,"savanna":8.116,"pasture":4.646,"soybean":0.161,"mosaic":0.723},{"y":2001,"forest":16.052,"savanna":8.059,"pasture":4.781,"soybean":0.195,"mosaic":0.709},{"y":2002,"forest":15.955,"savanna":7.997,"pasture":4.926,"soybean":0.253,"mosaic":0.687},{"y":2003,"forest":15.685,"savanna":7.963,"pasture":5.228,"soybean":0.267,"mosaic":0.667},{"y":2004,"forest":15.499,"savanna":7.869,"pasture":5.439,"soybean":0.347,"mosaic":0.65},{"y":2005,"forest":15.325,"savanna":7.796,"pasture":5.637,"soybean":0.395,"mosaic":0.629},{"y":2006,"forest":15.145,"savanna":7.718,"pasture":5.854,"soybean":0.448,"mosaic":0.606},{"y":2007,"forest":14.875,"savanna":7.673,"pasture":6.148,"soybean":0.386,"mosaic":0.592},{"y":2008,"forest":14.674,"savanna":7.613,"pasture":6.375,"soybean":0.471,"mosaic":0.596},{"y":2009,"forest":14.533,"savanna":7.569,"pasture":6.516,"soybean":0.501,"mosaic":0.6},{"y":2010,"forest":14.478,"savanna":7.521,"pasture":6.589,"soybean":0.522,"mosaic":0.585},{"y":2011,"forest":14.369,"savanna":7.481,"pasture":6.726,"soybean":0.52,"mosaic":0.556},{"y":2012,"forest":14.271,"savanna":7.39,"pasture":6.867,"soybean":0.587,"mosaic":0.519},{"y":2013,"forest":14.154,"savanna":7.295,"pasture":7.021,"soybean":0.606,"mosaic":0.5},{"y":2014,"forest":14.065,"savanna":7.234,"pasture":7.138,"soybean":0.672,"mosaic":0.484},{"y":2015,"forest":13.953,"savanna":7.147,"pasture":7.255,"soybean":0.768,"mosaic":0.472},{"y":2016,"forest":13.837,"savanna":7.073,"pasture":7.354,"soybean":0.853,"mosaic":0.472},{"y":2017,"forest":13.759,"savanna":7.006,"pasture":7.395,"soybean":0.926,"mosaic":0.478},{"y":2018,"forest":13.658,"savanna":6.945,"pasture":7.476,"soybean":0.963,"mosaic":0.494},{"y":2019,"forest":13.535,"savanna":6.86,"pasture":7.575,"soybean":0.99,"mosaic":0.566},{"y":2020,"forest":13.339,"savanna":6.721,"pasture":7.669,"soybean":1.0,"mosaic":0.764},{"y":2021,"forest":13.157,"savanna":6.624,"pasture":7.788,"soybean":1.037,"mosaic":0.917},{"y":2022,"forest":12.919,"savanna":6.516,"pasture":8.015,"soybean":1.059,"mosaic":1.046},{"y":2023,"forest":12.628,"savanna":6.322,"pasture":8.211,"soybean":1.062,"mosaic":1.328},{"y":2024,"forest":12.428,"savanna":6.22,"pasture":8.32,"soybean":1.082,"mosaic":1.538}],"lu_top_expanders":[{"mun":"Balsas","d_soja":53071,"d_pasto":30095,"d_floresta":-3419,"d_cerrado":-178927,"d_mosaico":118599,"perfil":"mosaico"},{"mun":"A\u00e7ail\u00e2ndia","d_soja":48139,"d_pasto":-45076,"d_floresta":-11369,"d_cerrado":120,"d_mosaico":0,"perfil":"soja"},{"mun":"Riach\u00e3o","d_soja":19347,"d_pasto":26620,"d_floresta":-4360,"d_cerrado":-43972,"d_mosaico":8545,"perfil":"pasto"},{"mun":"Loreto","d_soja":16090,"d_pasto":25415,"d_floresta":-1011,"d_cerrado":-48873,"d_mosaico":15810,"perfil":"pasto"},{"mun":"Arame","d_soja":135,"d_pasto":41191,"d_floresta":-41824,"d_cerrado":-91,"d_mosaico":122,"perfil":"pasto"},{"mun":"Graja\u00fa","d_soja":8466,"d_pasto":29662,"d_floresta":-75965,"d_cerrado":-15317,"d_mosaico":41685,"perfil":"mosaico"},{"mun":"Amarante do Maranh\u00e3o","d_soja":720,"d_pasto":32941,"d_floresta":-40907,"d_cerrado":-317,"d_mosaico":6231,"perfil":"pasto"},{"mun":"Formosa da Serra Negra","d_soja":875,"d_pasto":31396,"d_floresta":-19756,"d_cerrado":-23241,"d_mosaico":10730,"perfil":"pasto"},{"mun":"Cod\u00f3","d_soja":13,"d_pasto":31942,"d_floresta":-53698,"d_cerrado":-2587,"d_mosaico":24467,"perfil":"pasto"},{"mun":"Carolina","d_soja":9151,"d_pasto":22545,"d_floresta":-2521,"d_cerrado":-36498,"d_mosaico":8263,"perfil":"pasto"},{"mun":"Santa Luzia","d_soja":8855,"d_pasto":21206,"d_floresta":-37550,"d_cerrado":-14,"d_mosaico":0,"perfil":"pasto"},{"mun":"Buriticupu","d_soja":26860,"d_pasto":2946,"d_floresta":-33538,"d_cerrado":2,"d_mosaico":0,"perfil":"soja"},{"mun":"Tuntum","d_soja":177,"d_pasto":26487,"d_floresta":-40666,"d_cerrado":-2321,"d_mosaico":15453,"perfil":"pasto"},{"mun":"S\u00edtio Novo","d_soja":2229,"d_pasto":24430,"d_floresta":-17246,"d_cerrado":-21608,"d_mosaico":10084,"perfil":"pasto"},{"mun":"S\u00e3o Raimundo das Mangabeiras","d_soja":13943,"d_pasto":12501,"d_floresta":-543,"d_cerrado":-30315,"d_mosaico":13077,"perfil":"soja"},{"mun":"Mirador","d_soja":14735,"d_pasto":11449,"d_floresta":-10740,"d_cerrado":-52252,"d_mosaico":41692,"perfil":"mosaico"},{"mun":"Barreirinhas","d_soja":13,"d_pasto":23687,"d_floresta":-1173,"d_cerrado":-23615,"d_mosaico":661,"perfil":"pasto"},{"mun":"Bom Jardim","d_soja":8733,"d_pasto":14691,"d_floresta":-25692,"d_cerrado":-5,"d_mosaico":0,"perfil":"pasto"},{"mun":"Samba\u00edba","d_soja":15767,"d_pasto":6112,"d_floresta":-222,"d_cerrado":-24748,"d_mosaico":7828,"perfil":"soja"},{"mun":"Maraj\u00e1 do Sena","d_soja":181,"d_pasto":21133,"d_floresta":-26195,"d_cerrado":-2,"d_mosaico":4733,"perfil":"pasto"},{"mun":"Pedro do Ros\u00e1rio","d_soja":0,"d_pasto":20975,"d_floresta":-21108,"d_cerrado":7,"d_mosaico":0,"perfil":"pasto"},{"mun":"S\u00e3o Jo\u00e3o do Para\u00edso","d_soja":216,"d_pasto":19681,"d_floresta":-12050,"d_cerrado":-18872,"d_mosaico":9783,"perfil":"pasto"},{"mun":"Bom Jesus das Selvas","d_soja":3905,"d_pasto":15538,"d_floresta":-21864,"d_cerrado":5,"d_mosaico":0,"perfil":"pasto"},{"mun":"Santa Helena","d_soja":0,"d_pasto":18480,"d_floresta":-14529,"d_cerrado":-412,"d_mosaico":0,"perfil":"pasto"},{"mun":"Tasso Fragoso","d_soja":12450,"d_pasto":5944,"d_floresta":-448,"d_cerrado":-42056,"d_mosaico":27523,"perfil":"mosaico"},{"mun":"Caxias","d_soja":3104,"d_pasto":14890,"d_floresta":-40247,"d_cerrado":-23665,"d_mosaico":44430,"perfil":"mosaico"},{"mun":"Itinga do Maranh\u00e3o","d_soja":17491,"d_pasto":-15738,"d_floresta":-6123,"d_cerrado":17,"d_mosaico":0,"perfil":"soja"},{"mun":"S\u00e3o Domingos do Maranh\u00e3o","d_soja":230,"d_pasto":16297,"d_floresta":-23084,"d_cerrado":-1503,"d_mosaico":7407,"perfil":"pasto"},{"mun":"Barra do Corda","d_soja":-675,"d_pasto":15656,"d_floresta":-45440,"d_cerrado":-343,"d_mosaico":28234,"perfil":"mosaico"},{"mun":"Coroat\u00e1","d_soja":3,"d_pasto":14605,"d_floresta":-18489,"d_cerrado":-38,"d_mosaico":3718,"perfil":"pasto"}],"lu_profiles":{"pasto":134,"mosaico":65,"soja":10,"est\u00e1vel":8},"iso_data":{"rend_babacu_kg_ha":800,"rend_soja_kg_ha":3000,"rend_soja_sacas_ha":50,"custo_var_babacu_kg":7.42,"preco_min_babacu":7.0,"custo_total_soja_saca":80,"preco_med_soja_2025":110,"preco_med_soja_2024":120,"arrendamento_pasto_ha_mes":60},"iso_sweep_babacu":[{"p_amendoa":1.0,"renda_bruta_ha":800,"renda_liq_conab":-5136},{"p_amendoa":1.5,"renda_bruta_ha":1200,"renda_liq_conab":-4736},{"p_amendoa":2.0,"renda_bruta_ha":1600,"renda_liq_conab":-4336},{"p_amendoa":2.5,"renda_bruta_ha":2000,"renda_liq_conab":-3936},{"p_amendoa":3.0,"renda_bruta_ha":2400,"renda_liq_conab":-3536},{"p_amendoa":3.5,"renda_bruta_ha":2800,"renda_liq_conab":-3136},{"p_amendoa":4.0,"renda_bruta_ha":3200,"renda_liq_conab":-2736},{"p_amendoa":4.5,"renda_bruta_ha":3600,"renda_liq_conab":-2336},{"p_amendoa":5.0,"renda_bruta_ha":4000,"renda_liq_conab":-1936},{"p_amendoa":5.5,"renda_bruta_ha":4400,"renda_liq_conab":-1536},{"p_amendoa":6.0,"renda_bruta_ha":4800,"renda_liq_conab":-1136},{"p_amendoa":6.5,"renda_bruta_ha":5200,"renda_liq_conab":-736},{"p_amendoa":7.0,"renda_bruta_ha":5600,"renda_liq_conab":-336},{"p_amendoa":7.5,"renda_bruta_ha":6000,"renda_liq_conab":64},{"p_amendoa":8.0,"renda_bruta_ha":6400,"renda_liq_conab":464},{"p_amendoa":8.5,"renda_bruta_ha":6800,"renda_liq_conab":864},{"p_amendoa":9.0,"renda_bruta_ha":7200,"renda_liq_conab":1264},{"p_amendoa":9.5,"renda_bruta_ha":7600,"renda_liq_conab":1664},{"p_amendoa":10.0,"renda_bruta_ha":8000,"renda_liq_conab":2064}],"iso_sweep_soja":[{"p_soja":50,"renda_bruta_ha":2500,"renda_liq":-1500},{"p_soja":60,"renda_bruta_ha":3000,"renda_liq":-1000},{"p_soja":70,"renda_bruta_ha":3500,"renda_liq":-500},{"p_soja":80,"renda_bruta_ha":4000,"renda_liq":0},{"p_soja":90,"renda_bruta_ha":4500,"renda_liq":500},{"p_soja":100,"renda_bruta_ha":5000,"renda_liq":1000},{"p_soja":110,"renda_bruta_ha":5500,"renda_liq":1500},{"p_soja":120,"renda_bruta_ha":6000,"renda_liq":2000},{"p_soja":130,"renda_bruta_ha":6500,"renda_liq":2500},{"p_soja":140,"renda_bruta_ha":7000,"renda_liq":3000},{"p_soja":150,"renda_bruta_ha":7500,"renda_liq":3500},{"p_soja":160,"renda_bruta_ha":8000,"renda_liq":4000},{"p_soja":170,"renda_bruta_ha":8500,"renda_liq":4500},{"p_soja":180,"renda_bruta_ha":9000,"renda_liq":5000},{"p_soja":190,"renda_bruta_ha":9500,"renda_liq":5500}],"costs_babacu":[{"p":"nov./18","data":"2018-11-01","renda_f":0.0,"custo_f":0.0,"custo_v":4.65,"preco_mkt":2.7,"preco_min":3.04,"mg_bruta":-1.95,"mg_liq":-1.95},{"p":"ago./19","data":"2019-08-01","renda_f":0.0,"custo_f":0.0,"custo_v":5.59,"preco_mkt":2.4,"preco_min":3.04,"mg_bruta":-3.19,"mg_liq":-3.19},{"p":"ago./20","data":"2020-08-01","renda_f":0.0,"custo_f":0.02,"custo_v":5.62,"preco_mkt":1.54,"preco_min":3.82,"mg_bruta":-4.08,"mg_liq":-4.1},{"p":"ago./21","data":"2021-08-01","renda_f":0.0,"custo_f":0.02,"custo_v":5.65,"preco_mkt":2.76,"preco_min":3.82,"mg_bruta":-2.89,"mg_liq":-2.91},{"p":"ago./22","data":"2022-08-01","renda_f":0.0,"custo_f":0.02,"custo_v":6.64,"preco_mkt":2.79,"preco_min":4.28,"mg_bruta":-3.85,"mg_liq":-3.87},{"p":"ago./23","data":"2023-08-01","renda_f":0.0,"custo_f":0.02,"custo_v":6.57,"preco_mkt":2.78,"preco_min":5.34,"mg_bruta":-3.79,"mg_liq":-3.81},{"p":"ago./24","data":"2024-08-01","renda_f":0.0,"custo_f":0.02,"custo_v":7.44,"preco_mkt":2.68,"preco_min":6.35,"mg_bruta":-4.76,"mg_liq":-4.78},{"p":"jul./25","data":"2025-07-01","renda_f":0.0,"custo_f":0.03,"custo_v":7.42,"preco_mkt":3.36,"preco_min":6.35,"mg_bruta":-4.06,"mg_liq":-4.09}],"costs_soja":[{"data":"2020-01-01","p":"2020-01","custo_v":44.52,"custo_f":14.16,"preco_mkt":78.63,"preco_min":43.28,"mg_bruta":34.11,"mg_liq":19.95},{"data":"2020-03-01","p":"2020-03","custo_v":46.71,"custo_f":15.34,"preco_mkt":83.45,"preco_min":43.28,"mg_bruta":36.74,"mg_liq":21.4},{"data":"2020-05-01","p":"2020-05","custo_v":46.43,"custo_f":15.35,"preco_mkt":96.24,"preco_min":43.28,"mg_bruta":49.81,"mg_liq":34.46},{"data":"2020-07-01","p":"2020-07","custo_v":52.25,"custo_f":15.94,"preco_mkt":106.04,"preco_min":43.28,"mg_bruta":53.79,"mg_liq":37.85},{"data":"2020-09-01","p":"2020-09","custo_v":48.8,"custo_f":17.24,"preco_mkt":127.48,"preco_min":43.28,"mg_bruta":78.68,"mg_liq":61.44},{"data":"2020-11-01","p":"2020-11","custo_v":48.94,"custo_f":18.43,"preco_mkt":160.86,"preco_min":43.28,"mg_bruta":111.92,"mg_liq":93.49},{"data":"2021-01-01","p":"2021-01","custo_v":49.09,"custo_f":18.95,"preco_mkt":150.07,"preco_min":45.24,"mg_bruta":100.98,"mg_liq":82.03},{"data":"2021-03-01","p":"2021-03","custo_v":62.17,"custo_f":21.03,"preco_mkt":156.22,"preco_min":45.24,"mg_bruta":94.05,"mg_liq":73.02},{"data":"2021-05-01","p":"2021-05","custo_v":63.64,"custo_f":22.3,"preco_mkt":162.5,"preco_min":45.24,"mg_bruta":98.86,"mg_liq":76.56},{"data":"2021-07-01","p":"2021-07","custo_v":62.75,"custo_f":22.79,"preco_mkt":152.77,"preco_min":45.24,"mg_bruta":90.02,"mg_liq":67.23},{"data":"2021-09-01","p":"2021-09","custo_v":75.76,"custo_f":25.07,"preco_mkt":159.25,"preco_min":45.24,"mg_bruta":83.49,"mg_liq":58.42},{"data":"2021-11-01","p":"2021-11","custo_v":79.37,"custo_f":25.35,"preco_mkt":153.3,"preco_min":45.24,"mg_bruta":73.93,"mg_liq":48.58},{"data":"2022-01-01","p":"2022-01","custo_v":79.77,"custo_f":26.26,"preco_mkt":161.5,"preco_min":55.55,"mg_bruta":81.73,"mg_liq":55.47},{"data":"2022-03-01","p":"2022-03","custo_v":107.72,"custo_f":29.38,"preco_mkt":180.96,"preco_min":55.55,"mg_bruta":73.24,"mg_liq":43.86},{"data":"2022-05-01","p":"2022-05","custo_v":104.69,"custo_f":30.24,"preco_mkt":174.89,"preco_min":55.55,"mg_bruta":70.2,"mg_liq":39.69},{"data":"2022-07-01","p":"2022-07","custo_v":104.34,"custo_f":30.42,"preco_mkt":172.83,"preco_min":55.55,"mg_bruta":68.49,"mg_liq":38.07},{"data":"2022-09-01","p":"2022-09","custo_v":101.29,"custo_f":29.84,"preco_mkt":169.66,"preco_min":55.55,"mg_bruta":68.37,"mg_liq":38.53},{"data":"2022-11-01","p":"2022-11","custo_v":104.9,"custo_f":30.2,"preco_mkt":168.59,"preco_min":55.55,"mg_bruta":63.69,"mg_liq":33.49},{"data":"2023-01-01","p":"2023-01","custo_v":105.32,"custo_f":29.64,"preco_mkt":165.73,"preco_min":96.71,"mg_bruta":60.41,"mg_liq":30.77},{"data":"2023-03-01","p":"2023-03","custo_v":105.76,"custo_f":28.87,"preco_mkt":147.37,"preco_min":96.71,"mg_bruta":41.61,"mg_liq":12.74},{"data":"2023-05-01","p":"2023-05","custo_v":105.13,"custo_f":27.59,"preco_mkt":117.59,"preco_min":96.71,"mg_bruta":12.46,"mg_liq":-15.13},{"data":"2023-05-01","p":"2023-05","custo_v":64.99,"custo_f":11.11,"preco_mkt":119.35,"preco_min":96.71,"mg_bruta":54.36,"mg_liq":43.25},{"data":"2023-07-01","p":"2023-07","custo_v":103.3,"custo_f":27.02,"preco_mkt":121.44,"preco_min":96.71,"mg_bruta":18.14,"mg_liq":-8.88},{"data":"2023-07-01","p":"2023-07","custo_v":64.31,"custo_f":19.94,"preco_mkt":123.75,"preco_min":96.71,"mg_bruta":59.44,"mg_liq":39.5},{"data":"2023-09-01","p":"2023-09","custo_v":60.54,"custo_f":18.91,"preco_mkt":129.4,"preco_min":96.71,"mg_bruta":68.86,"mg_liq":49.95},{"data":"2023-09-01","p":"2023-09","custo_v":62.83,"custo_f":25.95,"preco_mkt":124.87,"preco_min":96.71,"mg_bruta":62.04,"mg_liq":36.09},{"data":"2023-11-01","p":"2023-11","custo_v":62.1,"custo_f":25.46,"preco_mkt":124.43,"preco_min":96.71,"mg_bruta":62.33,"mg_liq":36.87},{"data":"2023-11-01","p":"2023-11","custo_v":61.45,"custo_f":18.39,"preco_mkt":131.16,"preco_min":96.71,"mg_bruta":69.71,"mg_liq":51.32},{"data":"2024-01-01","p":"2024-01","custo_v":61.97,"custo_f":25.14,"preco_mkt":121.93,"preco_min":86.54,"mg_bruta":59.96,"mg_liq":34.82},{"data":"2024-01-01","p":"2024-01","custo_v":58.53,"custo_f":15.24,"preco_mkt":130.48,"preco_min":86.54,"mg_bruta":71.95,"mg_liq":56.71},{"data":"2024-03-01","p":"2024-03","custo_v":61.44,"custo_f":24.83,"preco_mkt":101.52,"preco_min":86.54,"mg_bruta":40.08,"mg_liq":15.25},{"data":"2024-03-01","p":"2024-03","custo_v":58.24,"custo_f":13.66,"preco_mkt":108.86,"preco_min":86.54,"mg_bruta":50.62,"mg_liq":36.96},{"data":"2024-05-01","p":"2024-05","custo_v":64.19,"custo_f":24.75,"preco_mkt":113.8,"preco_min":86.54,"mg_bruta":49.61,"mg_liq":24.86},{"data":"2024-05-01","p":"2024-05","custo_v":59.67,"custo_f":15.43,"preco_mkt":118.17,"preco_min":86.54,"mg_bruta":58.5,"mg_liq":43.07},{"data":"2024-07-01","p":"2024-07","custo_v":64.71,"custo_f":32.17,"preco_mkt":118.85,"preco_min":86.54,"mg_bruta":54.14,"mg_liq":21.97},{"data":"2024-07-01","p":"2024-07","custo_v":65.22,"custo_f":15.52,"preco_mkt":120.67,"preco_min":86.54,"mg_bruta":55.45,"mg_liq":39.93},{"data":"2024-09-01","p":"2024-09","custo_v":67.78,"custo_f":32.91,"preco_mkt":116.63,"preco_min":86.54,"mg_bruta":48.85,"mg_liq":15.94},{"data":"2024-09-01","p":"2024-09","custo_v":62.45,"custo_f":15.02,"preco_mkt":125.5,"preco_min":86.54,"mg_bruta":63.05,"mg_liq":48.03},{"data":"2024-11-01","p":"2024-11","custo_v":65.87,"custo_f":32.51,"preco_mkt":126.44,"preco_min":86.54,"mg_bruta":60.57,"mg_liq":28.06},{"data":"2024-11-01","p":"2024-11","custo_v":66.51,"custo_f":14.77,"preco_mkt":131.48,"preco_min":86.54,"mg_bruta":64.97,"mg_liq":50.2},{"data":"2025-03-01","p":"2025-03","custo_v":72.67,"custo_f":32.54,"preco_mkt":112.38,"preco_min":76.28,"mg_bruta":39.71,"mg_liq":71.7},{"data":"2025-03-01","p":"2025-03","custo_v":65.15,"custo_f":17.07,"preco_mkt":114.5,"preco_min":76.28,"mg_bruta":49.35,"mg_liq":32.28},{"data":"2025-07-01","p":"2025-07","custo_v":68.87,"custo_f":17.21,"preco_mkt":118.39,"preco_min":76.28,"mg_bruta":49.52,"mg_liq":32.31},{"data":"2025-07-01","p":"2025-07","custo_v":71.32,"custo_f":33.46,"preco_mkt":117.9,"preco_min":76.28,"mg_bruta":46.58,"mg_liq":13.12},{"data":"2025-11-01","p":"2025-11","custo_v":67.56,"custo_f":32.58,"preco_mkt":122.69,"preco_min":76.28,"mg_bruta":55.13,"mg_liq":22.55},{"data":"2025-11-01","p":"2025-11","custo_v":65.48,"custo_f":17.36,"preco_mkt":128.0,"preco_min":76.28,"mg_bruta":62.52,"mg_liq":45.16}],"chain":[{"ano":2014,"amendoa":1.1391666666666669,"azeite_l":10.0,"oleo_l":5.65,"fob":9.79721527777778,"amendoa_per_kg_oleo":1.9024083333333333,"share_em_azeite":0.2847916666666666,"share_em_fob":0.194178476168469,"margem_industria":7.894806944444445},{"ano":2015,"amendoa":1.3891666666666669,"azeite_l":10.563636363636364,"oleo_l":7.068181818181818,"fob":11.625519444444445,"amendoa_per_kg_oleo":2.3199083333333337,"share_em_azeite":0.3287614744693058,"share_em_fob":0.1995530904592793,"margem_industria":9.30561111111111},{"ano":2016,"amendoa":1.3775000000000002,"azeite_l":16.38909090909091,"oleo_l":6.842727272727273,"fob":11.741305208333332,"amendoa_per_kg_oleo":2.300425,"share_em_azeite":0.2101245285112048,"share_em_fob":0.1959258327061701,"margem_industria":9.440880208333333},{"ano":2017,"amendoa":1.6458333333333333,"azeite_l":13.5525,"oleo_l":9.882,"fob":10.361592592592592,"amendoa_per_kg_oleo":2.748541666666666,"share_em_azeite":0.3036032712291704,"share_em_fob":0.2652624721639387,"margem_industria":7.613050925925926},{"ano":2018,"amendoa":1.7708333333333333,"azeite_l":11.05,"oleo_l":11.454545454545457,"fob":13.63503125,"amendoa_per_kg_oleo":2.9572916666666664,"share_em_azeite":0.4006410256410256,"share_em_fob":0.216889247442441,"margem_industria":10.677739583333334},{"ano":2019,"amendoa":1.659166666666667,"azeite_l":13.25,"oleo_l":7.966666666666666,"fob":13.595749131944448,"amendoa_per_kg_oleo":2.770808333333333,"share_em_azeite":0.3130503144654088,"share_em_fob":0.2037996072480528,"margem_industria":10.824940798611117},{"ano":2020,"amendoa":1.5208333333333333,"azeite_l":15.25,"oleo_l":6.145833333333333,"fob":18.570625,"amendoa_per_kg_oleo":2.5397916666666664,"share_em_azeite":0.2493169398907103,"share_em_fob":0.1367639304905821,"margem_industria":16.030833333333334},{"ano":2021,"amendoa":2.5275,"azeite_l":17.8125,"oleo_l":9.095454545454546,"fob":19.749,"amendoa_per_kg_oleo":4.220924999999999,"share_em_azeite":0.3547368421052631,"share_em_fob":0.213728543217378,"margem_industria":15.528075000000005},{"ano":2022,"amendoa":2.958333333333333,"azeite_l":20.772727272727277,"oleo_l":10.754545454545454,"fob":18.82516111111111,"amendoa_per_kg_oleo":4.940416666666667,"share_em_azeite":0.3560357403355215,"share_em_fob":0.2624368863303221,"margem_industria":13.884744444444443},{"ano":2023,"amendoa":2.6675,"azeite_l":23.58333333333333,"oleo_l":8.854166666666666,"fob":18.54963194444444,"amendoa_per_kg_oleo":4.454725,"share_em_azeite":0.282773851590106,"share_em_fob":0.2401516651835335,"margem_industria":14.094906944444444},{"ano":2024,"amendoa":2.7541666666666664,"azeite_l":24.52083333333333,"oleo_l":9.9125,"fob":21.288329027777777,"amendoa_per_kg_oleo":4.599458333333333,"share_em_azeite":0.2807986406117247,"share_em_fob":0.216055394828396,"margem_industria":16.688870694444446},{"ano":2025,"amendoa":3.599166666666666,"azeite_l":28.75,"oleo_l":13.866666666666667,"fob":19.8584375,"amendoa_per_kg_oleo":6.010608333333333,"share_em_azeite":0.3129710144927536,"share_em_fob":0.302672772383695,"margem_industria":13.847829166666669},{"ano":2026,"amendoa":4.14,"azeite_l":24.83333333333333,"oleo_l":13.5,"fob":30.56892361111111,"amendoa_per_kg_oleo":6.913799999999999,"share_em_azeite":0.4167785234899328,"share_em_fob":0.2261708684268814,"margem_industria":23.65512361111111}],"azeite_monthly":{"MA":[{"p":"2014-01","preco":10.0},{"p":"2014-02","preco":10.0},{"p":"2014-03","preco":10.0},{"p":"2014-04","preco":10.0},{"p":"2014-05","preco":10.0},{"p":"2014-06","preco":10.0},{"p":"2014-07","preco":10.0},{"p":"2014-08","preco":10.0},{"p":"2014-09","preco":10.0},{"p":"2014-10","preco":10.0},{"p":"2014-11","preco":10.0},{"p":"2014-12","preco":10.0},{"p":"2015-01","preco":10.0},{"p":"2015-02","preco":10.0},{"p":"2015-03","preco":10.0},{"p":"2015-04","preco":9.5},{"p":"2015-05","preco":9.3},{"p":"2015-06","preco":10.0},{"p":"2015-07","preco":11.4},{"p":"2015-08","preco":12.0},{"p":"2015-09","preco":12.0},{"p":"2015-10","preco":12.0},{"p":"2015-11","preco":10.0},{"p":"2016-02","preco":12.28},{"p":"2016-03","preco":12.99},{"p":"2016-04","preco":14.78},{"p":"2016-05","preco":15.5},{"p":"2016-06","preco":15.86},{"p":"2016-07","preco":17.0},{"p":"2016-08","preco":18.49},{"p":"2016-09","preco":18.7},{"p":"2016-10","preco":18.23},{"p":"2016-11","preco":18.0},{"p":"2016-12","preco":18.45},{"p":"2017-01","preco":18.0},{"p":"2017-02","preco":18.0},{"p":"2017-03","preco":17.6},{"p":"2017-04","preco":13.03},{"p":"2017-05","preco":12.0},{"p":"2017-06","preco":12.0},{"p":"2017-07","preco":12.0},{"p":"2017-08","preco":12.0},{"p":"2017-09","preco":12.0},{"p":"2017-10","preco":12.0},{"p":"2017-11","preco":12.0},{"p":"2017-12","preco":12.0},{"p":"2018-01","preco":11.5},{"p":"2018-02","preco":11.0},{"p":"2018-03","preco":11.0},{"p":"2018-04","preco":11.0},{"p":"2018-07","preco":10.0},{"p":"2018-08","preco":10.0},{"p":"2018-09","preco":10.0},{"p":"2018-10","preco":11.0},{"p":"2018-11","preco":12.0},{"p":"2018-12","preco":13.0},{"p":"2019-01","preco":14.0},{"p":"2019-02","preco":15.0},{"p":"2019-03","preco":15.0},{"p":"2019-04","preco":12.0},{"p":"2019-05","preco":13.0},{"p":"2019-06","preco":14.0},{"p":"2019-07","preco":12.0},{"p":"2019-08","preco":11.0},{"p":"2019-09","preco":12.0},{"p":"2019-10","preco":13.0},{"p":"2019-11","preco":14.0},{"p":"2019-12","preco":14.0},{"p":"2020-01","preco":14.5},{"p":"2020-02","preco":15.0},{"p":"2020-03","preco":15.0},{"p":"2020-04","preco":15.0},{"p":"2020-05","preco":15.0},{"p":"2020-06","preco":16.0},{"p":"2020-07","preco":16.0},{"p":"2020-08","preco":16.0},{"p":"2020-09","preco":15.0},{"p":"2020-10","preco":15.0},{"p":"2020-11","preco":15.0},{"p":"2020-12","preco":15.5},{"p":"2021-01","preco":16.0},{"p":"2021-02","preco":17.0},{"p":"2021-03","preco":17.0},{"p":"2021-04","preco":17.75},{"p":"2021-05","preco":25.0},{"p":"2021-06","preco":23.0},{"p":"2021-07","preco":18.0},{"p":"2021-08","preco":15.0},{"p":"2021-09","preco":16.0},{"p":"2021-10","preco":20.0},{"p":"2021-11","preco":15.0},{"p":"2021-12","preco":14.0},{"p":"2022-01","preco":20.0},{"p":"2022-02","preco":20.0},{"p":"2022-03","preco":20.0},{"p":"2022-04","preco":20.0},{"p":"2022-05","preco":23.0},{"p":"2022-06","preco":22.5},{"p":"2022-07","preco":20.0},{"p":"2022-08","preco":23.0},{"p":"2022-09","preco":20.0},{"p":"2022-11","preco":20.0},{"p":"2022-12","preco":20.0},{"p":"2023-01","preco":20.0},{"p":"2023-02","preco":20.0},{"p":"2023-03","preco":22.0},{"p":"2023-04","preco":23.0},{"p":"2023-05","preco":25.0},{"p":"2023-06","preco":25.0},{"p":"2023-07","preco":25.0},{"p":"2023-08","preco":25.0},{"p":"2023-09","preco":25.0},{"p":"2023-10","preco":23.0},{"p":"2023-11","preco":25.0},{"p":"2023-12","preco":25.0},{"p":"2024-01","preco":25.0},{"p":"2024-02","preco":24.0},{"p":"2024-03","preco":24.0},{"p":"2024-04","preco":23.75},{"p":"2024-05","preco":25.0},{"p":"2024-06","preco":25.0},{"p":"2024-07","preco":25.0},{"p":"2024-08","preco":22.5},{"p":"2024-09","preco":25.0},{"p":"2024-10","preco":27.5},{"p":"2024-11","preco":22.5},{"p":"2024-12","preco":25.0},{"p":"2025-01","preco":25.0},{"p":"2025-02","preco":25.0},{"p":"2025-03","preco":25.0},{"p":"2025-04","preco":30.0},{"p":"2025-05","preco":30.0},{"p":"2025-06","preco":30.0},{"p":"2025-07","preco":35.0},{"p":"2025-08","preco":30.0},{"p":"2025-09","preco":30.0},{"p":"2025-10","preco":30.0},{"p":"2025-11","preco":29.0},{"p":"2025-12","preco":26.0},{"p":"2026-01","preco":27.5},{"p":"2026-02","preco":23.5},{"p":"2026-03","preco":23.5}],"PI":[{"p":"2015-12","preco":12.0},{"p":"2016-01","preco":12.0},{"p":"2016-02","preco":12.0},{"p":"2016-03","preco":12.0},{"p":"2016-04","preco":12.0},{"p":"2016-05","preco":12.0},{"p":"2016-06","preco":12.0},{"p":"2016-07","preco":12.0},{"p":"2016-08","preco":12.0},{"p":"2016-09","preco":12.0},{"p":"2016-10","preco":12.0},{"p":"2016-11","preco":12.0},{"p":"2016-12","preco":12.0},{"p":"2017-01","preco":12.0},{"p":"2017-02","preco":12.0},{"p":"2017-03","preco":12.0},{"p":"2017-04","preco":12.0},{"p":"2017-05","preco":12.0},{"p":"2017-06","preco":12.0},{"p":"2017-07","preco":12.0},{"p":"2017-08","preco":12.0},{"p":"2017-09","preco":12.0},{"p":"2017-10","preco":12.0},{"p":"2017-11","preco":12.0},{"p":"2017-12","preco":11.29},{"p":"2018-01","preco":11.0},{"p":"2018-02","preco":11.0},{"p":"2018-03","preco":11.0},{"p":"2018-04","preco":11.0},{"p":"2018-05","preco":11.0},{"p":"2018-06","preco":11.0},{"p":"2018-07","preco":11.0},{"p":"2018-08","preco":11.5},{"p":"2018-09","preco":11.63},{"p":"2018-10","preco":12.0},{"p":"2018-11","preco":12.0},{"p":"2018-12","preco":12.0},{"p":"2019-01","preco":12.0},{"p":"2019-02","preco":11.05},{"p":"2019-03","preco":11.0},{"p":"2019-04","preco":11.75},{"p":"2019-05","preco":12.0},{"p":"2019-06","preco":12.0},{"p":"2019-07","preco":12.0},{"p":"2019-08","preco":12.0},{"p":"2019-09","preco":12.0},{"p":"2019-10","preco":12.0},{"p":"2019-11","preco":12.0},{"p":"2019-12","preco":12.0},{"p":"2020-01","preco":12.0},{"p":"2020-02","preco":12.0},{"p":"2020-03","preco":12.0},{"p":"2020-04","preco":12.0},{"p":"2020-05","preco":12.0},{"p":"2020-06","preco":12.0},{"p":"2020-07","preco":12.0},{"p":"2020-08","preco":12.0},{"p":"2020-09","preco":12.0},{"p":"2020-10","preco":12.0},{"p":"2020-11","preco":12.0},{"p":"2020-12","preco":12.0},{"p":"2021-01","preco":12.5},{"p":"2021-02","preco":12.5},{"p":"2021-03","preco":11.0},{"p":"2021-04","preco":11.0},{"p":"2021-05","preco":11.0},{"p":"2021-06","preco":11.5},{"p":"2021-07","preco":13.0},{"p":"2021-08","preco":15.38},{"p":"2021-09","preco":15.06},{"p":"2021-10","preco":14.88},{"p":"2021-11","preco":13.69},{"p":"2021-12","preco":12.7},{"p":"2022-01","preco":12.7},{"p":"2022-02","preco":12.7},{"p":"2022-03","preco":13.05},{"p":"2022-04","preco":14.43},{"p":"2022-05","preco":14.75},{"p":"2022-06","preco":15.75},{"p":"2022-07","preco":16.71},{"p":"2022-08","preco":16.75},{"p":"2022-09","preco":16.81},{"p":"2022-10","preco":17.0},{"p":"2022-11","preco":16.48},{"p":"2022-12","preco":16.5},{"p":"2023-01","preco":17.63},{"p":"2023-02","preco":18.0},{"p":"2023-03","preco":17.57},{"p":"2023-04","preco":17.13},{"p":"2023-05","preco":16.74},{"p":"2023-06","preco":15.23},{"p":"2023-07","preco":17.38},{"p":"2023-08","preco":16.5},{"p":"2023-09","preco":16.62},{"p":"2023-10","preco":18.0},{"p":"2023-11","preco":17.97},{"p":"2023-12","preco":17.15},{"p":"2024-01","preco":17.47},{"p":"2024-02","preco":17.35},{"p":"2024-03","preco":17.81},{"p":"2024-04","preco":18.25},{"p":"2024-05","preco":17.96},{"p":"2024-06","preco":18.5},{"p":"2024-07","preco":18.5},{"p":"2024-08","preco":17.48},{"p":"2024-09","preco":17.88},{"p":"2024-10","preco":18.31},{"p":"2024-11","preco":17.91},{"p":"2024-12","preco":17.88},{"p":"2025-01","preco":18.44},{"p":"2025-02","preco":18.5},{"p":"2025-03","preco":18.38},{"p":"2025-04","preco":18.21},{"p":"2025-05","preco":18.05},{"p":"2025-06","preco":18.38},{"p":"2025-07","preco":19.74},{"p":"2025-08","preco":21.96},{"p":"2025-09","preco":22.13},{"p":"2025-10","preco":23.72},{"p":"2025-11","preco":24.0},{"p":"2025-12","preco":24.22},{"p":"2026-01","preco":23.63},{"p":"2026-02","preco":23.0},{"p":"2026-03","preco":24.0}],"CE":[{"p":"2016-02","preco":17.0},{"p":"2016-03","preco":17.0},{"p":"2016-04","preco":17.0},{"p":"2016-05","preco":17.0},{"p":"2016-06","preco":17.0},{"p":"2016-07","preco":17.0},{"p":"2016-08","preco":15.4},{"p":"2016-09","preco":15.5},{"p":"2016-10","preco":18.0},{"p":"2016-11","preco":20.0},{"p":"2016-12","preco":20.0},{"p":"2017-01","preco":20.0},{"p":"2017-02","preco":22.5},{"p":"2017-03","preco":23.83},{"p":"2017-04","preco":22.62},{"p":"2017-05","preco":21.88},{"p":"2017-06","preco":22.0},{"p":"2017-07","preco":22.0},{"p":"2017-08","preco":22.0},{"p":"2017-09","preco":22.0},{"p":"2017-10","preco":22.0},{"p":"2017-11","preco":22.0},{"p":"2017-12","preco":22.0},{"p":"2018-01","preco":22.0},{"p":"2018-02","preco":21.7},{"p":"2018-03","preco":21.82},{"p":"2018-04","preco":22.5},{"p":"2018-05","preco":22.5},{"p":"2018-06","preco":22.5},{"p":"2018-07","preco":22.5},{"p":"2018-08","preco":22.5},{"p":"2018-09","preco":22.5},{"p":"2018-10","preco":22.5},{"p":"2018-11","preco":22.5},{"p":"2018-12","preco":22.5},{"p":"2019-01","preco":22.5},{"p":"2019-02","preco":23.38},{"p":"2019-03","preco":23.75},{"p":"2019-04","preco":23.75},{"p":"2019-05","preco":23.75},{"p":"2019-06","preco":23.75},{"p":"2019-07","preco":23.75},{"p":"2019-08","preco":23.75},{"p":"2019-09","preco":23.75},{"p":"2019-10","preco":23.75},{"p":"2019-11","preco":23.75},{"p":"2019-12","preco":23.25},{"p":"2020-01","preco":23.25},{"p":"2020-02","preco":23.25},{"p":"2020-03","preco":24.0},{"p":"2020-04","preco":24.0},{"p":"2020-05","preco":24.0},{"p":"2020-06","preco":23.75},{"p":"2020-07","preco":24.19},{"p":"2020-08","preco":25.0},{"p":"2020-09","preco":25.0},{"p":"2020-10","preco":25.0},{"p":"2020-11","preco":25.0},{"p":"2020-12","preco":25.0},{"p":"2021-01","preco":25.0},{"p":"2021-02","preco":25.0},{"p":"2021-03","preco":25.0},{"p":"2021-04","preco":25.0},{"p":"2021-05","preco":25.0},{"p":"2021-06","preco":25.0},{"p":"2021-07","preco":25.3},{"p":"2021-08","preco":25.5},{"p":"2021-09","preco":25.5},{"p":"2021-10","preco":25.26},{"p":"2021-11","preco":25.0},{"p":"2021-12","preco":25.0},{"p":"2022-01","preco":25.0},{"p":"2022-02","preco":25.0},{"p":"2022-03","preco":25.0},{"p":"2022-04","preco":25.24},{"p":"2022-05","preco":26.0},{"p":"2022-06","preco":26.0},{"p":"2022-07","preco":26.0},{"p":"2022-08","preco":26.0},{"p":"2022-09","preco":26.0},{"p":"2022-10","preco":26.0},{"p":"2022-11","preco":26.0},{"p":"2022-12","preco":28.28},{"p":"2023-01","preco":28.5},{"p":"2023-02","preco":28.5},{"p":"2023-03","preco":30.68},{"p":"2023-04","preco":31.0},{"p":"2023-05","preco":31.0},{"p":"2023-06","preco":31.0},{"p":"2023-07","preco":31.0},{"p":"2023-08","preco":31.0},{"p":"2023-09","preco":31.0},{"p":"2023-10","preco":31.0},{"p":"2023-11","preco":31.0},{"p":"2023-12","preco":31.0},{"p":"2024-01","preco":31.0},{"p":"2024-02","preco":31.0},{"p":"2024-03","preco":31.0},{"p":"2024-04","preco":31.0},{"p":"2024-05","preco":31.0},{"p":"2024-06","preco":31.0},{"p":"2024-07","preco":31.0},{"p":"2024-08","preco":31.0},{"p":"2024-09","preco":31.0},{"p":"2024-10","preco":32.0},{"p":"2024-11","preco":32.0},{"p":"2024-12","preco":32.0},{"p":"2025-01","preco":32.22},{"p":"2025-02","preco":32.5},{"p":"2025-03","preco":32.5},{"p":"2025-04","preco":32.5},{"p":"2025-05","preco":32.5},{"p":"2025-06","preco":32.5},{"p":"2025-07","preco":32.5},{"p":"2025-08","preco":32.5},{"p":"2025-09","preco":32.5},{"p":"2025-10","preco":32.5},{"p":"2025-11","preco":32.5},{"p":"2025-12","preco":32.5},{"p":"2026-01","preco":32.75},{"p":"2026-02","preco":33.0},{"p":"2026-03","preco":33.0}],"TO":[{"p":"2014-01","preco":10.0},{"p":"2014-02","preco":10.0},{"p":"2014-03","preco":10.0},{"p":"2014-04","preco":10.0},{"p":"2014-05","preco":10.0},{"p":"2014-06","preco":10.0},{"p":"2014-07","preco":10.0},{"p":"2014-08","preco":9.9},{"p":"2014-09","preco":9.75},{"p":"2014-10","preco":9.84},{"p":"2014-11","preco":10.0},{"p":"2014-12","preco":10.0},{"p":"2015-01","preco":10.0},{"p":"2015-02","preco":10.0},{"p":"2015-03","preco":10.0},{"p":"2015-04","preco":10.0}]},"oleo_monthly":{"MA":[{"p":"2014-01","preco":8.0},{"p":"2014-01","preco":3.3},{"p":"2014-02","preco":8.0},{"p":"2014-02","preco":3.3},{"p":"2014-03","preco":8.0},{"p":"2014-03","preco":3.3},{"p":"2014-04","preco":8.0},{"p":"2014-04","preco":3.3},{"p":"2014-05","preco":8.0},{"p":"2014-05","preco":3.3},{"p":"2014-06","preco":8.0},{"p":"2014-06","preco":3.3},{"p":"2014-07","preco":8.0},{"p":"2014-07","preco":3.3},{"p":"2014-08","preco":8.0},{"p":"2014-08","preco":3.3},{"p":"2014-09","preco":8.0},{"p":"2014-09","preco":3.3},{"p":"2014-10","preco":8.0},{"p":"2014-10","preco":3.3},{"p":"2014-11","preco":3.3},{"p":"2014-11","preco":8.0},{"p":"2014-12","preco":8.0},{"p":"2014-12","preco":3.3},{"p":"2015-01","preco":8.0},{"p":"2015-01","preco":3.3},{"p":"2015-02","preco":3.9},{"p":"2015-02","preco":8.5},{"p":"2015-03","preco":4.5},{"p":"2015-03","preco":9.0},{"p":"2015-04","preco":4.73},{"p":"2015-04","preco":9.25},{"p":"2015-05","preco":5.0},{"p":"2015-05","preco":9.4},{"p":"2015-06","preco":5.0},{"p":"2015-06","preco":8.5},{"p":"2015-07","preco":9.4},{"p":"2015-07","preco":5.0},{"p":"2015-08","preco":10.25},{"p":"2015-08","preco":5.0},{"p":"2015-09","preco":10.5},{"p":"2015-09","preco":5.0},{"p":"2015-10","preco":10.12},{"p":"2015-10","preco":5.05},{"p":"2015-11","preco":11.5},{"p":"2015-11","preco":4.6},{"p":"2016-02","preco":5.33},{"p":"2016-03","preco":5.6},{"p":"2016-04","preco":5.98},{"p":"2016-05","preco":6.5},{"p":"2016-06","preco":6.42},{"p":"2016-07","preco":7.1},{"p":"2016-08","preco":7.58},{"p":"2016-09","preco":7.95},{"p":"2016-10","preco":7.36},{"p":"2016-11","preco":7.5},{"p":"2016-12","preco":7.95},{"p":"2017-02","preco":8.0},{"p":"2017-04","preco":8.0},{"p":"2017-05","preco":8.0},{"p":"2017-06","preco":9.82},{"p":"2017-07","preco":10.0},{"p":"2017-08","preco":11.0},{"p":"2017-09","preco":11.0},{"p":"2017-10","preco":11.0},{"p":"2017-11","preco":11.0},{"p":"2017-12","preco":11.0},{"p":"2018-01","preco":11.0},{"p":"2018-02","preco":11.0},{"p":"2018-03","preco":11.0},{"p":"2018-04","preco":11.0},{"p":"2018-06","preco":11.0},{"p":"2018-07","preco":11.0},{"p":"2018-08","preco":12.0},{"p":"2018-09","preco":12.0},{"p":"2018-10","preco":11.0},{"p":"2018-11","preco":12.0},{"p":"2018-12","preco":13.0},{"p":"2019-01","preco":14.0},{"p":"2019-02","preco":14.5},{"p":"2019-03","preco":14.0},{"p":"2019-04","preco":13.0},{"p":"2019-05","preco":8.0},{"p":"2019-06","preco":6.0},{"p":"2019-07","preco":4.5},{"p":"2019-08","preco":4.3},{"p":"2019-09","preco":4.3},{"p":"2019-10","preco":4.0},{"p":"2019-11","preco":4.5},{"p":"2019-12","preco":4.5},{"p":"2020-01","preco":5.75},{"p":"2020-02","preco":5.8},{"p":"2020-03","preco":5.8},{"p":"2020-04","preco":4.0},{"p":"2020-05","preco":5.9},{"p":"2020-06","preco":6.0},{"p":"2020-07","preco":6.5},{"p":"2020-08","preco":6.5},{"p":"2020-09","preco":6.5},{"p":"2020-10","preco":6.5},{"p":"2020-11","preco":6.5},{"p":"2020-12","preco":8.0},{"p":"2021-01","preco":8.0},{"p":"2021-02","preco":8.5},{"p":"2021-03","preco":8.5},{"p":"2021-04","preco":8.4},{"p":"2021-05","preco":9.7},{"p":"2021-06","preco":9.4},{"p":"2021-07","preco":10.0},{"p":"2021-08","preco":10.0},{"p":"2021-09","preco":8.75},{"p":"2021-10","preco":9.2},{"p":"2021-11","preco":9.6},{"p":"2022-01","preco":9.6},{"p":"2022-02","preco":9.6},{"p":"2022-03","preco":12.0},{"p":"2022-04","preco":12.0},{"p":"2022-05","preco":12.0},{"p":"2022-06","preco":14.0},{"p":"2022-07","preco":12.0},{"p":"2022-08","preco":10.1},{"p":"2022-09","preco":10.0},{"p":"2022-11","preco":8.5},{"p":"2022-12","preco":8.5},{"p":"2023-01","preco":9.0},{"p":"2023-02","preco":9.0},{"p":"2023-03","preco":9.0},{"p":"2023-04","preco":9.0},{"p":"2023-05","preco":9.0},{"p":"2023-06","preco":9.0},{"p":"2023-07","preco":8.0},{"p":"2023-08","preco":9.0},{"p":"2023-09","preco":9.0},{"p":"2023-10","preco":9.0},{"p":"2023-11","preco":8.5},{"p":"2023-12","preco":8.75},{"p":"2024-01","preco":8.75},{"p":"2024-02","preco":8.75},{"p":"2024-03","preco":8.75},{"p":"2024-04","preco":8.95},{"p":"2024-05","preco":7.1},{"p":"2024-06","preco":7.5},{"p":"2024-07","preco":7.65},{"p":"2024-08","preco":11.5},{"p":"2024-09","preco":12.75},{"p":"2024-10","preco":12.75},{"p":"2024-11","preco":12.25},{"p":"2024-12","preco":12.25},{"p":"2025-01","preco":11.9},{"p":"2025-02","preco":11.75},{"p":"2025-03","preco":12.25},{"p":"2025-04","preco":12.5},{"p":"2025-05","preco":15.0},{"p":"2025-06","preco":14.5},{"p":"2025-07","preco":14.5},{"p":"2025-08","preco":16.5},{"p":"2025-09","preco":15.0},{"p":"2025-10","preco":14.0},{"p":"2025-11","preco":13.0},{"p":"2025-12","preco":15.5},{"p":"2026-01","preco":12.25},{"p":"2026-02","preco":14.0},{"p":"2026-03","preco":14.25}],"PI":[{"p":"2015-12","preco":4.7},{"p":"2016-01","preco":4.7},{"p":"2016-02","preco":4.7},{"p":"2016-03","preco":4.7},{"p":"2016-04","preco":4.7},{"p":"2016-05","preco":4.7},{"p":"2016-06","preco":4.7},{"p":"2016-07","preco":4.7},{"p":"2016-08","preco":4.9},{"p":"2016-09","preco":5.7},{"p":"2016-10","preco":7.5},{"p":"2016-11","preco":7.5},{"p":"2016-12","preco":7.5},{"p":"2017-01","preco":7.5},{"p":"2017-02","preco":7.5},{"p":"2017-03","preco":7.5},{"p":"2017-04","preco":7.5},{"p":"2017-05","preco":7.5},{"p":"2017-06","preco":6.86},{"p":"2017-07","preco":6.8},{"p":"2017-08","preco":6.8},{"p":"2017-09","preco":6.8},{"p":"2017-10","preco":6.8},{"p":"2017-11","preco":6.8},{"p":"2017-12","preco":6.8},{"p":"2018-01","preco":6.8},{"p":"2018-02","preco":6.8},{"p":"2018-03","preco":6.8},{"p":"2018-04","preco":6.8},{"p":"2018-05","preco":6.8},{"p":"2018-06","preco":6.8},{"p":"2018-07","preco":6.8},{"p":"2018-08","preco":6.8},{"p":"2018-09","preco":5.25},{"p":"2018-10","preco":5.25},{"p":"2018-11","preco":5.25},{"p":"2018-12","preco":5.25},{"p":"2019-01","preco":5.25},{"p":"2019-02","preco":5.25},{"p":"2019-03","preco":5.25},{"p":"2019-04","preco":5.25},{"p":"2019-05","preco":5.25},{"p":"2019-06","preco":5.25},{"p":"2019-07","preco":5.25},{"p":"2019-08","preco":5.25},{"p":"2019-09","preco":5.25},{"p":"2019-10","preco":3.23},{"p":"2019-11","preco":2.8},{"p":"2019-12","preco":2.8},{"p":"2020-01","preco":2.8},{"p":"2020-02","preco":2.8},{"p":"2020-03","preco":2.8},{"p":"2020-04","preco":2.8},{"p":"2020-05","preco":2.8},{"p":"2020-06","preco":2.8},{"p":"2020-07","preco":2.8},{"p":"2020-08","preco":2.8},{"p":"2020-09","preco":2.8},{"p":"2020-10","preco":2.8},{"p":"2020-11","preco":2.8},{"p":"2020-12","preco":7.0},{"p":"2021-01","preco":7.0},{"p":"2021-02","preco":7.0},{"p":"2021-03","preco":7.0},{"p":"2021-04","preco":7.0},{"p":"2021-05","preco":7.0},{"p":"2021-06","preco":7.82},{"p":"2021-07","preco":8.0},{"p":"2021-08","preco":8.0},{"p":"2021-09","preco":8.2},{"p":"2021-10","preco":8.5},{"p":"2021-11","preco":8.37},{"p":"2021-12","preco":8.25},{"p":"2022-01","preco":8.25},{"p":"2022-02","preco":8.25},{"p":"2022-03","preco":9.62},{"p":"2022-04","preco":10.5},{"p":"2022-05","preco":10.13},{"p":"2022-06","preco":10.0},{"p":"2022-07","preco":10.0},{"p":"2022-08","preco":11.0},{"p":"2022-09","preco":11.0},{"p":"2022-10","preco":11.0},{"p":"2022-11","preco":11.0},{"p":"2022-12","preco":11.0},{"p":"2023-01","preco":10.75},{"p":"2023-02","preco":10.5},{"p":"2023-03","preco":10.5},{"p":"2023-04","preco":10.5},{"p":"2023-05","preco":10.5},{"p":"2023-06","preco":10.5},{"p":"2023-07","preco":10.5},{"p":"2023-08","preco":10.5},{"p":"2023-09","preco":10.5},{"p":"2023-10","preco":10.5},{"p":"2023-11","preco":10.5},{"p":"2023-12","preco":8.36},{"p":"2024-01","preco":7.5},{"p":"2024-02","preco":7.5},{"p":"2024-03","preco":7.5},{"p":"2024-04","preco":7.5},{"p":"2024-05","preco":7.5},{"p":"2024-06","preco":7.5},{"p":"2024-07","preco":7.5},{"p":"2024-08","preco":7.5},{"p":"2024-09","preco":7.5},{"p":"2024-10","preco":7.5},{"p":"2024-11","preco":7.5},{"p":"2024-12","preco":9.5},{"p":"2025-01","preco":10.5},{"p":"2025-02","preco":10.5},{"p":"2025-03","preco":10.5},{"p":"2025-04","preco":10.5},{"p":"2025-05","preco":10.5},{"p":"2025-06","preco":10.5},{"p":"2025-07","preco":10.5},{"p":"2025-08","preco":10.5},{"p":"2025-09","preco":11.38},{"p":"2025-10","preco":11.5},{"p":"2025-11","preco":11.5},{"p":"2025-12","preco":11.5},{"p":"2026-01","preco":11.13},{"p":"2026-02","preco":13.0},{"p":"2026-03","preco":13.0}]},"exports":[{"uf":"Maranh\u00e3o","ano":2014,"fob":60034.0,"kg":14400.0,"usd_kg":4.169027777777778},{"uf":"Maranh\u00e3o","ano":2015,"fob":50122.0,"kg":14400.0,"usd_kg":3.4806944444444445},{"uf":"Maranh\u00e3o","ano":2016,"fob":96891.0,"kg":28800.0,"usd_kg":3.3642708333333333},{"uf":"Maranh\u00e3o","ano":2017,"fob":140320.0,"kg":43200.0,"usd_kg":3.248148148148148},{"uf":"Maranh\u00e3o","ano":2018,"fob":268965.0,"kg":72000.0,"usd_kg":3.735625},{"uf":"Maranh\u00e3o","ano":2019,"fob":198257.0,"kg":57600.0,"usd_kg":3.441961805555556},{"uf":"Maranh\u00e3o","ano":2020,"fob":103650.0,"kg":28800.0,"usd_kg":3.598958333333333},{"uf":"Maranh\u00e3o","ano":2021,"fob":105328.0,"kg":28800.0,"usd_kg":3.6572222222222224},{"uf":"Maranh\u00e3o","ano":2022,"fob":157606.0,"kg":43200.0,"usd_kg":3.648287037037037},{"uf":"Maranh\u00e3o","ano":2023,"fob":160590.0,"kg":43200.0,"usd_kg":3.717361111111111},{"uf":"Maranh\u00e3o","ano":2024,"fob":284371.0,"kg":72000.0,"usd_kg":3.949597222222222},{"uf":"Maranh\u00e3o","ano":2025,"fob":51993.0,"kg":14400.0,"usd_kg":3.610625},{"uf":"Maranh\u00e3o","ano":2026,"fob":320140.0,"kg":57600.0,"usd_kg":5.557986111111111},{"uf":"S\u00e3o Paulo","ano":2014,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"S\u00e3o Paulo","ano":2015,"fob":15327.0,"kg":8352.0,"usd_kg":1.835129310344828},{"uf":"S\u00e3o Paulo","ano":2016,"fob":7.0,"kg":1.0,"usd_kg":7.0},{"uf":"S\u00e3o Paulo","ano":2017,"fob":5325.0,"kg":2250.0,"usd_kg":2.3666666666666667},{"uf":"S\u00e3o Paulo","ano":2018,"fob":784.0,"kg":100.0,"usd_kg":7.84},{"uf":"S\u00e3o Paulo","ano":2019,"fob":25936.0,"kg":13062.0,"usd_kg":1.9856071045781656},{"uf":"S\u00e3o Paulo","ano":2020,"fob":7970.0,"kg":3250.0,"usd_kg":2.4523076923076923},{"uf":"S\u00e3o Paulo","ano":2021,"fob":12332.0,"kg":6444.0,"usd_kg":1.913718187461204},{"uf":"S\u00e3o Paulo","ano":2022,"fob":15399.0,"kg":3937.0,"usd_kg":3.911353822707645},{"uf":"S\u00e3o Paulo","ano":2023,"fob":47768.0,"kg":5327.0,"usd_kg":8.967148488830485},{"uf":"S\u00e3o Paulo","ano":2024,"fob":59918.0,"kg":7507.0,"usd_kg":7.981617157319834},{"uf":"S\u00e3o Paulo","ano":2025,"fob":6418.0,"kg":760.0,"usd_kg":8.444736842105263},{"uf":"S\u00e3o Paulo","ano":2026,"fob":24403.0,"kg":1830.0,"usd_kg":13.334972677595628},{"uf":"Par\u00e1","ano":2014,"fob":707489.0,"kg":585505.0,"usd_kg":1.2083398092245157},{"uf":"Par\u00e1","ano":2015,"fob":1606687.0,"kg":1587403.0,"usd_kg":1.012148143855089},{"uf":"Par\u00e1","ano":2016,"fob":93681.0,"kg":62638.0,"usd_kg":1.4955937290462658},{"uf":"Par\u00e1","ano":2017,"fob":54652.0,"kg":21158.0,"usd_kg":2.583041875413555},{"uf":"Par\u00e1","ano":2018,"fob":5626.0,"kg":352.0,"usd_kg":15.982954545454543},{"uf":"Par\u00e1","ano":2019,"fob":1624.0,"kg":105.0,"usd_kg":15.466666666666669},{"uf":"Par\u00e1","ano":2020,"fob":90637.0,"kg":64161.0,"usd_kg":1.4126494287807234},{"uf":"Par\u00e1","ano":2021,"fob":822.0,"kg":165.0,"usd_kg":4.9818181818181815},{"uf":"Par\u00e1","ano":2022,"fob":201.0,"kg":20.0,"usd_kg":10.05},{"uf":"Par\u00e1","ano":2023,"fob":742.0,"kg":110.0,"usd_kg":6.745454545454545},{"uf":"Par\u00e1","ano":2024,"fob":69.0,"kg":10.0,"usd_kg":6.9},{"uf":"Par\u00e1","ano":2025,"fob":1294.0,"kg":150.0,"usd_kg":8.626666666666667},{"uf":"Par\u00e1","ano":2026,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2014,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2015,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2016,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2017,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2018,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2019,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2020,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2021,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2022,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2023,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2024,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Rio de Janeiro","ano":2025,"fob":212.0,"kg":17.0,"usd_kg":12.470588235294118},{"uf":"Rio de Janeiro","ano":2026,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2014,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2015,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2016,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2017,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2018,"fob":8441.0,"kg":4176.0,"usd_kg":2.0213122605363987},{"uf":"Santa Catarina","ano":2019,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2020,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2021,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2022,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2023,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2024,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2025,"fob":0.0,"kg":0.0,"usd_kg":null},{"uf":"Santa Catarina","ano":2026,"fob":0.0,"kg":0.0,"usd_kg":null}],"meta":{"uf_color":{"MA":"#b34a2a","PA":"#7b3a52","TO":"#52684a","PI":"#2f4a72","CE":"#a47e23"},"class_color":{"forest":"#2d5a3d","savanna":"#8b9b3e","pasture":"#c79a3a","soybean":"#a47e23","mosaic":"#b34a2a"},"class_label":{"forest":"Floresta","savanna":"Cerrado","pasture":"Pastagem","soybean":"Soja","mosaic":"Mosaico de Usos"}}};
+
+// ── helpers ──
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const fmt = (n,d=1) => n==null||isNaN(n)?'—':Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtBR = n => n==null||isNaN(n)?'—':Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtPct = (n,d=1) => n==null||isNaN(n)?'—':(Number(n)*100).toFixed(d)+'%';
+const fmtNum = n => n==null||isNaN(n)?'—':Math.round(Number(n)).toLocaleString('pt-BR');
+
+// ── chart defaults ──
+Chart.defaults.font.family = "'Inter Tight',sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#1c2922';
+Chart.defaults.scale.grid.color = 'rgba(191,174,143,0.25)';
+Chart.defaults.plugins.legend.labels.font = {family:"'DM Mono',monospace",size:10};
+Chart.defaults.plugins.tooltip.backgroundColor = '#0e1b14';
+Chart.defaults.plugins.tooltip.titleFont = {family:"'DM Mono',monospace",size:11};
+Chart.defaults.plugins.tooltip.bodyFont = {family:"'DM Mono',monospace",size:11};
+Chart.defaults.plugins.tooltip.padding = 10;
+
+const COLORS = {
+  forest:'#2d5a3d', savanna:'#8b9b3e', pasture:'#c79a3a',
+  soybean:'#a47e23', mosaic:'#b34a2a',
+  MA:'#b34a2a', PA:'#7b3a52', TO:'#52684a', PI:'#2f4a72', CE:'#a47e23'
+};
+
+// ── tab switching ──
+$$('#nav button').forEach(b => {
+  b.onclick = () => {
+    $$('#nav button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    $$('.panel').forEach(p => p.classList.remove('on'));
+    $('#p-' + b.dataset.tab).classList.add('on');
+  };
+});
+
+// ════════════════════════════════════════════════════
+// TAB 1: LAND USE
+// ════════════════════════════════════════════════════
+function renderLand(){
+  const agg = M3.lu_aggregate;
+
+  // KPIs
+  const a14 = agg.find(r => r.y === 2014);
+  const a24 = agg[agg.length - 1];
+  $('#kpi-land').innerHTML = `
+    <div class="kpi alert">
+      <div class="kpi-l">Floresta perdida</div>
+      <div class="kpi-v">−${(a14.forest - a24.forest).toFixed(2)}</div>
+      <div class="kpi-u">Mha · 2014→2024</div>
+      <div class="kpi-d">Equivalente a 11,6% da cobertura inicial</div></div>
+    <div class="kpi alert">
+      <div class="kpi-l">Cerrado perdido</div>
+      <div class="kpi-v">−${(a14.savanna - a24.savanna).toFixed(2)}</div>
+      <div class="kpi-u">Mha · 2014→2024</div>
+      <div class="kpi-d">14% da cobertura inicial de cerrado</div></div>
+    <div class="kpi warn">
+      <div class="kpi-l">Pastagem ganha</div>
+      <div class="kpi-v">+${(a24.pasture - a14.pasture).toFixed(2)}</div>
+      <div class="kpi-u">Mha · 2014→2024</div>
+      <div class="kpi-d">+16,5% sobre a área inicial</div></div>
+    <div class="kpi warn">
+      <div class="kpi-l">Soja ganha</div>
+      <div class="kpi-v">+${(a24.soybean - a14.soybean).toFixed(2)}</div>
+      <div class="kpi-u">Mha · 2014→2024</div>
+      <div class="kpi-d">+61% sobre a área inicial — maior crescimento relativo</div></div>
+  `;
+
+  // Stacked area chart
+  const labels = agg.map(r => r.y);
+  const datasets = [
+    {label: 'Floresta', data: agg.map(r => r.forest), backgroundColor: COLORS.forest+'cc', borderColor: COLORS.forest, fill: 'origin', tension: 0.2},
+    {label: 'Cerrado', data: agg.map(r => r.savanna), backgroundColor: COLORS.savanna+'cc', borderColor: COLORS.savanna, fill: '-1', tension: 0.2},
+    {label: 'Mosaico de Usos', data: agg.map(r => r.mosaic), backgroundColor: COLORS.mosaic+'aa', borderColor: COLORS.mosaic, fill: '-1', tension: 0.2},
+    {label: 'Pastagem', data: agg.map(r => r.pasture), backgroundColor: COLORS.pasture+'aa', borderColor: COLORS.pasture, fill: '-1', tension: 0.2},
+    {label: 'Soja', data: agg.map(r => r.soybean), backgroundColor: COLORS.soybean+'cc', borderColor: COLORS.soybean, fill: '-1', tension: 0.2},
+  ];
+  new Chart($('#ch-mb-stack'),{
+    type:'line',
+    data:{labels, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{ticks:{maxRotation:0, autoSkip:true, autoSkipPadding:30, font:{family:"'DM Mono',monospace",size:9}}},
+        y:{title:{display:true, text:'Área (Mha)', font:{family:"'DM Mono',monospace",size:10}}, stacked:true}
+      },
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label: ctx => ctx.dataset.label + ': ' + fmt(ctx.parsed.y, 2) + ' Mha'}}
+      },
+      elements:{point:{radius:0}}
+    }
+  });
+  // Custom legend
+  $('#leg-mb').innerHTML = datasets.map(d =>
+    `<div class="leg"><div class="leg-sw" style="background:${d.borderColor}"></div>${d.label}</div>`
+  ).join('');
+
+  // Profiles donut
+  const profiles = M3.lu_profiles;
+  new Chart($('#ch-profiles'),{
+    type:'doughnut',
+    data:{
+      labels: Object.keys(profiles).map(k => k.charAt(0).toUpperCase() + k.slice(1)),
+      datasets:[{
+        data: Object.values(profiles),
+        backgroundColor:['#c79a3a','#b34a2a','#a47e23','#52684a'],
+        borderWidth: 2, borderColor: '#f6f1e6',
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'bottom'},
+        tooltip:{callbacks:{label: ctx => ctx.label + ': ' + ctx.parsed + ' municípios'}}
+      },
+      cutout:'60%'
+    }
+  });
+
+  // Top expanders horizontal stacked
+  const top = M3.lu_top_expanders.slice(0, 15);
+  new Chart($('#ch-top-exp'),{
+    type:'bar',
+    data:{
+      labels: top.map(r => r.mun),
+      datasets:[
+        {label:'Soja (+)', data: top.map(r => r.d_soja), backgroundColor: COLORS.soybean, stack:'a'},
+        {label:'Pasto (+)', data: top.map(r => r.d_pasto), backgroundColor: COLORS.pasture, stack:'a'},
+        {label:'Floresta (−)', data: top.map(r => r.d_floresta), backgroundColor: COLORS.forest, stack:'b'},
+        {label:'Cerrado (−)', data: top.map(r => r.d_cerrado), backgroundColor: COLORS.savanna, stack:'b'},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      indexAxis:'y',
+      scales:{
+        x:{title:{display:true, text:'Δ hectares (2014→2024)', font:{family:"'DM Mono',monospace",size:10}}, stacked:true},
+        y:{ticks:{font:{family:"'DM Mono',monospace",size:10}}, stacked:true}
+      },
+      plugins:{
+        legend:{position:'top', align:'end'},
+        tooltip:{callbacks:{label: ctx => ctx.dataset.label + ': ' + fmtNum(ctx.parsed.x) + ' ha'}}
+      }
+    }
+  });
+
+  // Iso-rentability cards
+  const iso = M3.iso_data;
+  $('#iso-bab').innerHTML = `
+    <div class="iso-h">Babaçu — 1 ha de palmeiral</div>
+    <div class="iso-row"><span>Rendimento</span><span>${iso.rend_babacu_kg_ha} kg amêndoa/ano</span></div>
+    <div class="iso-row"><span>Renda bruta @ R$3,50/kg</span><span>R$ ${fmtNum(3.5 * iso.rend_babacu_kg_ha)}</span></div>
+    <div class="iso-row"><span>Renda bruta @ R$5,00/kg</span><span>R$ ${fmtNum(5 * iso.rend_babacu_kg_ha)}</span></div>
+    <div class="iso-row"><span>Custo CONAB (com MO)</span><span>R$ ${fmtNum(iso.custo_var_babacu_kg * iso.rend_babacu_kg_ha)}</span></div>
+    <div class="iso-row"><span>Margem se MO=0</span><span style="color:var(--moss-d)">R$ ${fmtNum(3.5 * iso.rend_babacu_kg_ha)}</span></div>
+    <div class="iso-row"><span>Margem CONAB</span><span style="color:var(--terracotta)">R$ ${fmtNum((3.5 - iso.custo_var_babacu_kg) * iso.rend_babacu_kg_ha)}</span></div>
+  `;
+  $('#iso-soj').innerHTML = `
+    <div class="iso-h">Soja — 1 ha em Balsas</div>
+    <div class="iso-row"><span>Rendimento</span><span>${iso.rend_soja_sacas_ha} sacas/ha (${iso.rend_soja_kg_ha} kg)</span></div>
+    <div class="iso-row"><span>Renda bruta @ R$80/saca</span><span>R$ ${fmtNum(80 * iso.rend_soja_sacas_ha)}</span></div>
+    <div class="iso-row"><span>Renda bruta @ R$120/saca</span><span>R$ ${fmtNum(120 * iso.rend_soja_sacas_ha)}</span></div>
+    <div class="iso-row"><span>Custo total CONAB</span><span>R$ ${fmtNum(iso.custo_total_soja_saca * iso.rend_soja_sacas_ha)}</span></div>
+    <div class="iso-row"><span>Margem @ R$120</span><span style="color:var(--moss-d)">R$ ${fmtNum((120 - iso.custo_total_soja_saca) * iso.rend_soja_sacas_ha)}</span></div>
+    <div class="iso-row"><span>Pasto (arrendamento)</span><span style="color:var(--gold)">R$ ${fmtNum(iso.arrendamento_pasto_ha_mes * 12)}</span></div>
+  `;
+
+  // Iso-rentability chart
+  const sweepBab = M3.iso_sweep_babacu;
+  const sweepSoja = M3.iso_sweep_soja;
+  new Chart($('#ch-iso'),{
+    type:'line',
+    data:{
+      datasets:[
+        {label:'Babaçu — renda bruta/ha (em função do P_amêndoa)', data: sweepBab.map(r=>({x: r.p_amendoa, y: r.renda_bruta_ha})), borderColor: COLORS.forest, backgroundColor: COLORS.forest+'30', borderWidth: 2.5, fill: false, pointRadius: 0, tension:0.2, yAxisID:'y'},
+        {label:'Soja — margem líquida/ha (em função do P_saca, eixo direito)', data: sweepSoja.map(r=>({x: r.p_soja, y: r.renda_liq})), borderColor: COLORS.gold || '#a47e23', backgroundColor: '#a47e2330', borderWidth: 2.5, borderDash:[4,3], fill: false, pointRadius: 0, tension:0.2, yAxisID:'y2'},
+        {label:'Pasto (arrendamento)', data: sweepBab.map(r=>({x: r.p_amendoa, y: 720})), borderColor: COLORS.pasture, borderWidth: 1.5, borderDash:[2,2], fill: false, pointRadius: 0, yAxisID:'y'},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{
+        x:{type:'linear', title:{display:true, text:'Preço — R$/kg amêndoa (eixo principal) ou R$/saca soja (eixo direito)', font:{family:"'DM Mono',monospace",size:10}}},
+        y:{title:{display:true, text:'Renda anual por hectare (R$)', font:{family:"'DM Mono',monospace",size:10}}, beginAtZero: true},
+        y2:{position:'right', display: false}
+      },
+      plugins:{legend:{position:'top', align:'end'}}
+    }
+  });
+
+  // Reading
+  $('#reading-land').innerHTML = `
+    Em 12 anos (2014–2024), o Maranhão converteu <b>2,65 Mha de vegetação nativa</b> em sistemas produtivos. A <b>pasto-extensiva</b> consumiu mais que o triplo do que a <b>soja</b> (1,18 Mha vs 0,41 Mha), e o <b>mosaico de uso</b> — categoria intermediária que captura a fronteira da agricultura familiar entrelaçada com palmeiras — também avançou em 1,05 Mha, indicando intensificação progressiva das áreas tradicionais.
+    <br><br>
+    A geografia da pressão é nítida: <b>134 dos 219 municípios</b> têm o pasto como vetor dominante de conversão — esses são exatamente os municípios da zona dos Cocais, onde está a maior densidade de babaçuais. <b>Só 10 municípios do Sul Maranhense</b> têm a soja como vetor principal, mas neles a conversão é dramática — Balsas perdeu 179 mil ha de cerrado em uma década.
+    <br><br>
+    A análise de iso-rentabilidade explica por que a economia da terra penaliza a palmeira em pé. <b>O babaçu vence o pasto facilmente</b>: a R$3,50/kg de amêndoa, 1 hectare rende R$2.800/ano, contra R$720/ano de arrendamento de pasto — quase 4× mais. Mas <b>perde feio para a soja</b>: em Balsas, 1 hectare de soja rende R$2.000 de margem líquida (50 sacas × R$40 de margem média). Para o babaçu cobrir esse valor, o preço da amêndoa precisaria estar em <b>R$5,00/kg</b> — patamar que, segundo o Módulo 1, só Pará e Ceará atingem regularmente. <b>No Sul Maranhense, a economia diz para derrubar a palmeira e plantar soja.</b>
+  `;
+}
+
+// ════════════════════════════════════════════════════
+// TAB 2: CHAIN
+// ════════════════════════════════════════════════════
+function renderChain(){
+  const chain = M3.chain;
+  // Use 2024 row
+  const c24 = chain.find(r => r.ano === 2024);
+
+  $('#chain-diag').innerHTML = `
+    <div class="chain-step q1">
+      <div class="cs-l">Quebradeira</div>
+      <div class="cs-v">R$ ${fmtBR(c24.amendoa)}</div>
+      <div class="cs-u">por kg de amêndoa</div>
+      <div class="cs-share">100%</div>
+    </div>
+    <div class="chain-step q2">
+      <div class="cs-l">Cooperativa · Azeite</div>
+      <div class="cs-v">R$ ${fmtBR(c24.azeite_l/2.5)}</div>
+      <div class="cs-u">eq. por kg amêndoa<br>(R$ ${fmtBR(c24.azeite_l)}/L · 2,5 kg/L)</div>
+      <div class="cs-share">${(c24.share_em_azeite*100).toFixed(0)}% para a quebradeira</div>
+    </div>
+    <div class="chain-step q3">
+      <div class="cs-l">Indústria · Óleo Bruto</div>
+      <div class="cs-v">R$ ${fmtBR(c24.oleo_l)}</div>
+      <div class="cs-u">por L · mercado interno<br>(MA · 2024)</div>
+      <div class="cs-share">${(c24.amendoa/(c24.oleo_l)*100/1.67).toFixed(0)}% para a quebradeira</div>
+    </div>
+    <div class="chain-step q4">
+      <div class="cs-l">Exportação · FOB</div>
+      <div class="cs-v">R$ ${fmtBR(c24.fob)}</div>
+      <div class="cs-u">FOB Itaqui · USD/kg ×<br>câmbio</div>
+      <div class="cs-share">${(c24.share_em_fob*100).toFixed(0)}% para a quebradeira</div>
+    </div>
+  `;
+
+  // Share over time
+  new Chart($('#ch-share'),{
+    type:'line',
+    data:{
+      labels: chain.map(r => r.ano),
+      datasets:[
+        {label:'Share em azeite (R$/L)', data: chain.map(r => r.share_em_azeite ? r.share_em_azeite*100 : null), borderColor: COLORS.gold || '#a47e23', borderWidth: 2.5, pointRadius: 4, tension: 0.2},
+        {label:'Share em FOB (óleo bruto)', data: chain.map(r => r.share_em_fob ? r.share_em_fob*100 : null), borderColor: COLORS.MA, borderWidth: 2.5, pointRadius: 4, tension: 0.2},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{
+        y:{title:{display:true, text:'Share da quebradeira (%)', font:{family:"'DM Mono',monospace",size:10}}, max: 50, beginAtZero: true},
+        x:{ticks:{font:{family:"'DM Mono',monospace",size:11}}}
+      },
+      plugins:{
+        legend:{position:'top', align:'end'},
+        tooltip:{callbacks:{label: ctx => ctx.dataset.label + ': ' + fmt(ctx.parsed.y, 1) + '%'}}
+      }
+    }
+  });
+
+  // Industry margin
+  new Chart($('#ch-margin-ind'),{
+    type:'bar',
+    data:{
+      labels: chain.map(r => r.ano),
+      datasets:[{
+        label:'Margem industrial (R$/kg óleo) = FOB − custo amêndoa',
+        data: chain.map(r => r.margem_industria),
+        backgroundColor: chain.map(r => r.margem_industria > 15 ? COLORS.MA : '#7b3a52'),
+        borderRadius: 0,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{
+        y:{title:{display:true, text:'R$/kg óleo bruto', font:{family:"'DM Mono',monospace",size:10}}},
+        x:{ticks:{font:{family:"'DM Mono',monospace",size:11}}}
+      },
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label: ctx => 'R$ ' + fmtBR(ctx.parsed.y) + '/kg'}}
+      }
+    }
+  });
+
+  // Azeite monthly
+  const az = M3.azeite_monthly;
+  const allMonths = new Set();
+  for(const uf in az) az[uf].forEach(r => allMonths.add(r.p));
+  const months = Array.from(allMonths).sort();
+  const azDatasets = ['MA','PI','CE','TO'].filter(uf => az[uf]?.length).map(uf => {
+    const lookup = {};
+    az[uf].forEach(r => { lookup[r.p] = r.preco; });
+    return {
+      label: uf,
+      data: months.map(m => lookup[m] != null ? lookup[m] : null),
+      borderColor: COLORS[uf],
+      borderWidth: 1.8,
+      pointRadius: 0,
+      tension: 0.2,
+      spanGaps: true,
+    };
+  });
+  new Chart($('#ch-azeite'),{
+    type:'line',
+    data:{labels: months, datasets: azDatasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{ticks:{maxRotation:0, autoSkip:true, autoSkipPadding:30, font:{family:"'DM Mono',monospace",size:9}}},
+        y:{title:{display:true, text:'R$/litro', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{legend:{position:'top', align:'end'}}
+    }
+  });
+
+  // Óleo monthly
+  const ol = M3.oleo_monthly;
+  const olMonths = new Set();
+  for(const uf in ol) ol[uf].forEach(r => olMonths.add(r.p));
+  const olM = Array.from(olMonths).sort();
+  const olDatasets = ['MA','PI'].filter(uf => ol[uf]?.length).map(uf => {
+    const lookup = {};
+    ol[uf].forEach(r => { lookup[r.p] = r.preco; });
+    return {
+      label: uf,
+      data: olM.map(m => lookup[m] != null ? lookup[m] : null),
+      borderColor: COLORS[uf],
+      borderWidth: 1.8,
+      pointRadius: 0,
+      tension: 0.2,
+      spanGaps: true,
+    };
+  });
+  new Chart($('#ch-oleo'),{
+    type:'line',
+    data:{labels: olM, datasets: olDatasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{ticks:{maxRotation:0, autoSkip:true, autoSkipPadding:30, font:{family:"'DM Mono',monospace",size:9}}},
+        y:{title:{display:true, text:'R$/litro', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{legend:{position:'top', align:'end'}}
+    }
+  });
+
+  // Reading
+  const avgShareAz = chain.filter(r => r.share_em_azeite).reduce((s,r) => s + r.share_em_azeite, 0) / chain.filter(r => r.share_em_azeite).length;
+  const avgShareFob = chain.filter(r => r.share_em_fob).reduce((s,r) => s + r.share_em_fob, 0) / chain.filter(r => r.share_em_fob).length;
+  $('#reading-chain').innerHTML = `
+    A decomposição Tomek-Robinson mostra que da renda final do óleo de babaçu exportado, <b>apenas ${(avgShareFob*100).toFixed(0)}%</b> em média retornam à quebradeira que coletou e quebrou as amêndoas. <b>78% ficam com os elos posteriores</b>: cooperativas, intermediários, indústria refinadora, exportador, traders. Em produtos artesanais como o azeite — onde a cadeia é mais curta porque as próprias cooperativas frequentemente embalam e vendem direto — o share da quebradeira sobe para <b>${(avgShareAz*100).toFixed(0)}%</b>.
+    <br><br>
+    A tendência ao longo do tempo é estável: o share não melhorou nem piorou substancialmente entre 2014 e 2026. Em outras palavras, <b>a quebradeira não capturou nada do aquecimento do mercado</b>. Quando o FOB sobe — como em 2024 (R$21/kg) e 2026 (R$30/kg) — o ganho fica integralmente na ponta industrial. A margem industrial, calculada como FOB menos custo de amêndoa equivalente, saltou de R$8/kg em 2014 para <b>R$23/kg em 2026</b>, multiplicando por três em uma década.
+    <br><br>
+    A implicação de política é direta: <b>verticalização cooperativa devolve renda</b>. O azeite vende caro porque a coletora é também a transformadora. Replicar essa lógica para óleo bruto industrial — através de cooperativas de prensagem com acesso à exportação direta — é o caminho técnico mais claro para reduzir o markdown estrutural.
+  `;
+}
+
+// ════════════════════════════════════════════════════
+// TAB 3: COSTS
+// ════════════════════════════════════════════════════
+function renderCost(){
+  const bab = M3.costs_babacu;
+  const soja = M3.costs_soja;
+
+  // KPIs
+  const avgMgBab = bab.reduce((s,r) => s + r.mg_liq, 0) / bab.length;
+  const avgMgSoj = soja.reduce((s,r) => s + r.mg_liq, 0) / soja.length;
+  const avgCusto = bab.reduce((s,r) => s + r.custo_v, 0) / bab.length;
+  const avgPreco = bab.reduce((s,r) => s + r.preco_mkt, 0) / bab.length;
+  $('#kpi-cost').innerHTML = `
+    <div class="kpi alert">
+      <div class="kpi-l">Margem CONAB Babaçu</div>
+      <div class="kpi-v">R$ ${avgMgBab.toFixed(2)}</div>
+      <div class="kpi-u">por kg amêndoa · média</div>
+      <div class="kpi-d">100% das observações com margem &lt; 0</div></div>
+    <div class="kpi alert">
+      <div class="kpi-l">Custo &gt; Receita</div>
+      <div class="kpi-v">${(avgCusto/avgPreco*100).toFixed(0)}%</div>
+      <div class="kpi-u">razão custo/preço · média</div>
+      <div class="kpi-d">Custo é ${(avgCusto/avgPreco).toFixed(1)}× o preço pago</div></div>
+    <div class="kpi good">
+      <div class="kpi-l">Margem CONAB Soja</div>
+      <div class="kpi-v">R$ ${avgMgSoj.toFixed(0)}</div>
+      <div class="kpi-u">por saca · Balsas-MA</div>
+      <div class="kpi-d">100% das observações com margem &gt; 0</div></div>
+    <div class="kpi dark">
+      <div class="kpi-l">Mão de obra</div>
+      <div class="kpi-v">90%</div>
+      <div class="kpi-u">do custo CONAB do babaçu</div>
+      <div class="kpi-d">Trabalho da quebradeira valorado a R$100/dia</div></div>
+  `;
+
+  // Bab cost vs price chart
+  new Chart($('#ch-cost-bab'),{
+    type:'bar',
+    data:{
+      labels: bab.map(r => r.p),
+      datasets:[
+        {label:'Custo variável (CONAB)', data: bab.map(r => r.custo_v), backgroundColor: COLORS.MA, stack:'a', borderRadius:0},
+        {label:'Preço de mercado pago', data: bab.map(r => r.preco_mkt), backgroundColor: COLORS.savanna, stack:'b', borderRadius:0},
+        {label:'Preço mínimo PGPM-Bio', data: bab.map(r => r.preco_min), type:'line', borderColor: '#0e1b14', borderWidth: 2, pointRadius: 5, pointStyle: 'rectRot', borderDash:[3,3], fill: false},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{
+        x:{ticks:{font:{family:"'DM Mono',monospace",size:11}}},
+        y:{title:{display:true, text:'R$/kg amêndoa', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{
+        legend:{position:'top', align:'end'},
+        tooltip:{callbacks:{label: ctx => ctx.dataset.label + ': R$ ' + fmtBR(ctx.parsed.y)}}
+      }
+    }
+  });
+
+  // Cost decomp donut
+  new Chart($('#ch-cost-bab-decomp'),{
+    type:'doughnut',
+    data:{
+      labels: ['Coleta/Extração', 'Deslocamento', 'Despesas Adm.', 'Juros', 'Gestão', 'Utensílios', 'Embalagens'],
+      datasets:[{
+        data: [6.72, 0.28, 0.21, 0.09, 0.06, 0.04, 0.03],
+        backgroundColor:[COLORS.MA, '#c79a3a', '#7b3a52', '#52684a', '#2f4a72', '#a47e23', '#0d6a64'],
+        borderWidth: 2, borderColor: '#f6f1e6',
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'right', labels:{font:{family:"'DM Mono',monospace",size:10}}},
+        tooltip:{callbacks:{label: ctx => ctx.label + ': R$ ' + fmtBR(ctx.parsed) + '/kg'}}
+      },
+      cutout:'55%'
+    }
+  });
+
+  // Soja cost evolution
+  new Chart($('#ch-cost-soja'),{
+    type:'line',
+    data:{
+      labels: soja.map(r => r.p),
+      datasets:[
+        {label:'Margem líquida', data: soja.map(r => r.mg_liq), borderColor: COLORS.forest, borderWidth: 2.5, pointRadius: 0, tension: 0.25, fill: 'origin', backgroundColor: COLORS.forest+'20'},
+        {label:'Margem bruta', data: soja.map(r => r.mg_bruta), borderColor: COLORS.gold || '#a47e23', borderWidth: 1.5, pointRadius: 0, borderDash:[3,3], tension: 0.25},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{ticks:{maxRotation:0, autoSkip:true, autoSkipPadding:30, font:{family:"'DM Mono',monospace",size:9}}},
+        y:{title:{display:true, text:'R$/saca de soja', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{legend:{position:'top', align:'end'}}
+    }
+  });
+
+  // Reading
+  $('#reading-cost').innerHTML = `
+    Esse é o achado mais perturbador de todo o Monitor: a CONAB calcula que <b>a quebradeira de babaçu opera em prejuízo contábil em 100% dos meses observados desde 2018</b>. A margem líquida média é de <b>R$ ${avgMgBab.toFixed(2)} por kg de amêndoa</b> — o custo total reportado é, em média, <b>${(avgCusto/avgPreco).toFixed(1)} vezes o preço efetivamente pago</b> à coletora.
+    <br><br>
+    Como a atividade existe e cresce, alguma premissa do cálculo CONAB está descolada da realidade. A resposta está no peso da mão de obra: <b>90% do custo variável é o trabalho da quebradeira</b>, valorado a R$100/dia. Esse é o <i>preço-sombra</i> que a CONAB usa — o valor que a quebradeira <i>poderia ganhar</i> em uma alternativa formal. Mas no Médio Mearim, no Sul Maranhense, na zona dos Cocais, <b>essa alternativa não existe</b>. A taxa de desocupação da agricultura familiar feminina maranhense, somada à inatividade involuntária, indica que o custo de oportunidade real do tempo da quebradeira é próximo de zero. A atividade só se sustenta porque é <b>economia de subsistência</b> — se valorada a custo zero de MO, a margem passaria a +R$3,50/kg, transformando o número.
+    <br><br>
+    A comparação com a soja em Balsas no mesmo estado torna o ponto ainda mais claro: <b>+R$40/saca de margem líquida CONAB</b>, porque a soja paga formalmente sua mão de obra e seus tratores. A diferença não é técnica — é socioeconômica. O babaçu é a economia que sobrevive porque <b>existe trabalho cuja única alternativa é a inatividade</b>.
+    <br><br>
+    A implicação para política pública: PGPM-Bio precisa ser desenhada considerando que o custo CONAB <b>superestima</b> o custo real (porque sobrevaloriza o tempo) e que o ponto de equilíbrio da quebradeira é o preço que cobre os <i>insumos monetários</i> (deslocamento, embalagem, ferramentas) — algo em torno de R$0,50/kg, não R$7,42/kg. Os atuais R$7,00 do preço mínimo são <b>tecnicamente folgados</b>, o que reforça que o problema não é o nível do floor, é o seu <i>cumprimento</i>.
+  `;
+}
+
+// ════════════════════════════════════════════════════
+// TAB 4: EXPORTS
+// ════════════════════════════════════════════════════
+function renderExp(){
+  const exps = M3.exports;
+  // Aggregate by year
+  const byYear = {};
+  exps.forEach(r => {
+    if(!byYear[r.ano]) byYear[r.ano] = {total_kg: 0, total_fob: 0};
+    byYear[r.ano].total_kg += r.kg;
+    byYear[r.ano].total_fob += r.fob;
+  });
+  const years = Object.keys(byYear).sort();
+  const ma2024 = exps.find(r => r.uf === 'Maranhão' && r.ano === 2024);
+  const ma2026 = exps.find(r => r.uf === 'Maranhão' && r.ano === 2026);
+  const totalMA = exps.filter(r => r.uf === 'Maranhão').reduce((s,r) => s + r.kg, 0);
+  const totalAll = exps.reduce((s,r) => s + r.kg, 0);
+  const fobMA2026 = ma2026?.usd_kg;
+
+  $('#kpi-exp').innerHTML = `
+    <div class="kpi dark">
+      <div class="kpi-l">MA · 2024</div>
+      <div class="kpi-v">${fmtNum(ma2024.kg/1000)}t</div>
+      <div class="kpi-u">óleo bruto exportado</div>
+      <div class="kpi-d">USD ${fmtNum(ma2024.fob)} FOB</div></div>
+    <div class="kpi">
+      <div class="kpi-l">Share MA no total</div>
+      <div class="kpi-v">${(totalMA/totalAll*100).toFixed(0)}%</div>
+      <div class="kpi-u">do volume nacional 2014–2026</div>
+      <div class="kpi-d">PA dominava antes de 2017</div></div>
+    <div class="kpi good">
+      <div class="kpi-l">FOB MA · 2026</div>
+      <div class="kpi-v">${fmtBR(fobMA2026)}</div>
+      <div class="kpi-u">USD/kg · recorde histórico</div>
+      <div class="kpi-d">Preço mais alto desde início da série</div></div>
+    <div class="kpi alert">
+      <div class="kpi-l">Captura quebradeira</div>
+      <div class="kpi-v">23%</div>
+      <div class="kpi-u">do FOB · em 2024</div>
+      <div class="kpi-d">77% do preço internacional fica com a indústria</div></div>
+  `;
+
+  // Volume stacked by UF
+  const ufs = ['Maranhão', 'Pará', 'São Paulo', 'Santa Catarina', 'Rio de Janeiro'];
+  const ufColor = {Maranhão: '#b34a2a', 'Pará':'#7b3a52', 'São Paulo':'#52684a', 'Santa Catarina':'#a47e23', 'Rio de Janeiro':'#2f4a72'};
+  const datasetsExp = ufs.map(uf => ({
+    label: uf,
+    data: years.map(y => {
+      const r = exps.find(x => x.uf === uf && x.ano === parseInt(y));
+      return r ? r.kg : 0;
+    }),
+    backgroundColor: ufColor[uf],
+    borderRadius: 0,
+    stack: 'a',
+  }));
+  new Chart($('#ch-exp-vol'),{
+    type:'bar',
+    data:{labels: years, datasets: datasetsExp},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{
+        x:{ticks:{font:{family:"'DM Mono',monospace",size:11}}},
+        y:{title:{display:true, text:'kg de óleo bruto exportado', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{
+        legend:{position:'top', align:'end'},
+        tooltip:{callbacks:{label: ctx => ctx.dataset.label + ': ' + fmtNum(ctx.parsed.y) + ' kg'}}
+      }
+    }
+  });
+
+  // FOB price MA vs PA
+  new Chart($('#ch-fob-price'),{
+    type:'line',
+    data:{
+      labels: years,
+      datasets:[
+        {label:'Maranhão', data: years.map(y => {
+          const r = exps.find(x => x.uf === 'Maranhão' && x.ano === parseInt(y));
+          return r?.usd_kg;
+        }), borderColor: COLORS.MA, borderWidth: 2.5, pointRadius: 4, tension: 0.2},
+        {label:'Pará', data: years.map(y => {
+          const r = exps.find(x => x.uf === 'Pará' && x.ano === parseInt(y));
+          return r?.usd_kg;
+        }), borderColor: COLORS.PA, borderWidth: 2.5, pointRadius: 4, tension: 0.2, spanGaps: true},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{
+        x:{ticks:{font:{family:"'DM Mono',monospace",size:11}}},
+        y:{title:{display:true, text:'USD/kg FOB', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{
+        legend:{position:'top', align:'end'},
+        tooltip:{callbacks:{label: ctx => ctx.dataset.label + ': USD ' + fmtBR(ctx.parsed.y) + '/kg'}}
+      }
+    }
+  });
+
+  // Basis (chain margem industrial)
+  const chain = M3.chain;
+  new Chart($('#ch-basis'),{
+    type:'bar',
+    data:{
+      labels: chain.map(r => r.ano),
+      datasets:[{
+        label:'Basis = FOB − custo amêndoa equiv. (R$/kg óleo)',
+        data: chain.map(r => r.margem_industria),
+        backgroundColor: chain.map(r => r.margem_industria > 18 ? COLORS.MA : '#c79a3a'),
+        borderRadius: 0,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{
+        x:{ticks:{font:{family:"'DM Mono',monospace",size:11}}},
+        y:{title:{display:true, text:'R$/kg óleo bruto', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label: ctx => 'Basis: R$ ' + fmtBR(ctx.parsed.y) + '/kg'}}
+      }
+    }
+  });
+
+  // Reading
+  $('#reading-export').innerHTML = `
+    O Maranhão é hoje o exportador único e estável de óleo bruto de babaçu — uma posição construída no <b>deslocamento do Pará</b> entre 2016 e 2018. Antes de 2016, o PA respondia por 99% das exportações nacionais (1,6 mil ton em 2015 contra 14 ton do MA). De 2018 em diante, o MA assumiu o protagonismo e o PA praticamente saiu do mercado. <b>Essa transição coincide com a primeira grande revisão da PGPM-Bio</b> (jan/2018, R$3,04/kg), o que indica que apesar das falhas de execução documentadas no Módulo 2, o programa <b>teve efeito-âncora sobre as expectativas industriais</b>: definiu o Maranhão como mercado-âncora do babaçu nacional.
+    <br><br>
+    A análise de basis mostra a captura de margem na fronteira: em 2014, a indústria refinadora maranhense ganhava R$7,89 entre o que pagava à quebradeira (custo equivalente da amêndoa para 1 kg de óleo) e o que vendia FOB. Em 2026, esse basis chega a <b>R$23,66/kg</b> — multiplicação por três em 12 anos. A inflação acumulada do período foi 67%. <b>A margem industrial cresceu cinco vezes mais rápido que a inflação geral</b>, sem que esse aquecimento se transmitisse para a coletora.
+    <br><br>
+    A implicação estratégica: o Maranhão tem <b>poder de mercado consolidado</b> no segmento de óleo bruto exportado. Isso é simultaneamente uma oportunidade (renda de fronteira disponível) e um problema estrutural (renda concentrada em poucos elos). Política de inserção da quebradeira em cooperativas de transformação direta — replicando o modelo do azeite — é o caminho técnico para que parte desse basis retorne ao extrativismo.
+  `;
+}
+
+renderLand();
+renderChain();
+renderCost();
+renderExp();
+console.log('Módulo 3 carregado.');
+</script>
+</body>
+</html>

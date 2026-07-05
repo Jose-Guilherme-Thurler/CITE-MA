@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICBQ — Índice da Cesta Básica da Quebradeira</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,700;9..144,900&family=DM+Mono:wght@400;500&family=Inter+Tight:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#0e1b14;
+    --ink-2:#1c2922;
+    --paper:#f6f1e6;
+    --paper-2:#ede5d3;
+    --paper-3:#e3d7bd;
+    --rule:#bfae8f;
+    --moss:#52684a;
+    --moss-d:#36462f;
+    --terracotta:#b34a2a;
+    --ochre:#c79a3a;
+    --gold:#a47e23;
+    --plum:#7b3a52;
+    --indigo:#2f4a72;
+    --teal:#0d6a64;
+    --c-MA:#b34a2a;
+    --c-PA:#7b3a52;
+    --c-TO:#52684a;
+    --c-PI:#2f4a72;
+    --c-CE:#a47e23;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter Tight',sans-serif;
+    font-size:14px;
+    line-height:1.5;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(82,104,74,0.06) 0%, transparent 35%),
+      radial-gradient(circle at 88% 92%, rgba(179,74,42,0.05) 0%, transparent 40%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.04 0 0 0 0 0.03 0 0 0 0.04 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+  }
+
+  /* ── HEADER ── */
+  header{
+    padding:48px 56px 32px;
+    border-bottom:1px solid var(--rule);
+    position:relative;
+  }
+  .ribbon{
+    display:flex;align-items:center;gap:14px;
+    font-family:'DM Mono',monospace;
+    font-size:10px;letter-spacing:0.16em;text-transform:uppercase;
+    color:var(--moss-d);
+    margin-bottom:24px;
+  }
+  .ribbon::before,.ribbon::after{
+    content:'';flex:0 0 32px;height:1px;background:var(--moss);
+  }
+  .ribbon span{flex:1;text-align:center}
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:300;
+    font-size:clamp(48px,7vw,88px);
+    line-height:0.95;
+    letter-spacing:-0.02em;
+    color:var(--ink);
+  }
+  h1 em{
+    font-style:italic;
+    font-weight:400;
+    color:var(--terracotta);
+  }
+  .subtitle{
+    margin-top:18px;
+    max-width:780px;
+    font-size:16px;
+    color:var(--ink-2);
+    font-weight:300;
+  }
+  .subtitle b{font-weight:600;color:var(--moss-d)}
+  .meta-row{
+    margin-top:32px;
+    display:flex;gap:32px;flex-wrap:wrap;
+    font-family:'DM Mono',monospace;
+    font-size:11px;letter-spacing:0.04em;
+    color:var(--ink-2);
+  }
+  .meta-row > div{
+    display:flex;flex-direction:column;gap:2px;
+  }
+  .meta-row label{
+    font-size:9px;letter-spacing:0.18em;text-transform:uppercase;
+    color:var(--moss);
+  }
+  .meta-row strong{font-weight:500}
+
+  /* ── NAV TABS ── */
+  nav{
+    padding:0 56px;
+    background:var(--paper-2);
+    border-bottom:1px solid var(--rule);
+    display:flex;gap:4px;flex-wrap:wrap;
+    position:sticky;top:0;z-index:10;
+  }
+  nav button{
+    background:transparent;border:none;cursor:pointer;
+    padding:18px 22px;
+    font-family:'Inter Tight',sans-serif;
+    font-size:12px;font-weight:500;
+    letter-spacing:0.06em;text-transform:uppercase;
+    color:var(--ink-2);opacity:0.5;
+    border-bottom:2px solid transparent;
+    transition:all 0.2s;
+  }
+  nav button:hover{opacity:0.85}
+  nav button.on{
+    opacity:1;
+    border-bottom-color:var(--terracotta);
+    color:var(--ink);
+  }
+
+  /* ── PANELS ── */
+  .panel{display:none;padding:48px 56px;animation:fadeIn 0.35s ease}
+  .panel.on{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ── CONTROL BAR ── */
+  .controls{
+    display:flex;align-items:center;gap:28px;flex-wrap:wrap;
+    padding:18px 22px;
+    background:var(--paper-2);
+    border:1px solid var(--rule);
+    border-radius:2px;
+    margin-bottom:32px;
+  }
+  .ctl-group{display:flex;align-items:center;gap:10px}
+  .ctl-group label{
+    font-family:'DM Mono',monospace;
+    font-size:10px;letter-spacing:0.14em;text-transform:uppercase;
+    color:var(--moss-d);
+  }
+  .seg{display:flex;border:1px solid var(--rule);border-radius:2px;overflow:hidden;background:var(--paper)}
+  .seg button{
+    background:transparent;border:none;cursor:pointer;
+    padding:8px 14px;
+    font-family:'DM Mono',monospace;
+    font-size:11px;color:var(--ink-2);
+    transition:all 0.15s;
+    border-right:1px solid var(--rule);
+  }
+  .seg button:last-child{border-right:none}
+  .seg button:hover{background:var(--paper-3)}
+  .seg button.on{background:var(--ink);color:var(--paper)}
+
+  .uf-pills{display:flex;gap:6px;flex-wrap:wrap}
+  .uf-pill{
+    padding:6px 12px;border-radius:14px;
+    font-family:'DM Mono',monospace;font-size:11px;font-weight:500;
+    letter-spacing:0.05em;cursor:pointer;
+    background:var(--paper);border:1px solid var(--rule);
+    color:var(--ink-2);
+    transition:all 0.15s;
+  }
+  .uf-pill.on{color:var(--paper);border-color:transparent}
+  .uf-pill[data-uf="MA"].on{background:var(--c-MA)}
+  .uf-pill[data-uf="PA"].on{background:var(--c-PA)}
+  .uf-pill[data-uf="TO"].on{background:var(--c-TO)}
+  .uf-pill[data-uf="PI"].on{background:var(--c-PI)}
+  .uf-pill[data-uf="CE"].on{background:var(--c-CE)}
+  .uf-pill .dot{
+    display:inline-block;width:8px;height:8px;border-radius:50%;
+    margin-right:6px;vertical-align:middle;
+  }
+  .uf-pill[data-uf="MA"] .dot{background:var(--c-MA)}
+  .uf-pill[data-uf="PA"] .dot{background:var(--c-PA)}
+  .uf-pill[data-uf="TO"] .dot{background:var(--c-TO)}
+  .uf-pill[data-uf="PI"] .dot{background:var(--c-PI)}
+  .uf-pill[data-uf="CE"] .dot{background:var(--c-CE)}
+
+  /* ── CARDS / GRID ── */
+  .grid{display:grid;gap:24px}
+  .grid-2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+  .card{
+    background:var(--paper);
+    border:1px solid var(--rule);
+    border-radius:2px;
+    padding:24px 26px;
+    position:relative;
+  }
+  .card-h{
+    display:flex;align-items:flex-start;justify-content:space-between;
+    margin-bottom:20px;gap:18px;
+  }
+  .card-t{
+    font-family:'Fraunces',serif;
+    font-weight:400;
+    font-size:22px;
+    letter-spacing:-0.01em;
+    color:var(--ink);
+  }
+  .card-s{
+    font-family:'DM Mono',monospace;
+    font-size:10px;letter-spacing:0.14em;text-transform:uppercase;
+    color:var(--moss);
+    margin-top:4px;
+  }
+  .tag{
+    font-family:'DM Mono',monospace;
+    font-size:9px;letter-spacing:0.18em;text-transform:uppercase;
+    padding:3px 9px;
+    background:var(--ink);color:var(--paper);
+    border-radius:1px;
+    flex-shrink:0;
+  }
+  .tag.t-2{background:var(--moss)}
+  .tag.t-3{background:var(--terracotta)}
+
+  /* ── KPI / RANK ── */
+  .rank{
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .rank-row{
+    display:flex;align-items:center;gap:14px;
+    padding:12px 14px;
+    background:var(--paper-2);
+    border-left:3px solid;
+    border-radius:1px;
+  }
+  .rank-row[data-uf="MA"]{border-left-color:var(--c-MA)}
+  .rank-row[data-uf="PA"]{border-left-color:var(--c-PA)}
+  .rank-row[data-uf="TO"]{border-left-color:var(--c-TO)}
+  .rank-row[data-uf="PI"]{border-left-color:var(--c-PI)}
+  .rank-row[data-uf="CE"]{border-left-color:var(--c-CE)}
+  .rank-pos{
+    font-family:'Fraunces',serif;font-weight:400;
+    font-style:italic;
+    font-size:34px;line-height:1;color:var(--ink-2);
+    width:42px;
+  }
+  .rank-info{flex:1}
+  .rank-uf{
+    font-family:'DM Mono',monospace;font-size:10px;
+    letter-spacing:0.14em;text-transform:uppercase;color:var(--moss-d);
+  }
+  .rank-cap{
+    font-family:'Fraunces',serif;font-size:18px;font-weight:400;
+    color:var(--ink);
+  }
+  .rank-val{
+    font-family:'DM Mono',monospace;font-weight:500;
+    font-size:30px;color:var(--ink);
+    text-align:right;
+  }
+  .rank-val small{font-size:11px;color:var(--ink-2);font-weight:400;display:block;letter-spacing:0.08em}
+
+  .kpi-row{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:18px;
+    margin-bottom:32px;
+  }
+  .kpi{
+    background:var(--paper);
+    border:1px solid var(--rule);
+    padding:18px 20px;
+    border-radius:2px;
+    border-top:3px solid var(--moss);
+  }
+  .kpi-l{
+    font-family:'DM Mono',monospace;
+    font-size:9px;letter-spacing:0.16em;text-transform:uppercase;
+    color:var(--moss-d);
+    margin-bottom:8px;
+  }
+  .kpi-v{
+    font-family:'Fraunces',serif;font-weight:300;
+    font-size:34px;line-height:1;color:var(--ink);
+    letter-spacing:-0.01em;
+  }
+  .kpi-u{
+    font-family:'DM Mono',monospace;
+    font-size:10px;color:var(--moss);
+    margin-top:4px;letter-spacing:0.06em;
+  }
+  .kpi-d{
+    font-size:11px;color:var(--ink-2);
+    margin-top:6px;
+  }
+  .kpi.alert{border-top-color:var(--terracotta)}
+  .kpi.alert .kpi-v{color:var(--terracotta)}
+
+  /* ── HEATMAP ── */
+  .heatmap{
+    overflow-x:auto;
+    margin-top:8px;
+  }
+  .heatmap table{
+    border-collapse:separate;border-spacing:1px;
+    font-family:'DM Mono',monospace;
+    font-size:10px;
+  }
+  .heatmap th,.heatmap td{
+    text-align:center;
+    padding:5px 4px;
+    min-width:42px;
+  }
+  .heatmap th{
+    font-weight:500;color:var(--moss-d);
+    letter-spacing:0.05em;
+  }
+  .heatmap td.lab{
+    text-align:right;
+    font-weight:600;color:var(--ink-2);
+    letter-spacing:0.04em;
+    background:var(--paper-2);
+    padding-right:10px;
+    min-width:54px;
+  }
+  .heatmap td.uf-h{
+    background:var(--paper-2);font-weight:600;
+    text-align:left;padding-left:10px;
+    border-right:2px solid var(--rule);
+  }
+  .heatmap td.cell{
+    color:rgba(0,0,0,0.85);
+    cursor:default;
+  }
+  .heatmap td.cell.miss{
+    background:repeating-linear-gradient(45deg,
+      var(--paper-2) 0,var(--paper-2) 4px,
+      var(--paper-3) 4px,var(--paper-3) 8px) !important;
+    color:transparent;
+  }
+
+  /* ── CHARTS ── */
+  .chart-wrap{position:relative;width:100%;height:380px}
+  .chart-wrap.tall{height:460px}
+  .chart-wrap.short{height:280px}
+
+  /* ── NOTES ── */
+  .note{
+    margin-top:18px;padding:14px 16px;
+    background:var(--paper-2);
+    border-left:3px solid var(--moss);
+    font-size:13px;color:var(--ink-2);
+    font-style:italic;
+    line-height:1.6;
+  }
+  .note b{font-style:normal;color:var(--ink);font-weight:600}
+
+  /* ── FOOTER ── */
+  footer{
+    padding:36px 56px 48px;
+    border-top:1px solid var(--rule);
+    background:var(--paper-2);
+    margin-top:40px;
+  }
+  footer h4{
+    font-family:'Fraunces',serif;font-weight:400;font-style:italic;
+    font-size:18px;margin-bottom:14px;color:var(--ink);
+  }
+  footer ul{
+    list-style:none;display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:10px 32px;
+    font-size:12px;color:var(--ink-2);
+  }
+  footer li{
+    padding-left:14px;position:relative;
+    line-height:1.5;
+  }
+  footer li::before{
+    content:'';position:absolute;left:0;top:7px;
+    width:4px;height:4px;background:var(--moss);
+    border-radius:50%;
+  }
+  footer li b{color:var(--ink);font-weight:600}
+
+  /* ── snapshot table ── */
+  .snap-table{
+    width:100%;border-collapse:collapse;
+    font-family:'Inter Tight',sans-serif;font-size:13px;
+  }
+  .snap-table th,.snap-table td{
+    text-align:left;padding:10px 14px;
+    border-bottom:1px solid var(--rule);
+  }
+  .snap-table th{
+    font-family:'DM Mono',monospace;font-size:10px;
+    font-weight:500;letter-spacing:0.12em;text-transform:uppercase;
+    color:var(--moss-d);
+    border-bottom:1px solid var(--moss);
+  }
+  .snap-table td.num{
+    font-family:'DM Mono',monospace;font-weight:500;
+    text-align:right;
+  }
+  .snap-table tr:hover td{background:var(--paper-2)}
+  .snap-table .uf-tag{
+    display:inline-block;
+    font-family:'DM Mono',monospace;font-size:10px;
+    padding:3px 8px;border-radius:1px;
+    color:var(--paper);font-weight:500;letter-spacing:0.06em;
+  }
+
+  /* ── tooltip ── */
+  #tip{
+    position:fixed;pointer-events:none;
+    background:var(--ink);color:var(--paper);
+    padding:10px 13px;border-radius:2px;
+    font-family:'DM Mono',monospace;font-size:11px;
+    line-height:1.55;letter-spacing:0.02em;
+    opacity:0;transition:opacity 0.1s;
+    z-index:9999;
+    box-shadow:0 4px 14px rgba(0,0,0,0.25);
+    max-width:280px;
+  }
+  #tip b{color:var(--ochre);font-weight:500}
+
+  @media (max-width:780px){
+    header,nav,.panel,footer{padding-left:24px;padding-right:24px}
+    .grid-2{grid-template-columns:1fr}
+    .controls{padding:14px}
+    h1{font-size:48px}
+  }
+</style>
+</head>
+<body>
+
+<div id="tip"></div>
+
+<header>
+  <div class="ribbon"><span>Monitor de Sociobiodiversidade · Módulo 1 · Embrapa Maranhão · CITE-MA</span></div>
+  <h1>Índice da Cesta Básica<br><em>da Quebradeira</em></h1>
+  <div class="subtitle">
+    Quantos quilos de amêndoa de babaçu são necessários para comprar uma cesta básica em <b>Maranhão, Pará, Tocantins, Piauí e Ceará</b>? Quantos dias de quebra de coco isso representa? Que fração do salário mínimo a renda extrativista representa, mês a mês, ao longo de doze anos?
+  </div>
+  <div class="meta-row">
+    <div><label>Cobertura</label><strong>jan/2014 → mar/2026 · 147 meses</strong></div>
+    <div><label>Fontes</label><strong>CONAB · DIEESE · IBGE · MTE</strong></div>
+    <div><label>Estados</label><strong>5 produtores de babaçu</strong></div>
+    <div><label>Capitais DIEESE</label><strong>São Luís · Belém · Palmas · Teresina · Fortaleza</strong></div>
+  </div>
+</header>
+
+<nav id="nav">
+  <button class="on" data-tab="agora">Agora</button>
+  <button data-tab="serie">Série Histórica</button>
+  <button data-tab="heat">Heatmap UF × Mês</button>
+  <button data-tab="ma">Maranhão · Macrorregiões</button>
+  <button data-tab="conab">Preço Mínimo CONAB</button>
+  <button data-tab="metodo">Metodologia</button>
+</nav>
+
+<!-- ════════════ TAB: AGORA ════════════ -->
+<div class="panel on" id="p-agora">
+  <div class="controls">
+    <div class="ctl-group">
+      <label>Cenário demográfico</label>
+      <div class="seg" id="seg-scen-agora">
+        <button data-v="j">Jovem · 10kg/d</button>
+        <button class="on" data-v="p">Padrão · 7,5kg/d</button>
+        <button data-v="i">Idosa · 5kg/d</button>
+      </div>
+    </div>
+    <div class="ctl-group">
+      <label>Unidade</label>
+      <div class="seg" id="seg-unit-agora">
+        <button class="on" data-v="dias">Dias de trabalho</button>
+        <button data-v="kg">kg de amêndoa</button>
+        <button data-v="sm">% salário mínimo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-row" id="kpi-row"></div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Ranking — último mês disponível</div>
+          <div class="card-s">Quanto trabalho cada quebradeira precisa para a cesta</div>
+        </div>
+        <span class="tag">Snapshot</span>
+      </div>
+      <div class="rank" id="rank-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Tabela detalhada</div>
+          <div class="card-s">Preço · cesta · ICBQ · fração SM · preço mínimo CONAB</div>
+        </div>
+        <span class="tag t-2">Detalhe</span>
+      </div>
+      <table class="snap-table" id="snap-table"></table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-h">
+      <div>
+        <div class="card-t">A leitura do mês</div>
+      </div>
+      <span class="tag t-3">Insight</span>
+    </div>
+    <div id="reading-text" style="font-size:15px;line-height:1.7;color:var(--ink-2)"></div>
+  </div>
+</div>
+
+<!-- ════════════ TAB: SÉRIE ════════════ -->
+<div class="panel" id="p-serie">
+  <div class="controls">
+    <div class="ctl-group">
+      <label>Estados</label>
+      <div class="uf-pills" id="uf-pills">
+        <button class="uf-pill on" data-uf="MA"><span class="dot"></span>Maranhão</button>
+        <button class="uf-pill on" data-uf="PA"><span class="dot"></span>Pará</button>
+        <button class="uf-pill on" data-uf="TO"><span class="dot"></span>Tocantins</button>
+        <button class="uf-pill on" data-uf="PI"><span class="dot"></span>Piauí</button>
+        <button class="uf-pill on" data-uf="CE"><span class="dot"></span>Ceará</button>
+      </div>
+    </div>
+    <div class="ctl-group">
+      <label>Cenário</label>
+      <div class="seg" id="seg-scen-serie">
+        <button data-v="j">Jovem</button>
+        <button class="on" data-v="p">Padrão</button>
+        <button data-v="i">Idosa</button>
+      </div>
+    </div>
+    <div class="ctl-group">
+      <label>Indicador</label>
+      <div class="seg" id="seg-unit-serie">
+        <button class="on" data-v="dias">Dias</button>
+        <button data-v="kg">kg</button>
+        <button data-v="sm">% SM</button>
+      </div>
+    </div>
+    <div class="ctl-group">
+      <label>Suavização</label>
+      <div class="seg" id="seg-smooth">
+        <button data-v="0">Cru</button>
+        <button class="on" data-v="3">3M</button>
+        <button data-v="6">6M</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">
+      <div>
+        <div class="card-t">ICBQ — série mensal por UF</div>
+        <div class="card-s">Linha mais alta = maior penalização da quebradeira</div>
+      </div>
+      <span class="tag">2014 → 2026</span>
+    </div>
+    <div class="chart-wrap tall"><canvas id="ch-serie"></canvas></div>
+    <div class="note">A interpretação não muda com a unidade escolhida — todas medem o mesmo poder de compra. O que muda é a leitura: <b>kg</b> dialoga com a cadeia produtiva, <b>dias</b> com o tempo de vida da quebradeira, <b>% SM</b> com a política de transferência de renda.</div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:24px">
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Decomposição: preço × cesta</div>
+          <div class="card-s">UF selecionada — variação acumulada desde jan/2014 (=100)</div>
+        </div>
+        <span class="tag t-2">Análise</span>
+      </div>
+      <div class="ctl-group" style="margin-bottom:12px">
+        <label>UF foco</label>
+        <div class="seg" id="seg-uf-decomp">
+          <button class="on" data-v="MA">MA</button>
+          <button data-v="PA">PA</button>
+          <button data-v="TO">TO</button>
+          <button data-v="PI">PI</button>
+          <button data-v="CE">CE</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-decomp"></canvas></div>
+      <div class="note">Quando a linha do <b>preço</b> sobe mais que a da <b>cesta</b>, o ICBQ cai (melhora). Quando a cesta dispara à frente, o ICBQ piora — a quebradeira corre atrás da inflação alimentar.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Convergência ou divergência?</div>
+          <div class="card-s">Distância do ICBQ-MA em relação aos demais</div>
+        </div>
+        <span class="tag t-3">Gap</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-gap"></canvas></div>
+      <div class="note">Valor positivo = MA tem ICBQ mais alto que o estado comparado (quebradeira maranhense em desvantagem). Tendência crescente sinaliza divergência estrutural.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ TAB: HEATMAP ════════════ -->
+<div class="panel" id="p-heat">
+  <div class="controls">
+    <div class="ctl-group">
+      <label>Cenário</label>
+      <div class="seg" id="seg-scen-heat">
+        <button data-v="j">Jovem</button>
+        <button class="on" data-v="p">Padrão</button>
+        <button data-v="i">Idosa</button>
+      </div>
+    </div>
+    <div class="ctl-group">
+      <label>Indicador</label>
+      <div class="seg" id="seg-unit-heat">
+        <button class="on" data-v="dias">Dias</button>
+        <button data-v="kg">kg</button>
+        <button data-v="sm">% SM</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">
+      <div>
+        <div class="card-t">Heatmap — UF × Mês</div>
+        <div class="card-s">Cada linha um estado, cada coluna um mês. Tonalidade mais escura = mais penalização</div>
+      </div>
+      <span class="tag">147 meses</span>
+    </div>
+    <div class="heatmap" id="heatmap"></div>
+    <div class="note">As janelas de pior ICBQ marcam períodos em que <b>a inflação alimentar correu mais que o preço da amêndoa</b>. Faixas hachuradas indicam meses em que a CONAB ou o DIEESE não publicou a referência.</div>
+  </div>
+</div>
+
+<!-- ════════════ TAB: MA MACRO ════════════ -->
+<div class="panel" id="p-ma">
+  <div class="kpi-row" id="kpi-ma-row"></div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">ICBQ-Líquido por macrorregião</div>
+          <div class="card-s">Preço CONAB-MA menos frete até Norte (capital) · 2023–2025</div>
+        </div>
+        <span class="tag t-3">Frete imputado</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-ma-icbq"></canvas></div>
+      <div class="note">Cada macrorregião enfrenta um custo logístico distinto até São Luís. Quando esse custo é descontado do preço CONAB, a renda efetiva da quebradeira <b>varia internamente ao Maranhão</b> — confirmando empiricamente o oligopsônio segmentado descrito no documento de Potencialidades.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <div>
+          <div class="card-t">Decomposição preço-frete-líquido</div>
+          <div class="card-s">Médias 2023–2025</div>
+        </div>
+        <span class="tag t-2">Comparativo</span>
+      </div>
+      <div class="chart-wrap"><canvas id="ch-ma-bars"></canvas></div>
+      <div class="note">Sul Maranhense — coração produtor histórico — paga o frete mais alto (~R$0,21/kg), aumentando o ICBQ-Líquido em ~2 dias de trabalho/mês face à média estadual.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-h">
+      <div>
+        <div class="card-t">Tabela de fretes mensais por origem</div>
+        <div class="card-s">Mediana das observações CONAB/SIFRECA · destino: Norte Maranhense</div>
+      </div>
+      <span class="tag">Detalhe</span>
+    </div>
+    <table class="snap-table" id="ma-table" style="font-family:'DM Mono',monospace;font-size:11px"></table>
+  </div>
+</div>
+
+<!-- ════════════ TAB: CONAB ════════════ -->
+<div class="panel" id="p-conab">
+  <div class="card">
+    <div class="card-h">
+      <div>
+        <div class="card-t">Preço Mínimo CONAB vs preço efetivo pago à quebradeira</div>
+        <div class="card-s">Linha sólida = preço pago · Linha tracejada = preço mínimo de garantia</div>
+      </div>
+      <span class="tag">PGPM-Bio</span>
+    </div>
+    <div class="chart-wrap tall"><canvas id="ch-conab"></canvas></div>
+    <div class="note">A diferença entre o preço efetivo e o mínimo CONAB é a <b>renda potencial não capturada pela quebradeira</b> — sinaliza uma falha de operação da PGPM-Bio. Quando a linha sólida fica abaixo da tracejada, a política não está sendo executada na ponta.</div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-h">
+      <div>
+        <div class="card-t">ICBQ no preço CONAB vs preço observado</div>
+        <div class="card-s">Quantos dias de trabalho a quebradeira <i>poderia</i> evitar se a PGPM fosse efetiva</div>
+      </div>
+      <span class="tag t-3">Hiato</span>
+    </div>
+    <div class="chart-wrap"><canvas id="ch-conab-hiato"></canvas></div>
+    <div class="note">Cenário "PGPM efetiva": ICBQ recalculado supondo que a quebradeira recebesse o preço mínimo CONAB. A área entre as duas curvas é o ganho potencial em dias de trabalho economizados — o "dividendo" da política não capturado.</div>
+  </div>
+</div>
+
+<!-- ════════════ TAB: METODOLOGIA ════════════ -->
+<div class="panel" id="p-metodo">
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-h"><div><div class="card-t">Definição formal</div></div></div>
+      <div style="font-family:'DM Mono',monospace;font-size:13px;background:var(--paper-2);padding:18px;border-radius:2px;margin-bottom:18px;line-height:1.7">
+        ICBQ<sub>uf,t</sub> = Cesta<sub>capital,t</sub> ÷ P<sub>amêndoa,uf,t</sub><br>
+        Dias<sub>uf,t,c</sub> = ICBQ<sub>uf,t</sub> ÷ k<sub>c</sub><br>
+        FracSM<sub>uf,t,c</sub> = (P × k<sub>c</sub> × 22) ÷ SM<sub>t</sub>
+      </div>
+      <div style="font-size:13px;line-height:1.65;color:var(--ink-2)">
+        onde <b>P</b> é o preço médio mensal pago ao produtor (CONAB), <b>Cesta</b> é o valor da cesta básica DIEESE da capital correspondente, <b>k<sub>c</sub></b> é a produtividade diária no cenário c (5, 7,5 ou 10 kg/dia conforme idade da quebradeira) e <b>SM</b> é o salário mínimo nacional vigente.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><div><div class="card-t">Decisões metodológicas</div></div></div>
+      <div style="font-size:13px;line-height:1.7;color:var(--ink-2)">
+        <p style="margin-bottom:12px"><b>Pareamento UF↔capital:</b> MA→São Luís, PA→Belém, TO→Palmas, PI→Teresina, CE→Fortaleza. Captura o preço de varejo onde a quebradeira efetivamente compra a cesta.</p>
+        <p style="margin-bottom:12px"><b>Interpolação:</b> Palmas e Teresina têm cobertura DIEESE intermitente (apenas a partir de 2016, com gaps). Aplicada interpolação linear apenas onde havia gap interno; pontos extrapolados são marcados como ausentes.</p>
+        <p style="margin-bottom:12px"><b>Deflação:</b> séries em valores nominais de cada mês (default). Versão deflacionada disponível usando o IPCA Brasil, base mar/2026.</p>
+        <p><b>Frete (módulo MA):</b> fretes mensais SIFRECA da origem (4 macrorregiões) ao Norte Maranhense (capital), em R$/ton. Convertido a R$/kg, descontado do preço CONAB para obter Preço Líquido na origem.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-h"><div><div class="card-t">Os três cenários demográficos</div></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px">
+      <div style="padding:18px;background:var(--paper-2);border-left:3px solid var(--moss)">
+        <div style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;color:var(--moss);text-transform:uppercase">Quebradeira jovem</div>
+        <div style="font-family:'Fraunces',serif;font-size:32px;margin:6px 0">10 <small style="font-size:13px;color:var(--ink-2)">kg/dia</small></div>
+        <div style="font-size:12px;color:var(--ink-2)">Limite superior da literatura — força física plena, jornada completa.</div>
+      </div>
+      <div style="padding:18px;background:var(--paper-2);border-left:3px solid var(--ochre)">
+        <div style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;color:var(--gold);text-transform:uppercase">Quebradeira padrão</div>
+        <div style="font-family:'Fraunces',serif;font-size:32px;margin:6px 0">7,5 <small style="font-size:13px;color:var(--ink-2)">kg/dia</small></div>
+        <div style="font-size:12px;color:var(--ink-2)">Mediana entre as faixas reportadas (Soler 2007; Gusmão & Porro 2022).</div>
+      </div>
+      <div style="padding:18px;background:var(--paper-2);border-left:3px solid var(--terracotta)">
+        <div style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.12em;color:var(--terracotta);text-transform:uppercase">Quebradeira idosa</div>
+        <div style="font-family:'Fraunces',serif;font-size:32px;margin:6px 0">5 <small style="font-size:13px;color:var(--ink-2)">kg/dia</small></div>
+        <div style="font-size:12px;color:var(--ink-2)">Limite inferior. Reflete o envelhecimento da força de trabalho (elasticidade SFA −1,87 para % idosos).</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <h4>Sobre o ICBQ — Monitor de Sociobiodiversidade · Módulo 1</h4>
+  <ul>
+    <li><b>Pergunta-chave:</b> Quantos kg de amêndoa, ou dias de trabalho, são necessários para comprar uma cesta básica nas zonas produtoras?</li>
+    <li><b>Por que importa:</b> Mede termos de troca em vez de preço nominal, capturando o poder de compra real da renda extrativista.</li>
+    <li><b>Inovação:</b> ICBQ-Líquido por macrorregião do Maranhão, descontando o frete logístico até a capital.</li>
+    <li><b>Próximos módulos:</b> Competição pelo uso da terra (palmeira em pé vs. arrendamento), markdown de oligopsônio, decomposição da margem ao longo da cadeia.</li>
+  </ul>
+</footer>
+
+<script>
+const DATA = {"uf":{"MA":[{"p":"2014-01","preco":0.97,"cesta":351.17,"cesta_obs":null,"sm":724,"icbq_kg":362.0,"d_j":36.2,"d_p":48.3,"d_i":72.4,"sm_j":0.295,"sm_p":0.221,"sm_i":0.147,"pmin":null,"preco_r":1.91,"cesta_r":690.7},{"p":"2014-02","preco":0.97,"cesta":351.17,"cesta_obs":null,"sm":724,"icbq_kg":362.0,"d_j":36.2,"d_p":48.3,"d_i":72.4,"sm_j":0.295,"sm_p":0.221,"sm_i":0.147,"pmin":null,"preco_r":1.89,"cesta_r":685.96},{"p":"2014-03","preco":0.98,"cesta":351.17,"cesta_obs":null,"sm":724,"icbq_kg":358.3,"d_j":35.8,"d_p":47.8,"d_i":71.7,"sm_j":0.298,"sm_p":0.223,"sm_i":0.149,"pmin":null,"preco_r":1.9,"cesta_r":679.71},{"p":"2014-04","preco":0.98,"cesta":351.17,"cesta_obs":null,"sm":724,"icbq_kg":358.3,"d_j":35.8,"d_p":47.8,"d_i":71.7,"sm_j":0.298,"sm_p":0.223,"sm_i":0.149,"pmin":null,"preco_r":1.88,"cesta_r":675.19},{"p":"2014-05","preco":1.12,"cesta":351.17,"cesta_obs":null,"sm":724,"icbq_kg":313.5,"d_j":31.4,"d_p":41.8,"d_i":62.7,"sm_j":0.34,"sm_p":0.255,"sm_i":0.17,"pmin":null,"preco_r":2.14,"cesta_r":672.09},{"p":"2014-06","preco":1.32,"cesta":351.17,"cesta_obs":null,"sm":724,"icbq_kg":266.0,"d_j":26.6,"d_p":35.5,"d_i":53.2,"sm_j":0.401,"sm_p":0.301,"sm_i":0.201,"pmin":null,"preco_r":2.52,"cesta_r":669.42},{"p":"2014-07","preco":1.32,"cesta":351.17,"cesta_obs":null,"sm":724,"icbq_kg":266.0,"d_j":26.6,"d_p":35.5,"d_i":53.2,"sm_j":0.401,"sm_p":0.301,"sm_i":0.201,"pmin":2.49,"preco_r":2.52,"cesta_r":669.35},{"p":"2014-08","preco":1.21,"cesta":351.17,"cesta_obs":null,"sm":724,"icbq_kg":290.2,"d_j":29.0,"d_p":38.7,"d_i":58.0,"sm_j":0.368,"sm_p":0.276,"sm_i":0.184,"pmin":2.49,"preco_r":2.3,"cesta_r":667.68},{"p":"2014-09","preco":1.2,"cesta":351.17,"cesta_obs":null,"sm":724,"icbq_kg":292.6,"d_j":29.3,"d_p":39.0,"d_i":58.5,"sm_j":0.365,"sm_p":0.273,"sm_i":0.182,"pmin":2.49,"preco_r":2.27,"cesta_r":663.89},{"p":"2014-10","preco":1.2,"cesta":351.17,"cesta_obs":null,"sm":null,"icbq_kg":292.6,"d_j":29.3,"d_p":39.0,"d_i":58.5,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.49,"preco_r":2.26,"cesta_r":661.12},{"p":"2014-11","preco":1.2,"cesta":351.17,"cesta_obs":null,"sm":724,"icbq_kg":292.6,"d_j":29.3,"d_p":39.0,"d_i":58.5,"sm_j":0.365,"sm_p":0.273,"sm_i":0.182,"pmin":2.49,"preco_r":2.25,"cesta_r":657.76},{"p":"2014-12","preco":1.2,"cesta":351.17,"cesta_obs":null,"sm":724,"icbq_kg":292.6,"d_j":29.3,"d_p":39.0,"d_i":58.5,"sm_j":0.365,"sm_p":0.273,"sm_i":0.182,"pmin":2.49,"preco_r":2.23,"cesta_r":652.67},{"p":"2015-01","preco":1.2,"cesta":351.17,"cesta_obs":null,"sm":788,"icbq_kg":292.6,"d_j":29.3,"d_p":39.0,"d_i":58.5,"sm_j":0.335,"sm_p":0.251,"sm_i":0.168,"pmin":2.49,"preco_r":2.2,"cesta_r":644.68},{"p":"2015-02","preco":1.18,"cesta":351.17,"cesta_obs":null,"sm":788,"icbq_kg":297.6,"d_j":29.8,"d_p":39.7,"d_i":59.5,"sm_j":0.329,"sm_p":0.247,"sm_i":0.165,"pmin":2.49,"preco_r":2.14,"cesta_r":636.91},{"p":"2015-03","preco":1.16,"cesta":351.17,"cesta_obs":null,"sm":788,"icbq_kg":302.7,"d_j":30.3,"d_p":40.4,"d_i":60.5,"sm_j":0.324,"sm_p":0.243,"sm_i":0.162,"pmin":2.49,"preco_r":2.08,"cesta_r":628.61},{"p":"2015-04","preco":1.21,"cesta":351.17,"cesta_obs":null,"sm":788,"icbq_kg":290.2,"d_j":29.0,"d_p":38.7,"d_i":58.0,"sm_j":0.338,"sm_p":0.253,"sm_i":0.169,"pmin":2.49,"preco_r":2.15,"cesta_r":624.18},{"p":"2015-05","preco":1.42,"cesta":351.17,"cesta_obs":null,"sm":788,"icbq_kg":247.3,"d_j":24.7,"d_p":33.0,"d_i":49.5,"sm_j":0.396,"sm_p":0.297,"sm_i":0.198,"pmin":2.49,"preco_r":2.51,"cesta_r":619.6},{"p":"2015-06","preco":1.55,"cesta":351.17,"cesta_obs":null,"sm":788,"icbq_kg":226.6,"d_j":22.7,"d_p":30.2,"d_i":45.3,"sm_j":0.433,"sm_p":0.325,"sm_i":0.216,"pmin":2.49,"preco_r":2.71,"cesta_r":614.74},{"p":"2015-07","preco":1.59,"cesta":351.17,"cesta_obs":null,"sm":788,"icbq_kg":220.9,"d_j":22.1,"d_p":29.4,"d_i":44.2,"sm_j":0.444,"sm_p":0.333,"sm_i":0.222,"pmin":2.49,"preco_r":2.77,"cesta_r":610.95},{"p":"2015-08","preco":1.56,"cesta":351.17,"cesta_obs":null,"sm":788,"icbq_kg":225.1,"d_j":22.5,"d_p":30.0,"d_i":45.0,"sm_j":0.436,"sm_p":0.327,"sm_i":0.218,"pmin":2.49,"preco_r":2.71,"cesta_r":609.61},{"p":"2015-09","preco":1.57,"cesta":351.17,"cesta_obs":null,"sm":788,"icbq_kg":223.7,"d_j":22.4,"d_p":29.8,"d_i":44.7,"sm_j":0.438,"sm_p":0.329,"sm_i":0.219,"pmin":2.49,"preco_r":2.71,"cesta_r":606.34},{"p":"2015-10","preco":1.56,"cesta":351.17,"cesta_obs":null,"sm":null,"icbq_kg":225.1,"d_j":22.5,"d_p":30.0,"d_i":45.0,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.49,"preco_r":2.67,"cesta_r":601.41},{"p":"2015-11","preco":1.36,"cesta":351.17,"cesta_obs":null,"sm":788,"icbq_kg":258.2,"d_j":25.8,"d_p":34.4,"d_i":51.6,"sm_j":0.38,"sm_p":0.285,"sm_i":0.19,"pmin":2.49,"preco_r":2.31,"cesta_r":595.39},{"p":"2015-12","preco":1.31,"cesta":351.17,"cesta_obs":null,"sm":788,"icbq_kg":268.1,"d_j":26.8,"d_p":35.7,"d_i":53.6,"sm_j":0.366,"sm_p":0.274,"sm_i":0.183,"pmin":2.49,"preco_r":2.2,"cesta_r":589.73},{"p":"2016-01","preco":1.3,"cesta":351.17,"cesta_obs":351.17,"sm":880,"icbq_kg":270.1,"d_j":27.0,"d_p":36.0,"d_i":54.0,"sm_j":0.325,"sm_p":0.244,"sm_i":0.163,"pmin":2.49,"preco_r":2.16,"cesta_r":582.34},{"p":"2016-02","preco":1.31,"cesta":355.29,"cesta_obs":355.29,"sm":880,"icbq_kg":271.2,"d_j":27.1,"d_p":36.2,"d_i":54.2,"sm_j":0.328,"sm_p":0.246,"sm_i":0.164,"pmin":2.49,"preco_r":2.15,"cesta_r":583.91},{"p":"2016-03","preco":1.37,"cesta":356.56,"cesta_obs":356.56,"sm":880,"icbq_kg":260.3,"d_j":26.0,"d_p":34.7,"d_i":52.1,"sm_j":0.343,"sm_p":0.257,"sm_i":0.171,"pmin":2.49,"preco_r":2.24,"cesta_r":583.49},{"p":"2016-04","preco":1.38,"cesta":357.11,"cesta_obs":357.11,"sm":880,"icbq_kg":258.8,"d_j":25.9,"d_p":34.5,"d_i":51.8,"sm_j":0.345,"sm_p":0.259,"sm_i":0.172,"pmin":2.49,"preco_r":2.24,"cesta_r":580.85},{"p":"2016-05","preco":1.42,"cesta":360.12,"cesta_obs":360.12,"sm":880,"icbq_kg":253.6,"d_j":25.4,"d_p":33.8,"d_i":50.7,"sm_j":0.355,"sm_p":0.266,"sm_i":0.177,"pmin":2.49,"preco_r":2.29,"cesta_r":581.21},{"p":"2016-06","preco":1.4,"cesta":368.49,"cesta_obs":368.49,"sm":880,"icbq_kg":263.2,"d_j":26.3,"d_p":35.1,"d_i":52.6,"sm_j":0.35,"sm_p":0.263,"sm_i":0.175,"pmin":2.49,"preco_r":2.25,"cesta_r":592.65},{"p":"2016-07","preco":1.4,"cesta":384.63,"cesta_obs":384.63,"sm":880,"icbq_kg":274.7,"d_j":27.5,"d_p":36.6,"d_i":54.9,"sm_j":0.35,"sm_p":0.263,"sm_i":0.175,"pmin":2.87,"preco_r":2.24,"cesta_r":615.4},{"p":"2016-08","preco":1.4,"cesta":386.2,"cesta_obs":386.2,"sm":880,"icbq_kg":275.9,"d_j":27.6,"d_p":36.8,"d_i":55.2,"sm_j":0.35,"sm_p":0.263,"sm_i":0.175,"pmin":2.87,"preco_r":2.23,"cesta_r":615.21},{"p":"2016-09","preco":1.4,"cesta":383.04,"cesta_obs":383.04,"sm":880,"icbq_kg":273.6,"d_j":27.4,"d_p":36.5,"d_i":54.7,"sm_j":0.35,"sm_p":0.263,"sm_i":0.175,"pmin":2.87,"preco_r":2.23,"cesta_r":609.69},{"p":"2016-10","preco":1.39,"cesta":386.41,"cesta_obs":386.41,"sm":null,"icbq_kg":278.0,"d_j":27.8,"d_p":37.1,"d_i":55.6,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.87,"preco_r":2.21,"cesta_r":613.46},{"p":"2016-11","preco":1.38,"cesta":371.42,"cesta_obs":371.42,"sm":880,"icbq_kg":269.1,"d_j":26.9,"d_p":35.9,"d_i":53.8,"sm_j":0.345,"sm_p":0.259,"sm_i":0.172,"pmin":2.87,"preco_r":2.19,"cesta_r":588.6},{"p":"2016-12","preco":1.38,"cesta":356.07,"cesta_obs":356.07,"sm":880,"icbq_kg":258.0,"d_j":25.8,"d_p":34.4,"d_i":51.6,"sm_j":0.345,"sm_p":0.259,"sm_i":0.172,"pmin":2.87,"preco_r":2.18,"cesta_r":562.58},{"p":"2017-01","preco":1.37,"cesta":353.97,"cesta_obs":353.97,"sm":937,"icbq_kg":258.4,"d_j":25.8,"d_p":34.4,"d_i":51.7,"sm_j":0.322,"sm_p":0.241,"sm_i":0.161,"pmin":2.87,"preco_r":2.16,"cesta_r":557.15},{"p":"2017-02","preco":1.57,"cesta":354.45,"cesta_obs":354.45,"sm":937,"icbq_kg":225.8,"d_j":22.6,"d_p":30.1,"d_i":45.2,"sm_j":0.369,"sm_p":0.276,"sm_i":0.184,"pmin":2.87,"preco_r":2.46,"cesta_r":556.07},{"p":"2017-03","preco":1.61,"cesta":364.28,"cesta_obs":364.28,"sm":937,"icbq_kg":226.3,"d_j":22.6,"d_p":30.2,"d_i":45.3,"sm_j":0.378,"sm_p":0.284,"sm_i":0.189,"pmin":2.87,"preco_r":2.52,"cesta_r":570.07},{"p":"2017-04","preco":1.75,"cesta":365.57,"cesta_obs":365.57,"sm":937,"icbq_kg":208.9,"d_j":20.9,"d_p":27.9,"d_i":41.8,"sm_j":0.411,"sm_p":0.308,"sm_i":0.205,"pmin":2.87,"preco_r":2.73,"cesta_r":571.29},{"p":"2017-05","preco":1.75,"cesta":364.8,"cesta_obs":364.8,"sm":937,"icbq_kg":208.5,"d_j":20.8,"d_p":27.8,"d_i":41.7,"sm_j":0.411,"sm_p":0.308,"sm_i":0.205,"pmin":2.87,"preco_r":2.73,"cesta_r":568.32},{"p":"2017-06","preco":1.7,"cesta":365.52,"cesta_obs":365.52,"sm":937,"icbq_kg":215.0,"d_j":21.5,"d_p":28.7,"d_i":43.0,"sm_j":0.399,"sm_p":0.299,"sm_i":0.2,"pmin":2.87,"preco_r":2.65,"cesta_r":570.75},{"p":"2017-07","preco":1.7,"cesta":367.59,"cesta_obs":367.59,"sm":937,"icbq_kg":216.2,"d_j":21.6,"d_p":28.8,"d_i":43.2,"sm_j":0.399,"sm_p":0.299,"sm_i":0.2,"pmin":2.87,"preco_r":2.65,"cesta_r":572.61},{"p":"2017-08","preco":1.7,"cesta":352.36,"cesta_obs":352.36,"sm":937,"icbq_kg":207.3,"d_j":20.7,"d_p":27.6,"d_i":41.5,"sm_j":0.399,"sm_p":0.299,"sm_i":0.2,"pmin":2.87,"preco_r":2.64,"cesta_r":547.85},{"p":"2017-09","preco":1.65,"cesta":338.38,"cesta_obs":338.38,"sm":937,"icbq_kg":205.1,"d_j":20.5,"d_p":27.3,"d_i":41.0,"sm_j":0.387,"sm_p":0.291,"sm_i":0.194,"pmin":2.87,"preco_r":2.56,"cesta_r":525.27},{"p":"2017-10","preco":1.65,"cesta":337.37,"cesta_obs":337.37,"sm":null,"icbq_kg":204.5,"d_j":20.4,"d_p":27.3,"d_i":40.9,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.87,"preco_r":2.55,"cesta_r":521.51},{"p":"2017-11","preco":1.65,"cesta":333.14,"cesta_obs":333.14,"sm":937,"icbq_kg":201.9,"d_j":20.2,"d_p":26.9,"d_i":40.4,"sm_j":0.387,"sm_p":0.291,"sm_i":0.194,"pmin":2.87,"preco_r":2.54,"cesta_r":513.54},{"p":"2017-12","preco":1.65,"cesta":334.13,"cesta_obs":334.13,"sm":937,"icbq_kg":202.5,"d_j":20.3,"d_p":27.0,"d_i":40.5,"sm_j":0.387,"sm_p":0.291,"sm_i":0.194,"pmin":2.87,"preco_r":2.53,"cesta_r":512.81},{"p":"2018-01","preco":1.65,"cesta":355.22,"cesta_obs":355.22,"sm":954,"icbq_kg":215.3,"d_j":21.5,"d_p":28.7,"d_i":43.1,"sm_j":0.381,"sm_p":0.285,"sm_i":0.19,"pmin":3.04,"preco_r":2.53,"cesta_r":543.6},{"p":"2018-02","preco":1.65,"cesta":356.74,"cesta_obs":356.74,"sm":954,"icbq_kg":216.2,"d_j":21.6,"d_p":28.8,"d_i":43.2,"sm_j":0.381,"sm_p":0.285,"sm_i":0.19,"pmin":3.04,"preco_r":2.52,"cesta_r":544.18},{"p":"2018-03","preco":1.65,"cesta":353.16,"cesta_obs":353.16,"sm":954,"icbq_kg":214.0,"d_j":21.4,"d_p":28.5,"d_i":42.8,"sm_j":0.381,"sm_p":0.285,"sm_i":0.19,"pmin":3.04,"preco_r":2.51,"cesta_r":538.24},{"p":"2018-04","preco":1.66,"cesta":345.33,"cesta_obs":345.33,"sm":954,"icbq_kg":208.0,"d_j":20.8,"d_p":27.7,"d_i":41.6,"sm_j":0.383,"sm_p":0.287,"sm_i":0.191,"pmin":3.04,"preco_r":2.52,"cesta_r":525.15},{"p":"2018-05","preco":1.73,"cesta":349.98,"cesta_obs":349.98,"sm":954,"icbq_kg":202.3,"d_j":20.2,"d_p":27.0,"d_i":40.5,"sm_j":0.399,"sm_p":0.299,"sm_i":0.199,"pmin":3.04,"preco_r":2.62,"cesta_r":530.1},{"p":"2018-06","preco":1.76,"cesta":358.71,"cesta_obs":358.71,"sm":954,"icbq_kg":203.8,"d_j":20.4,"d_p":27.2,"d_i":40.8,"sm_j":0.406,"sm_p":0.304,"sm_i":0.203,"pmin":3.04,"preco_r":2.63,"cesta_r":536.56},{"p":"2018-07","preco":1.73,"cesta":336.67,"cesta_obs":336.67,"sm":954,"icbq_kg":194.6,"d_j":19.5,"d_p":25.9,"d_i":38.9,"sm_j":0.399,"sm_p":0.299,"sm_i":0.199,"pmin":3.04,"preco_r":2.58,"cesta_r":501.94},{"p":"2018-08","preco":1.82,"cesta":329.42,"cesta_obs":329.42,"sm":954,"icbq_kg":181.0,"d_j":18.1,"d_p":24.1,"d_i":36.2,"sm_j":0.42,"sm_p":0.315,"sm_i":0.21,"pmin":3.04,"preco_r":2.72,"cesta_r":491.57},{"p":"2018-09","preco":1.79,"cesta":324.04,"cesta_obs":324.04,"sm":954,"icbq_kg":181.0,"d_j":18.1,"d_p":24.1,"d_i":36.2,"sm_j":0.413,"sm_p":0.31,"sm_i":0.206,"pmin":3.04,"preco_r":2.66,"cesta_r":481.23},{"p":"2018-10","preco":1.83,"cesta":333.36,"cesta_obs":333.36,"sm":null,"icbq_kg":182.2,"d_j":18.2,"d_p":24.3,"d_i":36.4,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.04,"preco_r":2.71,"cesta_r":492.85},{"p":"2018-11","preco":1.93,"cesta":354.83,"cesta_obs":354.83,"sm":954,"icbq_kg":183.8,"d_j":18.4,"d_p":24.5,"d_i":36.8,"sm_j":0.445,"sm_p":0.334,"sm_i":0.223,"pmin":3.04,"preco_r":2.86,"cesta_r":525.7},{"p":"2018-12","preco":2.05,"cesta":353.4,"cesta_obs":353.4,"sm":954,"icbq_kg":172.4,"d_j":17.2,"d_p":23.0,"d_i":34.5,"sm_j":0.473,"sm_p":0.355,"sm_i":0.236,"pmin":3.04,"preco_r":3.03,"cesta_r":522.8},{"p":"2019-01","preco":1.96,"cesta":353.85,"cesta_obs":353.85,"sm":998,"icbq_kg":180.5,"d_j":18.1,"d_p":24.1,"d_i":36.1,"sm_j":0.432,"sm_p":0.324,"sm_i":0.216,"pmin":3.04,"preco_r":2.89,"cesta_r":521.79},{"p":"2019-02","preco":1.96,"cesta":368.82,"cesta_obs":368.82,"sm":998,"icbq_kg":188.2,"d_j":18.8,"d_p":25.1,"d_i":37.6,"sm_j":0.432,"sm_p":0.324,"sm_i":0.216,"pmin":3.04,"preco_r":2.88,"cesta_r":541.54},{"p":"2019-03","preco":2.05,"cesta":395.58,"cesta_obs":395.58,"sm":998,"icbq_kg":193.0,"d_j":19.3,"d_p":25.7,"d_i":38.6,"sm_j":0.452,"sm_p":0.339,"sm_i":0.226,"pmin":3.04,"preco_r":2.99,"cesta_r":576.51},{"p":"2019-04","preco":1.8,"cesta":423.66,"cesta_obs":423.66,"sm":998,"icbq_kg":235.4,"d_j":23.5,"d_p":31.4,"d_i":47.1,"sm_j":0.397,"sm_p":0.298,"sm_i":0.198,"pmin":3.04,"preco_r":2.61,"cesta_r":613.93},{"p":"2019-05","preco":1.65,"cesta":427.11,"cesta_obs":null,"sm":998,"icbq_kg":258.9,"d_j":25.9,"d_p":34.5,"d_i":51.8,"sm_j":0.364,"sm_p":0.273,"sm_i":0.182,"pmin":3.04,"preco_r":2.39,"cesta_r":618.12},{"p":"2019-06","preco":1.5,"cesta":430.55,"cesta_obs":null,"sm":998,"icbq_kg":287.0,"d_j":28.7,"d_p":38.3,"d_i":57.4,"sm_j":0.331,"sm_p":0.248,"sm_i":0.165,"pmin":3.04,"preco_r":2.17,"cesta_r":623.05},{"p":"2019-07","preco":1.55,"cesta":434.0,"cesta_obs":null,"sm":998,"icbq_kg":280.0,"d_j":28.0,"d_p":37.3,"d_i":56.0,"sm_j":0.342,"sm_p":0.256,"sm_i":0.171,"pmin":3.04,"preco_r":2.24,"cesta_r":626.84},{"p":"2019-08","preco":1.46,"cesta":437.44,"cesta_obs":null,"sm":998,"icbq_kg":299.6,"d_j":30.0,"d_p":39.9,"d_i":59.9,"sm_j":0.322,"sm_p":0.241,"sm_i":0.161,"pmin":3.04,"preco_r":2.11,"cesta_r":631.13},{"p":"2019-09","preco":1.48,"cesta":440.89,"cesta_obs":null,"sm":998,"icbq_kg":297.9,"d_j":29.8,"d_p":39.7,"d_i":59.6,"sm_j":0.326,"sm_p":0.245,"sm_i":0.163,"pmin":3.04,"preco_r":2.14,"cesta_r":636.35},{"p":"2019-10","preco":1.48,"cesta":444.34,"cesta_obs":null,"sm":null,"icbq_kg":300.2,"d_j":30.0,"d_p":40.0,"d_i":60.0,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.04,"preco_r":2.13,"cesta_r":640.68},{"p":"2019-11","preco":1.51,"cesta":447.78,"cesta_obs":null,"sm":998,"icbq_kg":296.5,"d_j":29.7,"d_p":39.5,"d_i":59.3,"sm_j":0.333,"sm_p":0.25,"sm_i":0.166,"pmin":3.04,"preco_r":2.17,"cesta_r":642.38},{"p":"2019-12","preco":1.51,"cesta":451.23,"cesta_obs":null,"sm":998,"icbq_kg":298.8,"d_j":29.9,"d_p":39.8,"d_i":59.8,"sm_j":0.333,"sm_p":0.25,"sm_i":0.166,"pmin":3.04,"preco_r":2.14,"cesta_r":639.96},{"p":"2020-01","preco":1.46,"cesta":454.67,"cesta_obs":null,"sm":1039,"icbq_kg":311.4,"d_j":31.1,"d_p":41.5,"d_i":62.3,"sm_j":0.309,"sm_p":0.232,"sm_i":0.155,"pmin":3.82,"preco_r":2.07,"cesta_r":643.5},{"p":"2020-02","preco":1.31,"cesta":458.12,"cesta_obs":null,"sm":1045,"icbq_kg":349.7,"d_j":35.0,"d_p":46.6,"d_i":69.9,"sm_j":0.276,"sm_p":0.207,"sm_i":0.138,"pmin":3.82,"preco_r":1.85,"cesta_r":646.76},{"p":"2020-03","preco":1.31,"cesta":461.57,"cesta_obs":null,"sm":1045,"icbq_kg":352.3,"d_j":35.2,"d_p":47.0,"d_i":70.5,"sm_j":0.276,"sm_p":0.207,"sm_i":0.138,"pmin":3.82,"preco_r":1.85,"cesta_r":651.17},{"p":"2020-04","preco":1.43,"cesta":465.01,"cesta_obs":null,"sm":1045,"icbq_kg":325.2,"d_j":32.5,"d_p":43.4,"d_i":65.0,"sm_j":0.301,"sm_p":0.226,"sm_i":0.151,"pmin":3.82,"preco_r":2.02,"cesta_r":658.07},{"p":"2020-05","preco":1.28,"cesta":468.46,"cesta_obs":null,"sm":1045,"icbq_kg":366.0,"d_j":36.6,"d_p":48.8,"d_i":73.2,"sm_j":0.269,"sm_p":0.202,"sm_i":0.135,"pmin":3.82,"preco_r":1.82,"cesta_r":665.47},{"p":"2020-06","preco":1.31,"cesta":471.9,"cesta_obs":null,"sm":1045,"icbq_kg":360.2,"d_j":36.0,"d_p":48.0,"d_i":72.0,"sm_j":0.276,"sm_p":0.207,"sm_i":0.138,"pmin":3.82,"preco_r":1.86,"cesta_r":668.63},{"p":"2020-07","preco":1.43,"cesta":475.35,"cesta_obs":null,"sm":1045,"icbq_kg":332.4,"d_j":33.2,"d_p":44.3,"d_i":66.5,"sm_j":0.301,"sm_p":0.226,"sm_i":0.151,"pmin":3.82,"preco_r":2.02,"cesta_r":671.1},{"p":"2020-08","preco":1.54,"cesta":478.8,"cesta_obs":null,"sm":1045,"icbq_kg":310.9,"d_j":31.1,"d_p":41.5,"d_i":62.2,"sm_j":0.324,"sm_p":0.243,"sm_i":0.162,"pmin":3.82,"preco_r":2.17,"cesta_r":674.34},{"p":"2020-09","preco":1.55,"cesta":482.24,"cesta_obs":null,"sm":1045,"icbq_kg":311.1,"d_j":31.1,"d_p":41.5,"d_i":62.2,"sm_j":0.326,"sm_p":0.245,"sm_i":0.163,"pmin":3.82,"preco_r":2.17,"cesta_r":674.88},{"p":"2020-10","preco":1.7,"cesta":485.69,"cesta_obs":null,"sm":null,"icbq_kg":285.7,"d_j":28.6,"d_p":38.1,"d_i":57.1,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.82,"preco_r":2.36,"cesta_r":673.9},{"p":"2020-11","preco":1.8,"cesta":489.13,"cesta_obs":null,"sm":1045,"icbq_kg":271.7,"d_j":27.2,"d_p":36.2,"d_i":54.3,"sm_j":0.379,"sm_p":0.284,"sm_i":0.189,"pmin":3.82,"preco_r":2.48,"cesta_r":672.7},{"p":"2020-12","preco":2.13,"cesta":492.58,"cesta_obs":null,"sm":1045,"icbq_kg":231.3,"d_j":23.1,"d_p":30.8,"d_i":46.3,"sm_j":0.448,"sm_p":0.336,"sm_i":0.224,"pmin":3.82,"preco_r":2.89,"cesta_r":668.41},{"p":"2021-01","preco":2.17,"cesta":496.03,"cesta_obs":null,"sm":1100,"icbq_kg":228.6,"d_j":22.9,"d_p":30.5,"d_i":45.7,"sm_j":0.434,"sm_p":0.325,"sm_i":0.217,"pmin":3.82,"preco_r":2.94,"cesta_r":671.41},{"p":"2021-02","preco":2.13,"cesta":499.47,"cesta_obs":null,"sm":1100,"icbq_kg":234.5,"d_j":23.4,"d_p":31.3,"d_i":46.9,"sm_j":0.426,"sm_p":0.32,"sm_i":0.213,"pmin":3.82,"preco_r":2.86,"cesta_r":670.31},{"p":"2021-03","preco":2.15,"cesta":502.92,"cesta_obs":null,"sm":1100,"icbq_kg":233.9,"d_j":23.4,"d_p":31.2,"d_i":46.8,"sm_j":0.43,"sm_p":0.323,"sm_i":0.215,"pmin":3.82,"preco_r":2.86,"cesta_r":668.72},{"p":"2021-04","preco":2.2,"cesta":506.36,"cesta_obs":null,"sm":1100,"icbq_kg":230.2,"d_j":23.0,"d_p":30.7,"d_i":46.0,"sm_j":0.44,"sm_p":0.33,"sm_i":0.22,"pmin":3.82,"preco_r":2.92,"cesta_r":671.22},{"p":"2021-05","preco":2.4,"cesta":509.81,"cesta_obs":null,"sm":1100,"icbq_kg":212.4,"d_j":21.2,"d_p":28.3,"d_i":42.5,"sm_j":0.48,"sm_p":0.36,"sm_i":0.24,"pmin":3.82,"preco_r":3.16,"cesta_r":670.22},{"p":"2021-06","preco":2.35,"cesta":513.26,"cesta_obs":null,"sm":1100,"icbq_kg":218.4,"d_j":21.8,"d_p":29.1,"d_i":43.7,"sm_j":0.47,"sm_p":0.352,"sm_i":0.235,"pmin":3.82,"preco_r":3.07,"cesta_r":671.2},{"p":"2021-07","preco":2.73,"cesta":516.7,"cesta_obs":null,"sm":1100,"icbq_kg":189.3,"d_j":18.9,"d_p":25.2,"d_i":37.9,"sm_j":0.546,"sm_p":0.409,"sm_i":0.273,"pmin":3.82,"preco_r":3.54,"cesta_r":669.28},{"p":"2021-08","preco":2.76,"cesta":520.15,"cesta_obs":null,"sm":1100,"icbq_kg":188.5,"d_j":18.8,"d_p":25.1,"d_i":37.7,"sm_j":0.552,"sm_p":0.414,"sm_i":0.276,"pmin":3.82,"preco_r":3.54,"cesta_r":667.93},{"p":"2021-09","preco":2.74,"cesta":523.59,"cesta_obs":null,"sm":1100,"icbq_kg":191.1,"d_j":19.1,"d_p":25.5,"d_i":38.2,"sm_j":0.548,"sm_p":0.411,"sm_i":0.274,"pmin":3.82,"preco_r":3.48,"cesta_r":664.64},{"p":"2021-10","preco":3.01,"cesta":527.04,"cesta_obs":null,"sm":null,"icbq_kg":175.1,"d_j":17.5,"d_p":23.3,"d_i":35.0,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.82,"preco_r":3.77,"cesta_r":660.76},{"p":"2021-11","preco":2.72,"cesta":530.49,"cesta_obs":null,"sm":1100,"icbq_kg":195.0,"d_j":19.5,"d_p":26.0,"d_i":39.0,"sm_j":0.544,"sm_p":0.408,"sm_i":0.272,"pmin":3.82,"preco_r":3.38,"cesta_r":658.82},{"p":"2021-12","preco":2.97,"cesta":533.93,"cesta_obs":null,"sm":1100,"icbq_kg":179.8,"d_j":18.0,"d_p":24.0,"d_i":36.0,"sm_j":0.594,"sm_p":0.446,"sm_i":0.297,"pmin":3.82,"preco_r":3.66,"cesta_r":658.3},{"p":"2022-01","preco":2.9,"cesta":537.38,"cesta_obs":null,"sm":1212,"icbq_kg":185.3,"d_j":18.5,"d_p":24.7,"d_i":37.1,"sm_j":0.526,"sm_p":0.395,"sm_i":0.263,"pmin":4.28,"preco_r":3.56,"cesta_r":658.99},{"p":"2022-02","preco":3.25,"cesta":540.82,"cesta_obs":null,"sm":1212,"icbq_kg":166.4,"d_j":16.6,"d_p":22.2,"d_i":33.3,"sm_j":0.59,"sm_p":0.442,"sm_i":0.295,"pmin":4.28,"preco_r":3.95,"cesta_r":656.58},{"p":"2022-03","preco":3.19,"cesta":544.27,"cesta_obs":null,"sm":1212,"icbq_kg":170.6,"d_j":17.1,"d_p":22.7,"d_i":34.1,"sm_j":0.579,"sm_p":0.434,"sm_i":0.29,"pmin":4.28,"preco_r":3.81,"cesta_r":650.23},{"p":"2022-04","preco":2.87,"cesta":547.72,"cesta_obs":null,"sm":1212,"icbq_kg":190.8,"d_j":19.1,"d_p":25.4,"d_i":38.2,"sm_j":0.521,"sm_p":0.391,"sm_i":0.26,"pmin":4.28,"preco_r":3.39,"cesta_r":647.48},{"p":"2022-05","preco":2.74,"cesta":551.16,"cesta_obs":null,"sm":1212,"icbq_kg":201.2,"d_j":20.1,"d_p":26.8,"d_i":40.2,"sm_j":0.497,"sm_p":0.373,"sm_i":0.249,"pmin":4.28,"preco_r":3.22,"cesta_r":648.51},{"p":"2022-06","preco":3.28,"cesta":554.61,"cesta_obs":null,"sm":1212,"icbq_kg":169.1,"d_j":16.9,"d_p":22.5,"d_i":33.8,"sm_j":0.595,"sm_p":0.447,"sm_i":0.298,"pmin":4.28,"preco_r":3.83,"cesta_r":648.22},{"p":"2022-07","preco":2.72,"cesta":558.05,"cesta_obs":null,"sm":1212,"icbq_kg":205.2,"d_j":20.5,"d_p":27.4,"d_i":41.0,"sm_j":0.494,"sm_p":0.37,"sm_i":0.247,"pmin":4.28,"preco_r":3.2,"cesta_r":656.71},{"p":"2022-08","preco":2.79,"cesta":561.5,"cesta_obs":null,"sm":1212,"icbq_kg":201.3,"d_j":20.1,"d_p":26.8,"d_i":40.3,"sm_j":0.506,"sm_p":0.38,"sm_i":0.253,"pmin":4.28,"preco_r":3.3,"cesta_r":663.15},{"p":"2022-09","preco":2.86,"cesta":564.94,"cesta_obs":null,"sm":1212,"icbq_kg":197.5,"d_j":19.8,"d_p":26.3,"d_i":39.5,"sm_j":0.519,"sm_p":0.389,"sm_i":0.26,"pmin":4.28,"preco_r":3.39,"cesta_r":669.16},{"p":"2022-10","preco":2.78,"cesta":568.39,"cesta_obs":null,"sm":null,"icbq_kg":204.5,"d_j":20.4,"d_p":27.3,"d_i":40.9,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":4.28,"preco_r":3.27,"cesta_r":669.3},{"p":"2022-11","preco":3.36,"cesta":571.84,"cesta_obs":null,"sm":1212,"icbq_kg":170.2,"d_j":17.0,"d_p":22.7,"d_i":34.0,"sm_j":0.61,"sm_p":0.457,"sm_i":0.305,"pmin":4.28,"preco_r":3.94,"cesta_r":670.61},{"p":"2022-12","preco":2.76,"cesta":575.28,"cesta_obs":null,"sm":1212,"icbq_kg":208.4,"d_j":20.8,"d_p":27.8,"d_i":41.7,"sm_j":0.501,"sm_p":0.376,"sm_i":0.25,"pmin":4.28,"preco_r":3.22,"cesta_r":670.49},{"p":"2023-01","preco":2.74,"cesta":578.73,"cesta_obs":null,"sm":1320,"icbq_kg":211.2,"d_j":21.1,"d_p":28.2,"d_i":42.2,"sm_j":0.457,"sm_p":0.343,"sm_i":0.228,"pmin":5.34,"preco_r":3.18,"cesta_r":670.95},{"p":"2023-02","preco":2.53,"cesta":582.17,"cesta_obs":null,"sm":1302,"icbq_kg":230.1,"d_j":23.0,"d_p":30.7,"d_i":46.0,"sm_j":0.427,"sm_p":0.321,"sm_i":0.214,"pmin":5.34,"preco_r":2.91,"cesta_r":669.32},{"p":"2023-03","preco":2.51,"cesta":585.62,"cesta_obs":null,"sm":1302,"icbq_kg":233.3,"d_j":23.3,"d_p":31.1,"d_i":46.7,"sm_j":0.424,"sm_p":0.318,"sm_i":0.212,"pmin":5.34,"preco_r":2.87,"cesta_r":668.54},{"p":"2023-04","preco":2.51,"cesta":589.07,"cesta_obs":null,"sm":1302,"icbq_kg":234.7,"d_j":23.5,"d_p":31.3,"d_i":46.9,"sm_j":0.424,"sm_p":0.318,"sm_i":0.212,"pmin":5.34,"preco_r":2.85,"cesta_r":668.4},{"p":"2023-05","preco":2.67,"cesta":592.51,"cesta_obs":null,"sm":1320,"icbq_kg":221.9,"d_j":22.2,"d_p":29.6,"d_i":44.4,"sm_j":0.445,"sm_p":0.334,"sm_i":0.223,"pmin":5.34,"preco_r":3.02,"cesta_r":670.76},{"p":"2023-06","preco":2.62,"cesta":595.96,"cesta_obs":null,"sm":1320,"icbq_kg":227.5,"d_j":22.7,"d_p":30.3,"d_i":45.5,"sm_j":0.437,"sm_p":0.328,"sm_i":0.218,"pmin":5.34,"preco_r":2.97,"cesta_r":675.2},{"p":"2023-07","preco":2.77,"cesta":599.4,"cesta_obs":null,"sm":1320,"icbq_kg":216.4,"d_j":21.6,"d_p":28.9,"d_i":43.3,"sm_j":0.462,"sm_p":0.346,"sm_i":0.231,"pmin":5.34,"preco_r":3.13,"cesta_r":678.29},{"p":"2023-08","preco":2.78,"cesta":602.85,"cesta_obs":null,"sm":1320,"icbq_kg":216.9,"d_j":21.7,"d_p":28.9,"d_i":43.4,"sm_j":0.463,"sm_p":0.347,"sm_i":0.232,"pmin":5.34,"preco_r":3.14,"cesta_r":680.63},{"p":"2023-09","preco":2.65,"cesta":606.3,"cesta_obs":null,"sm":1320,"icbq_kg":228.8,"d_j":22.9,"d_p":30.5,"d_i":45.8,"sm_j":0.442,"sm_p":0.331,"sm_i":0.221,"pmin":5.34,"preco_r":2.98,"cesta_r":682.74},{"p":"2023-10","preco":2.75,"cesta":609.74,"cesta_obs":null,"sm":null,"icbq_kg":221.7,"d_j":22.2,"d_p":29.6,"d_i":44.3,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":5.34,"preco_r":3.09,"cesta_r":684.98},{"p":"2023-11","preco":2.72,"cesta":613.19,"cesta_obs":null,"sm":1320,"icbq_kg":225.4,"d_j":22.5,"d_p":30.1,"d_i":45.1,"sm_j":0.453,"sm_p":0.34,"sm_i":0.227,"pmin":5.34,"preco_r":3.05,"cesta_r":686.93},{"p":"2023-12","preco":2.76,"cesta":616.63,"cesta_obs":null,"sm":1320,"icbq_kg":223.4,"d_j":22.3,"d_p":29.8,"d_i":44.7,"sm_j":0.46,"sm_p":0.345,"sm_i":0.23,"pmin":5.34,"preco_r":3.07,"cesta_r":686.94},{"p":"2024-01","preco":2.72,"cesta":620.08,"cesta_obs":null,"sm":1412,"icbq_kg":228.0,"d_j":22.8,"d_p":30.4,"d_i":45.6,"sm_j":0.424,"sm_p":0.318,"sm_i":0.212,"pmin":6.35,"preco_r":3.02,"cesta_r":687.89},{"p":"2024-02","preco":2.69,"cesta":623.53,"cesta_obs":null,"sm":1412,"icbq_kg":231.8,"d_j":23.2,"d_p":30.9,"d_i":46.4,"sm_j":0.419,"sm_p":0.314,"sm_i":0.21,"pmin":6.35,"preco_r":2.96,"cesta_r":686.02},{"p":"2024-03","preco":2.76,"cesta":626.97,"cesta_obs":null,"sm":1412,"icbq_kg":227.2,"d_j":22.7,"d_p":30.3,"d_i":45.4,"sm_j":0.43,"sm_p":0.323,"sm_i":0.215,"pmin":6.35,"preco_r":3.03,"cesta_r":688.71},{"p":"2024-04","preco":2.77,"cesta":630.42,"cesta_obs":null,"sm":1412,"icbq_kg":227.6,"d_j":22.8,"d_p":30.3,"d_i":45.5,"sm_j":0.432,"sm_p":0.324,"sm_i":0.216,"pmin":6.35,"preco_r":3.03,"cesta_r":689.87},{"p":"2024-05","preco":2.62,"cesta":633.86,"cesta_obs":null,"sm":1412,"icbq_kg":241.9,"d_j":24.2,"d_p":32.3,"d_i":48.4,"sm_j":0.408,"sm_p":0.306,"sm_i":0.204,"pmin":6.35,"preco_r":2.85,"cesta_r":690.47},{"p":"2024-06","preco":2.66,"cesta":637.31,"cesta_obs":null,"sm":1412,"icbq_kg":239.6,"d_j":24.0,"d_p":31.9,"d_i":47.9,"sm_j":0.414,"sm_p":0.311,"sm_i":0.207,"pmin":6.35,"preco_r":2.89,"cesta_r":692.77},{"p":"2024-07","preco":2.59,"cesta":640.76,"cesta_obs":null,"sm":1412,"icbq_kg":247.4,"d_j":24.7,"d_p":33.0,"d_i":49.5,"sm_j":0.404,"sm_p":0.303,"sm_i":0.202,"pmin":6.35,"preco_r":2.8,"cesta_r":693.88},{"p":"2024-08","preco":2.68,"cesta":644.2,"cesta_obs":null,"sm":1412,"icbq_kg":240.4,"d_j":24.0,"d_p":32.0,"d_i":48.1,"sm_j":0.418,"sm_p":0.313,"sm_i":0.209,"pmin":6.35,"preco_r":2.9,"cesta_r":697.75},{"p":"2024-09","preco":2.81,"cesta":647.65,"cesta_obs":null,"sm":1412,"icbq_kg":230.5,"d_j":23.0,"d_p":30.7,"d_i":46.1,"sm_j":0.438,"sm_p":0.328,"sm_i":0.219,"pmin":6.35,"preco_r":3.03,"cesta_r":698.41},{"p":"2024-10","preco":2.84,"cesta":651.09,"cesta_obs":null,"sm":null,"icbq_kg":229.3,"d_j":22.9,"d_p":30.6,"d_i":45.9,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":6.35,"preco_r":3.05,"cesta_r":698.21},{"p":"2024-11","preco":2.96,"cesta":654.54,"cesta_obs":null,"sm":1412,"icbq_kg":221.1,"d_j":22.1,"d_p":29.5,"d_i":44.2,"sm_j":0.461,"sm_p":0.346,"sm_i":0.231,"pmin":6.35,"preco_r":3.16,"cesta_r":699.18},{"p":"2024-12","preco":2.95,"cesta":657.99,"cesta_obs":null,"sm":1412,"icbq_kg":223.0,"d_j":22.3,"d_p":29.7,"d_i":44.6,"sm_j":0.46,"sm_p":0.345,"sm_i":0.23,"pmin":6.35,"preco_r":3.13,"cesta_r":699.23},{"p":"2025-01","preco":2.91,"cesta":661.43,"cesta_obs":null,"sm":1518,"icbq_kg":227.3,"d_j":22.7,"d_p":30.3,"d_i":45.5,"sm_j":0.422,"sm_p":0.316,"sm_i":0.211,"pmin":6.35,"preco_r":3.09,"cesta_r":701.77},{"p":"2025-02","preco":3.14,"cesta":664.88,"cesta_obs":null,"sm":1518,"icbq_kg":211.7,"d_j":21.2,"d_p":28.2,"d_i":42.3,"sm_j":0.455,"sm_p":0.341,"sm_i":0.228,"pmin":6.35,"preco_r":3.29,"cesta_r":696.3},{"p":"2025-03","preco":3.16,"cesta":668.32,"cesta_obs":null,"sm":1518,"icbq_kg":211.5,"d_j":21.1,"d_p":28.2,"d_i":42.3,"sm_j":0.458,"sm_p":0.343,"sm_i":0.229,"pmin":6.35,"preco_r":3.29,"cesta_r":696.01},{"p":"2025-04","preco":3.12,"cesta":671.77,"cesta_obs":671.77,"sm":1518,"icbq_kg":215.3,"d_j":21.5,"d_p":28.7,"d_i":43.1,"sm_j":0.452,"sm_p":0.339,"sm_i":0.226,"pmin":6.35,"preco_r":3.24,"cesta_r":696.6},{"p":"2025-05","preco":3.16,"cesta":667.98,"cesta_obs":667.98,"sm":1518,"icbq_kg":211.4,"d_j":21.1,"d_p":28.2,"d_i":42.3,"sm_j":0.458,"sm_p":0.343,"sm_i":0.229,"pmin":6.35,"preco_r":3.27,"cesta_r":690.88},{"p":"2025-06","preco":3.39,"cesta":655.32,"cesta_obs":655.32,"sm":1518,"icbq_kg":193.3,"d_j":19.3,"d_p":25.8,"d_i":38.7,"sm_j":0.491,"sm_p":0.368,"sm_i":0.246,"pmin":6.35,"preco_r":3.5,"cesta_r":676.16},{"p":"2025-07","preco":3.36,"cesta":664.52,"cesta_obs":664.52,"sm":1518,"icbq_kg":197.8,"d_j":19.8,"d_p":26.4,"d_i":39.6,"sm_j":0.487,"sm_p":0.365,"sm_i":0.243,"pmin":6.35,"preco_r":3.46,"cesta_r":683.87},{"p":"2025-08","preco":3.88,"cesta":644.21,"cesta_obs":644.21,"sm":1518,"icbq_kg":166.0,"d_j":16.6,"d_p":22.1,"d_i":33.2,"sm_j":0.562,"sm_p":0.422,"sm_i":0.281,"pmin":6.35,"preco_r":4.0,"cesta_r":663.7},{"p":"2025-09","preco":4.03,"cesta":623.92,"cesta_obs":623.92,"sm":1518,"icbq_kg":154.8,"d_j":15.5,"d_p":20.6,"d_i":31.0,"sm_j":0.584,"sm_p":0.438,"sm_i":0.292,"pmin":6.35,"preco_r":4.13,"cesta_r":639.73},{"p":"2025-10","preco":4.31,"cesta":643.31,"cesta_obs":643.31,"sm":null,"icbq_kg":149.3,"d_j":14.9,"d_p":19.9,"d_i":29.9,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":6.35,"preco_r":4.42,"cesta_r":659.02},{"p":"2025-11","preco":4.29,"cesta":626.82,"cesta_obs":626.82,"sm":1518,"icbq_kg":146.1,"d_j":14.6,"d_p":19.5,"d_i":29.2,"sm_j":0.622,"sm_p":0.466,"sm_i":0.311,"pmin":6.35,"preco_r":4.39,"cesta_r":640.97},{"p":"2025-12","preco":4.44,"cesta":629.43,"cesta_obs":629.43,"sm":1518,"icbq_kg":141.8,"d_j":14.2,"d_p":18.9,"d_i":28.4,"sm_j":0.643,"sm_p":0.483,"sm_i":0.322,"pmin":6.35,"preco_r":4.53,"cesta_r":641.52},{"p":"2026-01","preco":4.44,"cesta":625.86,"cesta_obs":625.86,"sm":1621,"icbq_kg":141.0,"d_j":14.1,"d_p":18.8,"d_i":28.2,"sm_j":0.603,"sm_p":0.452,"sm_i":0.301,"pmin":7.0,"preco_r":4.51,"cesta_r":635.79},{"p":"2026-02","preco":4.26,"cesta":630.01,"cesta_obs":630.01,"sm":1621,"icbq_kg":147.9,"d_j":14.8,"d_p":19.7,"d_i":29.6,"sm_j":0.578,"sm_p":0.434,"sm_i":0.289,"pmin":7.0,"preco_r":4.3,"cesta_r":635.55},{"p":"2026-03","preco":3.72,"cesta":634.26,"cesta_obs":634.26,"sm":1621,"icbq_kg":170.5,"d_j":17.1,"d_p":22.7,"d_i":34.1,"sm_j":0.505,"sm_p":0.379,"sm_i":0.252,"pmin":7.0,"preco_r":3.72,"cesta_r":634.26}],"PA":[{"p":"2014-05","preco":1.1,"cesta":315.08,"cesta_obs":315.08,"sm":724,"icbq_kg":286.4,"d_j":28.6,"d_p":38.2,"d_i":57.3,"sm_j":0.334,"sm_p":0.251,"sm_i":0.167,"pmin":null,"preco_r":2.11,"cesta_r":603.02},{"p":"2014-06","preco":1.25,"cesta":318.46,"cesta_obs":318.46,"sm":724,"icbq_kg":254.8,"d_j":25.5,"d_p":34.0,"d_i":51.0,"sm_j":0.38,"sm_p":0.285,"sm_i":0.19,"pmin":null,"preco_r":2.38,"cesta_r":607.06},{"p":"2014-07","preco":1.4,"cesta":308.37,"cesta_obs":308.37,"sm":724,"icbq_kg":220.3,"d_j":22.0,"d_p":29.4,"d_i":44.1,"sm_j":0.425,"sm_p":0.319,"sm_i":0.213,"pmin":2.49,"preco_r":2.67,"cesta_r":587.77},{"p":"2014-08","preco":1.32,"cesta":301.52,"cesta_obs":301.52,"sm":724,"icbq_kg":228.4,"d_j":22.8,"d_p":30.5,"d_i":45.7,"sm_j":0.401,"sm_p":0.301,"sm_i":0.201,"pmin":2.49,"preco_r":2.51,"cesta_r":573.28},{"p":"2014-09","preco":1.3,"cesta":298.68,"cesta_obs":298.68,"sm":724,"icbq_kg":229.8,"d_j":23.0,"d_p":30.6,"d_i":46.0,"sm_j":0.395,"sm_p":0.296,"sm_i":0.198,"pmin":2.49,"preco_r":2.46,"cesta_r":564.66},{"p":"2014-10","preco":1.24,"cesta":298.64,"cesta_obs":298.64,"sm":null,"icbq_kg":240.8,"d_j":24.1,"d_p":32.1,"d_i":48.2,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.49,"preco_r":2.33,"cesta_r":562.22},{"p":"2014-11","preco":1.3,"cesta":302.28,"cesta_obs":302.28,"sm":724,"icbq_kg":232.5,"d_j":23.3,"d_p":31.0,"d_i":46.5,"sm_j":0.395,"sm_p":0.296,"sm_i":0.198,"pmin":2.49,"preco_r":2.43,"cesta_r":566.19},{"p":"2014-12","preco":1.23,"cesta":307.63,"cesta_obs":307.63,"sm":724,"icbq_kg":250.1,"d_j":25.0,"d_p":33.3,"d_i":50.0,"sm_j":0.374,"sm_p":0.28,"sm_i":0.187,"pmin":2.49,"preco_r":2.29,"cesta_r":571.75},{"p":"2015-01","preco":1.2,"cesta":310.78,"cesta_obs":310.78,"sm":788,"icbq_kg":259.0,"d_j":25.9,"d_p":34.5,"d_i":51.8,"sm_j":0.335,"sm_p":0.251,"sm_i":0.168,"pmin":2.49,"preco_r":2.2,"cesta_r":570.53},{"p":"2015-02","preco":1.2,"cesta":314.89,"cesta_obs":314.89,"sm":788,"icbq_kg":262.4,"d_j":26.2,"d_p":35.0,"d_i":52.5,"sm_j":0.335,"sm_p":0.251,"sm_i":0.168,"pmin":2.49,"preco_r":2.18,"cesta_r":571.11},{"p":"2016-02","preco":1.1,"cesta":406.86,"cesta_obs":406.86,"sm":880,"icbq_kg":369.9,"d_j":37.0,"d_p":49.3,"d_i":74.0,"sm_j":0.275,"sm_p":0.206,"sm_i":0.138,"pmin":2.49,"preco_r":1.81,"cesta_r":668.67},{"p":"2016-03","preco":1.1,"cesta":413.87,"cesta_obs":413.87,"sm":880,"icbq_kg":376.2,"d_j":37.6,"d_p":50.2,"d_i":75.2,"sm_j":0.275,"sm_p":0.206,"sm_i":0.138,"pmin":2.49,"preco_r":1.8,"cesta_r":677.28},{"p":"2016-04","preco":1.1,"cesta":412.51,"cesta_obs":412.51,"sm":880,"icbq_kg":375.0,"d_j":37.5,"d_p":50.0,"d_i":75.0,"sm_j":0.275,"sm_p":0.206,"sm_i":0.138,"pmin":2.49,"preco_r":1.79,"cesta_r":670.96},{"p":"2016-05","preco":1.1,"cesta":402.97,"cesta_obs":402.97,"sm":880,"icbq_kg":366.3,"d_j":36.6,"d_p":48.8,"d_i":73.3,"sm_j":0.275,"sm_p":0.206,"sm_i":0.138,"pmin":2.49,"preco_r":1.78,"cesta_r":650.37},{"p":"2016-06","preco":1.1,"cesta":419.28,"cesta_obs":419.28,"sm":880,"icbq_kg":381.2,"d_j":38.1,"d_p":50.8,"d_i":76.2,"sm_j":0.275,"sm_p":0.206,"sm_i":0.138,"pmin":2.49,"preco_r":1.77,"cesta_r":674.33},{"p":"2016-07","preco":1.1,"cesta":416.75,"cesta_obs":416.75,"sm":880,"icbq_kg":378.9,"d_j":37.9,"d_p":50.5,"d_i":75.8,"sm_j":0.275,"sm_p":0.206,"sm_i":0.138,"pmin":2.87,"preco_r":1.76,"cesta_r":666.8},{"p":"2016-08","preco":1.1,"cesta":421.33,"cesta_obs":421.33,"sm":880,"icbq_kg":383.0,"d_j":38.3,"d_p":51.1,"d_i":76.6,"sm_j":0.275,"sm_p":0.206,"sm_i":0.138,"pmin":2.87,"preco_r":1.75,"cesta_r":671.17},{"p":"2016-09","preco":1.1,"cesta":424.43,"cesta_obs":424.43,"sm":880,"icbq_kg":385.8,"d_j":38.6,"d_p":51.4,"d_i":77.2,"sm_j":0.275,"sm_p":0.206,"sm_i":0.138,"pmin":2.87,"preco_r":1.75,"cesta_r":675.57},{"p":"2016-10","preco":1.1,"cesta":425.03,"cesta_obs":425.03,"sm":null,"icbq_kg":386.4,"d_j":38.6,"d_p":51.5,"d_i":77.3,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.87,"preco_r":1.75,"cesta_r":674.77},{"p":"2016-11","preco":1.16,"cesta":415.86,"cesta_obs":415.86,"sm":880,"icbq_kg":358.5,"d_j":35.9,"d_p":47.8,"d_i":71.7,"sm_j":0.29,"sm_p":0.217,"sm_i":0.145,"pmin":2.87,"preco_r":1.84,"cesta_r":659.02},{"p":"2016-12","preco":1.2,"cesta":410.71,"cesta_obs":410.71,"sm":880,"icbq_kg":342.3,"d_j":34.2,"d_p":45.6,"d_i":68.5,"sm_j":0.3,"sm_p":0.225,"sm_i":0.15,"pmin":2.87,"preco_r":1.9,"cesta_r":648.92},{"p":"2017-01","preco":1.23,"cesta":406.4,"cesta_obs":406.4,"sm":937,"icbq_kg":330.4,"d_j":33.0,"d_p":44.1,"d_i":66.1,"sm_j":0.289,"sm_p":0.217,"sm_i":0.144,"pmin":2.87,"preco_r":1.94,"cesta_r":639.67},{"p":"2017-02","preco":1.4,"cesta":395.57,"cesta_obs":395.57,"sm":937,"icbq_kg":282.6,"d_j":28.3,"d_p":37.7,"d_i":56.5,"sm_j":0.329,"sm_p":0.247,"sm_i":0.164,"pmin":2.87,"preco_r":2.2,"cesta_r":620.58},{"p":"2017-03","preco":1.4,"cesta":394.21,"cesta_obs":394.21,"sm":937,"icbq_kg":281.6,"d_j":28.2,"d_p":37.5,"d_i":56.3,"sm_j":0.329,"sm_p":0.247,"sm_i":0.164,"pmin":2.87,"preco_r":2.19,"cesta_r":616.9},{"p":"2017-04","preco":1.4,"cesta":398.12,"cesta_obs":398.12,"sm":937,"icbq_kg":284.4,"d_j":28.4,"d_p":37.9,"d_i":56.9,"sm_j":0.329,"sm_p":0.247,"sm_i":0.164,"pmin":2.87,"preco_r":2.19,"cesta_r":622.15},{"p":"2017-05","preco":1.29,"cesta":402.76,"cesta_obs":402.76,"sm":937,"icbq_kg":312.2,"d_j":31.2,"d_p":41.6,"d_i":62.4,"sm_j":0.303,"sm_p":0.227,"sm_i":0.151,"pmin":2.87,"preco_r":2.01,"cesta_r":627.46},{"p":"2017-06","preco":1.41,"cesta":393.01,"cesta_obs":393.01,"sm":937,"icbq_kg":278.7,"d_j":27.9,"d_p":37.2,"d_i":55.7,"sm_j":0.331,"sm_p":0.248,"sm_i":0.166,"pmin":2.87,"preco_r":2.2,"cesta_r":613.68},{"p":"2017-07","preco":1.5,"cesta":388.67,"cesta_obs":388.67,"sm":937,"icbq_kg":259.1,"d_j":25.9,"d_p":34.5,"d_i":51.8,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.34,"cesta_r":605.45},{"p":"2017-08","preco":1.5,"cesta":375.82,"cesta_obs":375.82,"sm":937,"icbq_kg":250.5,"d_j":25.1,"d_p":33.4,"d_i":50.1,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.33,"cesta_r":584.32},{"p":"2017-09","preco":1.5,"cesta":369.89,"cesta_obs":369.89,"sm":937,"icbq_kg":246.6,"d_j":24.7,"d_p":32.9,"d_i":49.3,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.33,"cesta_r":574.19},{"p":"2017-10","preco":1.55,"cesta":367.03,"cesta_obs":367.03,"sm":null,"icbq_kg":236.8,"d_j":23.7,"d_p":31.6,"d_i":47.4,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.87,"preco_r":2.4,"cesta_r":567.36},{"p":"2017-11","preco":1.55,"cesta":358.74,"cesta_obs":358.74,"sm":937,"icbq_kg":231.4,"d_j":23.1,"d_p":30.9,"d_i":46.3,"sm_j":0.364,"sm_p":0.273,"sm_i":0.182,"pmin":2.87,"preco_r":2.39,"cesta_r":553.0},{"p":"2017-12","preco":1.76,"cesta":356.67,"cesta_obs":356.67,"sm":937,"icbq_kg":202.7,"d_j":20.3,"d_p":27.0,"d_i":40.5,"sm_j":0.413,"sm_p":0.31,"sm_i":0.207,"pmin":2.87,"preco_r":2.7,"cesta_r":547.4},{"p":"2018-01","preco":2.13,"cesta":366.99,"cesta_obs":366.99,"sm":954,"icbq_kg":172.3,"d_j":17.2,"d_p":23.0,"d_i":34.5,"sm_j":0.491,"sm_p":0.368,"sm_i":0.246,"pmin":3.04,"preco_r":3.26,"cesta_r":561.61},{"p":"2018-02","preco":2.2,"cesta":379.36,"cesta_obs":379.36,"sm":954,"icbq_kg":172.4,"d_j":17.2,"d_p":23.0,"d_i":34.5,"sm_j":0.507,"sm_p":0.381,"sm_i":0.254,"pmin":3.04,"preco_r":3.36,"cesta_r":578.69},{"p":"2018-03","preco":2.04,"cesta":367.06,"cesta_obs":367.06,"sm":954,"icbq_kg":179.9,"d_j":18.0,"d_p":24.0,"d_i":36.0,"sm_j":0.47,"sm_p":0.353,"sm_i":0.235,"pmin":3.04,"preco_r":3.11,"cesta_r":559.42},{"p":"2018-04","preco":2.1,"cesta":366.19,"cesta_obs":366.19,"sm":954,"icbq_kg":174.4,"d_j":17.4,"d_p":23.3,"d_i":34.9,"sm_j":0.484,"sm_p":0.363,"sm_i":0.242,"pmin":3.04,"preco_r":3.19,"cesta_r":556.87},{"p":"2018-05","preco":2.1,"cesta":367.56,"cesta_obs":367.56,"sm":954,"icbq_kg":175.0,"d_j":17.5,"d_p":23.3,"d_i":35.0,"sm_j":0.484,"sm_p":0.363,"sm_i":0.242,"pmin":3.04,"preco_r":3.18,"cesta_r":556.73},{"p":"2018-06","preco":2.1,"cesta":381.65,"cesta_obs":381.65,"sm":954,"icbq_kg":181.7,"d_j":18.2,"d_p":24.2,"d_i":36.3,"sm_j":0.484,"sm_p":0.363,"sm_i":0.242,"pmin":3.04,"preco_r":3.14,"cesta_r":570.87},{"p":"2018-07","preco":2.1,"cesta":361.11,"cesta_obs":361.11,"sm":954,"icbq_kg":172.0,"d_j":17.2,"d_p":22.9,"d_i":34.4,"sm_j":0.484,"sm_p":0.363,"sm_i":0.242,"pmin":3.04,"preco_r":3.13,"cesta_r":538.37},{"p":"2018-12","preco":3.0,"cesta":382.31,"cesta_obs":382.31,"sm":954,"icbq_kg":127.4,"d_j":12.7,"d_p":17.0,"d_i":25.5,"sm_j":0.692,"sm_p":0.519,"sm_i":0.346,"pmin":3.04,"preco_r":4.44,"cesta_r":565.57},{"p":"2019-01","preco":3.3,"cesta":384.78,"cesta_obs":384.78,"sm":998,"icbq_kg":116.6,"d_j":11.7,"d_p":15.5,"d_i":23.3,"sm_j":0.727,"sm_p":0.546,"sm_i":0.364,"pmin":3.04,"preco_r":4.87,"cesta_r":567.4},{"p":"2019-02","preco":3.5,"cesta":383.76,"cesta_obs":383.76,"sm":998,"icbq_kg":109.6,"d_j":11.0,"d_p":14.6,"d_i":21.9,"sm_j":0.772,"sm_p":0.579,"sm_i":0.386,"pmin":3.04,"preco_r":5.14,"cesta_r":563.48},{"p":"2019-03","preco":3.5,"cesta":408.67,"cesta_obs":408.67,"sm":998,"icbq_kg":116.8,"d_j":11.7,"d_p":15.6,"d_i":23.4,"sm_j":0.772,"sm_p":0.579,"sm_i":0.386,"pmin":3.04,"preco_r":5.1,"cesta_r":595.59},{"p":"2019-04","preco":3.5,"cesta":423.17,"cesta_obs":423.17,"sm":998,"icbq_kg":120.9,"d_j":12.1,"d_p":16.1,"d_i":24.2,"sm_j":0.772,"sm_p":0.579,"sm_i":0.386,"pmin":3.04,"preco_r":5.07,"cesta_r":613.22},{"p":"2019-05","preco":3.5,"cesta":418.05,"cesta_obs":418.05,"sm":998,"icbq_kg":119.4,"d_j":11.9,"d_p":15.9,"d_i":23.9,"sm_j":0.772,"sm_p":0.579,"sm_i":0.386,"pmin":3.04,"preco_r":5.07,"cesta_r":605.02},{"p":"2019-06","preco":3.5,"cesta":407.67,"cesta_obs":407.67,"sm":998,"icbq_kg":116.5,"d_j":11.6,"d_p":15.5,"d_i":23.3,"sm_j":0.772,"sm_p":0.579,"sm_i":0.386,"pmin":3.04,"preco_r":5.06,"cesta_r":589.94},{"p":"2019-07","preco":3.5,"cesta":403.35,"cesta_obs":403.35,"sm":998,"icbq_kg":115.2,"d_j":11.5,"d_p":15.4,"d_i":23.0,"sm_j":0.772,"sm_p":0.579,"sm_i":0.386,"pmin":3.04,"preco_r":5.06,"cesta_r":582.58},{"p":"2019-08","preco":4.23,"cesta":393.94,"cesta_obs":393.94,"sm":998,"icbq_kg":93.1,"d_j":9.3,"d_p":12.4,"d_i":18.6,"sm_j":0.932,"sm_p":0.699,"sm_i":0.466,"pmin":3.04,"preco_r":6.1,"cesta_r":568.36},{"p":"2019-09","preco":4.3,"cesta":382.11,"cesta_obs":382.11,"sm":998,"icbq_kg":88.9,"d_j":8.9,"d_p":11.8,"d_i":17.8,"sm_j":0.948,"sm_p":0.711,"sm_i":0.474,"pmin":3.04,"preco_r":6.21,"cesta_r":551.51},{"p":"2019-10","preco":4.5,"cesta":377.37,"cesta_obs":377.37,"sm":null,"icbq_kg":83.9,"d_j":8.4,"d_p":11.2,"d_i":16.8,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.04,"preco_r":6.49,"cesta_r":544.13},{"p":"2019-11","preco":4.5,"cesta":381.28,"cesta_obs":381.28,"sm":998,"icbq_kg":84.7,"d_j":8.5,"d_p":11.3,"d_i":16.9,"sm_j":0.992,"sm_p":0.744,"sm_i":0.496,"pmin":3.04,"preco_r":6.46,"cesta_r":546.98},{"p":"2019-12","preco":4.5,"cesta":414.13,"cesta_obs":414.13,"sm":998,"icbq_kg":92.0,"d_j":9.2,"d_p":12.3,"d_i":18.4,"sm_j":0.992,"sm_p":0.744,"sm_i":0.496,"pmin":3.04,"preco_r":6.38,"cesta_r":587.35},{"p":"2020-01","preco":4.5,"cesta":415.56,"cesta_obs":415.56,"sm":1039,"icbq_kg":92.3,"d_j":9.2,"d_p":12.3,"d_i":18.5,"sm_j":0.953,"sm_p":0.715,"sm_i":0.476,"pmin":3.82,"preco_r":6.37,"cesta_r":588.14},{"p":"2020-02","preco":4.5,"cesta":432.95,"cesta_obs":432.95,"sm":1045,"icbq_kg":96.2,"d_j":9.6,"d_p":12.8,"d_i":19.2,"sm_j":0.947,"sm_p":0.711,"sm_i":0.474,"pmin":3.82,"preco_r":6.35,"cesta_r":611.22},{"p":"2023-04","preco":6.0,"cesta":660.77,"cesta_obs":660.77,"sm":1302,"icbq_kg":110.1,"d_j":11.0,"d_p":14.7,"d_i":22.0,"sm_j":1.014,"sm_p":0.76,"sm_i":0.507,"pmin":5.34,"preco_r":6.81,"cesta_r":749.75},{"p":"2023-05","preco":6.0,"cesta":669.8,"cesta_obs":669.8,"sm":1320,"icbq_kg":111.6,"d_j":11.2,"d_p":14.9,"d_i":22.3,"sm_j":1.0,"sm_p":0.75,"sm_i":0.5,"pmin":5.34,"preco_r":6.79,"cesta_r":758.26},{"p":"2023-06","preco":6.0,"cesta":659.89,"cesta_obs":659.89,"sm":1320,"icbq_kg":110.0,"d_j":11.0,"d_p":14.7,"d_i":22.0,"sm_j":1.0,"sm_p":0.75,"sm_i":0.5,"pmin":5.34,"preco_r":6.8,"cesta_r":747.64},{"p":"2023-07","preco":6.0,"cesta":650.42,"cesta_obs":650.42,"sm":1320,"icbq_kg":108.4,"d_j":10.8,"d_p":14.5,"d_i":21.7,"sm_j":1.0,"sm_p":0.75,"sm_i":0.5,"pmin":5.34,"preco_r":6.79,"cesta_r":736.02},{"p":"2023-08","preco":6.0,"cesta":640.11,"cesta_obs":640.11,"sm":1320,"icbq_kg":106.7,"d_j":10.7,"d_p":14.2,"d_i":21.3,"sm_j":1.0,"sm_p":0.75,"sm_i":0.5,"pmin":5.34,"preco_r":6.77,"cesta_r":722.69},{"p":"2023-09","preco":6.36,"cesta":633.53,"cesta_obs":633.53,"sm":1320,"icbq_kg":99.6,"d_j":10.0,"d_p":13.3,"d_i":19.9,"sm_j":1.06,"sm_p":0.795,"sm_i":0.53,"pmin":5.34,"preco_r":7.16,"cesta_r":713.41},{"p":"2023-10","preco":6.5,"cesta":632.92,"cesta_obs":632.92,"sm":null,"icbq_kg":97.4,"d_j":9.7,"d_p":13.0,"d_i":19.5,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":5.34,"preco_r":7.3,"cesta_r":711.02},{"p":"2023-11","preco":6.24,"cesta":635.18,"cesta_obs":635.18,"sm":1320,"icbq_kg":101.8,"d_j":10.2,"d_p":13.6,"d_i":20.4,"sm_j":1.04,"sm_p":0.78,"sm_i":0.52,"pmin":5.34,"preco_r":6.99,"cesta_r":711.56},{"p":"2023-12","preco":6.36,"cesta":645.44,"cesta_obs":645.44,"sm":1320,"icbq_kg":101.5,"d_j":10.1,"d_p":13.5,"d_i":20.3,"sm_j":1.06,"sm_p":0.795,"sm_i":0.53,"pmin":5.34,"preco_r":7.09,"cesta_r":719.03},{"p":"2024-01","preco":6.5,"cesta":656.78,"cesta_obs":656.78,"sm":1412,"icbq_kg":101.0,"d_j":10.1,"d_p":13.5,"d_i":20.2,"sm_j":1.013,"sm_p":0.76,"sm_i":0.506,"pmin":6.35,"preco_r":7.21,"cesta_r":728.6},{"p":"2024-02","preco":6.5,"cesta":665.12,"cesta_obs":665.12,"sm":1412,"icbq_kg":102.3,"d_j":10.2,"d_p":13.6,"d_i":20.5,"sm_j":1.013,"sm_p":0.76,"sm_i":0.506,"pmin":6.35,"preco_r":7.15,"cesta_r":731.78},{"p":"2024-03","preco":6.5,"cesta":667.53,"cesta_obs":667.53,"sm":1412,"icbq_kg":102.7,"d_j":10.3,"d_p":13.7,"d_i":20.5,"sm_j":1.013,"sm_p":0.76,"sm_i":0.506,"pmin":6.35,"preco_r":7.14,"cesta_r":733.26},{"p":"2024-04","preco":6.5,"cesta":681.45,"cesta_obs":681.45,"sm":1412,"icbq_kg":104.8,"d_j":10.5,"d_p":14.0,"d_i":21.0,"sm_j":1.013,"sm_p":0.76,"sm_i":0.506,"pmin":6.35,"preco_r":7.11,"cesta_r":745.72},{"p":"2024-05","preco":6.5,"cesta":690.98,"cesta_obs":690.98,"sm":1412,"icbq_kg":106.3,"d_j":10.6,"d_p":14.2,"d_i":21.3,"sm_j":1.013,"sm_p":0.76,"sm_i":0.506,"pmin":6.35,"preco_r":7.08,"cesta_r":752.68},{"p":"2024-06","preco":6.5,"cesta":695.58,"cesta_obs":695.58,"sm":1412,"icbq_kg":107.0,"d_j":10.7,"d_p":14.3,"d_i":21.4,"sm_j":1.013,"sm_p":0.76,"sm_i":0.506,"pmin":6.35,"preco_r":7.07,"cesta_r":756.11},{"p":"2024-07","preco":6.5,"cesta":682.39,"cesta_obs":682.39,"sm":1412,"icbq_kg":105.0,"d_j":10.5,"d_p":14.0,"d_i":21.0,"sm_j":1.013,"sm_p":0.76,"sm_i":0.506,"pmin":6.35,"preco_r":7.04,"cesta_r":738.96},{"p":"2024-08","preco":6.5,"cesta":664.92,"cesta_obs":664.92,"sm":1412,"icbq_kg":102.3,"d_j":10.2,"d_p":13.6,"d_i":20.5,"sm_j":1.013,"sm_p":0.76,"sm_i":0.506,"pmin":6.35,"preco_r":7.04,"cesta_r":720.19},{"p":"2024-09","preco":6.5,"cesta":647.79,"cesta_obs":647.79,"sm":1412,"icbq_kg":99.7,"d_j":10.0,"d_p":13.3,"d_i":19.9,"sm_j":1.013,"sm_p":0.76,"sm_i":0.506,"pmin":6.35,"preco_r":7.01,"cesta_r":698.56},{"p":"2024-10","preco":6.5,"cesta":649.9,"cesta_obs":649.9,"sm":null,"icbq_kg":100.0,"d_j":10.0,"d_p":13.3,"d_i":20.0,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":6.35,"preco_r":6.97,"cesta_r":696.93},{"p":"2024-11","preco":6.5,"cesta":663.02,"cesta_obs":663.02,"sm":1412,"icbq_kg":102.0,"d_j":10.2,"d_p":13.6,"d_i":20.4,"sm_j":1.013,"sm_p":0.76,"sm_i":0.506,"pmin":6.35,"preco_r":6.94,"cesta_r":708.24},{"p":"2024-12","preco":6.5,"cesta":665.83,"cesta_obs":665.83,"sm":1412,"icbq_kg":102.4,"d_j":10.2,"d_p":13.7,"d_i":20.5,"sm_j":1.013,"sm_p":0.76,"sm_i":0.506,"pmin":6.35,"preco_r":6.91,"cesta_r":707.56},{"p":"2025-01","preco":6.5,"cesta":697.81,"cesta_obs":697.81,"sm":1518,"icbq_kg":107.4,"d_j":10.7,"d_p":14.3,"d_i":21.5,"sm_j":0.942,"sm_p":0.707,"sm_i":0.471,"pmin":6.35,"preco_r":6.9,"cesta_r":740.36},{"p":"2025-02","preco":6.5,"cesta":700.06,"cesta_obs":700.06,"sm":1518,"icbq_kg":107.7,"d_j":10.8,"d_p":14.4,"d_i":21.5,"sm_j":0.942,"sm_p":0.707,"sm_i":0.471,"pmin":6.35,"preco_r":6.81,"cesta_r":733.14},{"p":"2025-03","preco":6.5,"cesta":704.9,"cesta_obs":704.9,"sm":1518,"icbq_kg":108.4,"d_j":10.8,"d_p":14.5,"d_i":21.7,"sm_j":0.942,"sm_p":0.707,"sm_i":0.471,"pmin":6.35,"preco_r":6.77,"cesta_r":734.1},{"p":"2025-04","preco":6.5,"cesta":726.21,"cesta_obs":726.21,"sm":1518,"icbq_kg":111.7,"d_j":11.2,"d_p":14.9,"d_i":22.3,"sm_j":0.942,"sm_p":0.707,"sm_i":0.471,"pmin":6.35,"preco_r":6.74,"cesta_r":753.06},{"p":"2025-05","preco":6.5,"cesta":726.38,"cesta_obs":726.38,"sm":1518,"icbq_kg":111.8,"d_j":11.2,"d_p":14.9,"d_i":22.4,"sm_j":0.942,"sm_p":0.707,"sm_i":0.471,"pmin":6.35,"preco_r":6.72,"cesta_r":751.28},{"p":"2025-06","preco":6.5,"cesta":709.04,"cesta_obs":709.04,"sm":1518,"icbq_kg":109.1,"d_j":10.9,"d_p":14.5,"d_i":21.8,"sm_j":0.942,"sm_p":0.707,"sm_i":0.471,"pmin":6.35,"preco_r":6.71,"cesta_r":731.59},{"p":"2025-07","preco":6.5,"cesta":696.23,"cesta_obs":696.23,"sm":1518,"icbq_kg":107.1,"d_j":10.7,"d_p":14.3,"d_i":21.4,"sm_j":0.942,"sm_p":0.707,"sm_i":0.471,"pmin":6.35,"preco_r":6.69,"cesta_r":716.51},{"p":"2025-08","preco":6.5,"cesta":687.3,"cesta_obs":687.3,"sm":1518,"icbq_kg":105.7,"d_j":10.6,"d_p":14.1,"d_i":21.1,"sm_j":0.942,"sm_p":0.707,"sm_i":0.471,"pmin":6.35,"preco_r":6.7,"cesta_r":708.1},{"p":"2025-09","preco":6.5,"cesta":672.84,"cesta_obs":672.84,"sm":1518,"icbq_kg":103.5,"d_j":10.4,"d_p":13.8,"d_i":20.7,"sm_j":0.942,"sm_p":0.707,"sm_i":0.471,"pmin":6.35,"preco_r":6.66,"cesta_r":689.89},{"p":"2025-10","preco":6.5,"cesta":664.31,"cesta_obs":664.31,"sm":null,"icbq_kg":102.2,"d_j":10.2,"d_p":13.6,"d_i":20.4,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":6.35,"preco_r":6.66,"cesta_r":680.53},{"p":"2025-11","preco":6.5,"cesta":666.15,"cesta_obs":666.15,"sm":1518,"icbq_kg":102.5,"d_j":10.2,"d_p":13.7,"d_i":20.5,"sm_j":0.942,"sm_p":0.707,"sm_i":0.471,"pmin":6.35,"preco_r":6.65,"cesta_r":681.19},{"p":"2025-12","preco":6.5,"cesta":666.57,"cesta_obs":666.57,"sm":1518,"icbq_kg":102.5,"d_j":10.3,"d_p":13.7,"d_i":20.5,"sm_j":0.942,"sm_p":0.707,"sm_i":0.471,"pmin":6.35,"preco_r":6.62,"cesta_r":679.38},{"p":"2026-01","preco":6.5,"cesta":673.55,"cesta_obs":673.55,"sm":1621,"icbq_kg":103.6,"d_j":10.4,"d_p":13.8,"d_i":20.7,"sm_j":0.882,"sm_p":0.662,"sm_i":0.441,"pmin":7.0,"preco_r":6.6,"cesta_r":684.23}],"TO":[{"p":"2014-01","preco":0.9,"cesta":395.31,"cesta_obs":null,"sm":724,"icbq_kg":439.2,"d_j":43.9,"d_p":58.6,"d_i":87.8,"sm_j":0.273,"sm_p":0.205,"sm_i":0.137,"pmin":null,"preco_r":1.77,"cesta_r":777.51},{"p":"2014-02","preco":0.9,"cesta":395.31,"cesta_obs":null,"sm":724,"icbq_kg":439.2,"d_j":43.9,"d_p":58.6,"d_i":87.8,"sm_j":0.273,"sm_p":0.205,"sm_i":0.137,"pmin":null,"preco_r":1.76,"cesta_r":772.18},{"p":"2014-03","preco":0.97,"cesta":395.31,"cesta_obs":null,"sm":724,"icbq_kg":407.5,"d_j":40.8,"d_p":54.3,"d_i":81.5,"sm_j":0.295,"sm_p":0.221,"sm_i":0.147,"pmin":null,"preco_r":1.88,"cesta_r":765.14},{"p":"2014-04","preco":0.98,"cesta":395.31,"cesta_obs":null,"sm":724,"icbq_kg":403.4,"d_j":40.3,"d_p":53.8,"d_i":80.7,"sm_j":0.298,"sm_p":0.223,"sm_i":0.149,"pmin":null,"preco_r":1.88,"cesta_r":760.05},{"p":"2014-05","preco":0.98,"cesta":395.31,"cesta_obs":null,"sm":724,"icbq_kg":403.4,"d_j":40.3,"d_p":53.8,"d_i":80.7,"sm_j":0.298,"sm_p":0.223,"sm_i":0.149,"pmin":null,"preco_r":1.88,"cesta_r":756.57},{"p":"2014-06","preco":0.99,"cesta":395.31,"cesta_obs":null,"sm":724,"icbq_kg":399.3,"d_j":39.9,"d_p":53.2,"d_i":79.9,"sm_j":0.301,"sm_p":0.226,"sm_i":0.15,"pmin":null,"preco_r":1.89,"cesta_r":753.56},{"p":"2014-07","preco":1.0,"cesta":395.31,"cesta_obs":null,"sm":724,"icbq_kg":395.3,"d_j":39.5,"d_p":52.7,"d_i":79.1,"sm_j":0.304,"sm_p":0.228,"sm_i":0.152,"pmin":2.49,"preco_r":1.91,"cesta_r":753.48},{"p":"2014-08","preco":1.02,"cesta":395.31,"cesta_obs":null,"sm":724,"icbq_kg":387.6,"d_j":38.8,"d_p":51.7,"d_i":77.5,"sm_j":0.31,"sm_p":0.232,"sm_i":0.155,"pmin":2.49,"preco_r":1.94,"cesta_r":751.6},{"p":"2014-09","preco":1.1,"cesta":395.31,"cesta_obs":null,"sm":724,"icbq_kg":359.4,"d_j":35.9,"d_p":47.9,"d_i":71.9,"sm_j":0.334,"sm_p":0.251,"sm_i":0.167,"pmin":2.49,"preco_r":2.08,"cesta_r":747.34},{"p":"2014-10","preco":1.19,"cesta":395.31,"cesta_obs":null,"sm":null,"icbq_kg":332.2,"d_j":33.2,"d_p":44.3,"d_i":66.4,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.49,"preco_r":2.24,"cesta_r":744.22},{"p":"2014-11","preco":1.2,"cesta":395.31,"cesta_obs":null,"sm":724,"icbq_kg":329.4,"d_j":32.9,"d_p":43.9,"d_i":65.9,"sm_j":0.365,"sm_p":0.273,"sm_i":0.182,"pmin":2.49,"preco_r":2.25,"cesta_r":740.44},{"p":"2014-12","preco":1.2,"cesta":395.31,"cesta_obs":null,"sm":724,"icbq_kg":329.4,"d_j":32.9,"d_p":43.9,"d_i":65.9,"sm_j":0.365,"sm_p":0.273,"sm_i":0.182,"pmin":2.49,"preco_r":2.23,"cesta_r":734.71},{"p":"2015-01","preco":1.2,"cesta":395.31,"cesta_obs":null,"sm":788,"icbq_kg":329.4,"d_j":32.9,"d_p":43.9,"d_i":65.9,"sm_j":0.335,"sm_p":0.251,"sm_i":0.168,"pmin":2.49,"preco_r":2.2,"cesta_r":725.71},{"p":"2015-02","preco":1.2,"cesta":395.31,"cesta_obs":null,"sm":788,"icbq_kg":329.4,"d_j":32.9,"d_p":43.9,"d_i":65.9,"sm_j":0.335,"sm_p":0.251,"sm_i":0.168,"pmin":2.49,"preco_r":2.18,"cesta_r":716.97},{"p":"2015-03","preco":1.15,"cesta":395.31,"cesta_obs":null,"sm":788,"icbq_kg":343.7,"d_j":34.4,"d_p":45.8,"d_i":68.7,"sm_j":0.321,"sm_p":0.241,"sm_i":0.161,"pmin":2.49,"preco_r":2.06,"cesta_r":707.63},{"p":"2015-04","preco":1.15,"cesta":395.31,"cesta_obs":null,"sm":788,"icbq_kg":343.7,"d_j":34.4,"d_p":45.8,"d_i":68.7,"sm_j":0.321,"sm_p":0.241,"sm_i":0.161,"pmin":2.49,"preco_r":2.04,"cesta_r":702.64},{"p":"2015-06","preco":1.1,"cesta":395.31,"cesta_obs":null,"sm":788,"icbq_kg":359.4,"d_j":35.9,"d_p":47.9,"d_i":71.9,"sm_j":0.307,"sm_p":0.23,"sm_i":0.154,"pmin":2.49,"preco_r":1.93,"cesta_r":692.01},{"p":"2015-07","preco":1.1,"cesta":395.31,"cesta_obs":null,"sm":788,"icbq_kg":359.4,"d_j":35.9,"d_p":47.9,"d_i":71.9,"sm_j":0.307,"sm_p":0.23,"sm_i":0.154,"pmin":2.49,"preco_r":1.91,"cesta_r":687.74},{"p":"2015-08","preco":1.13,"cesta":395.31,"cesta_obs":null,"sm":788,"icbq_kg":349.8,"d_j":35.0,"d_p":46.6,"d_i":70.0,"sm_j":0.315,"sm_p":0.237,"sm_i":0.158,"pmin":2.49,"preco_r":1.96,"cesta_r":686.24},{"p":"2015-09","preco":1.15,"cesta":395.31,"cesta_obs":null,"sm":788,"icbq_kg":343.7,"d_j":34.4,"d_p":45.8,"d_i":68.7,"sm_j":0.321,"sm_p":0.241,"sm_i":0.161,"pmin":2.49,"preco_r":1.99,"cesta_r":682.55},{"p":"2015-10","preco":1.2,"cesta":395.31,"cesta_obs":null,"sm":null,"icbq_kg":329.4,"d_j":32.9,"d_p":43.9,"d_i":65.9,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.49,"preco_r":2.06,"cesta_r":677.0},{"p":"2015-11","preco":1.2,"cesta":395.31,"cesta_obs":null,"sm":788,"icbq_kg":329.4,"d_j":32.9,"d_p":43.9,"d_i":65.9,"sm_j":0.335,"sm_p":0.251,"sm_i":0.168,"pmin":2.49,"preco_r":2.03,"cesta_r":670.23},{"p":"2015-12","preco":1.19,"cesta":395.31,"cesta_obs":null,"sm":788,"icbq_kg":332.2,"d_j":33.2,"d_p":44.3,"d_i":66.4,"sm_j":0.332,"sm_p":0.249,"sm_i":0.166,"pmin":2.49,"preco_r":2.0,"cesta_r":663.86},{"p":"2016-01","preco":1.16,"cesta":395.31,"cesta_obs":395.31,"sm":880,"icbq_kg":340.8,"d_j":34.1,"d_p":45.4,"d_i":68.2,"sm_j":0.29,"sm_p":0.217,"sm_i":0.145,"pmin":2.49,"preco_r":1.92,"cesta_r":655.53},{"p":"2016-02","preco":1.06,"cesta":364.49,"cesta_obs":364.49,"sm":880,"icbq_kg":343.9,"d_j":34.4,"d_p":45.8,"d_i":68.8,"sm_j":0.265,"sm_p":0.199,"sm_i":0.133,"pmin":2.49,"preco_r":1.74,"cesta_r":599.03},{"p":"2016-03","preco":1.1,"cesta":376.93,"cesta_obs":376.93,"sm":880,"icbq_kg":342.7,"d_j":34.3,"d_p":45.7,"d_i":68.5,"sm_j":0.275,"sm_p":0.206,"sm_i":0.138,"pmin":2.49,"preco_r":1.8,"cesta_r":616.83},{"p":"2016-04","preco":1.14,"cesta":365.75,"cesta_obs":365.75,"sm":880,"icbq_kg":320.8,"d_j":32.1,"d_p":42.8,"d_i":64.2,"sm_j":0.285,"sm_p":0.214,"sm_i":0.142,"pmin":2.49,"preco_r":1.85,"cesta_r":594.9},{"p":"2016-05","preco":1.16,"cesta":369.86,"cesta_obs":369.86,"sm":880,"icbq_kg":318.8,"d_j":31.9,"d_p":42.5,"d_i":63.8,"sm_j":0.29,"sm_p":0.217,"sm_i":0.145,"pmin":2.49,"preco_r":1.87,"cesta_r":596.93},{"p":"2016-06","preco":1.17,"cesta":392.05,"cesta_obs":392.05,"sm":880,"icbq_kg":335.1,"d_j":33.5,"d_p":44.7,"d_i":67.0,"sm_j":0.292,"sm_p":0.219,"sm_i":0.146,"pmin":2.49,"preco_r":1.88,"cesta_r":630.54},{"p":"2016-07","preco":1.2,"cesta":404.27,"cesta_obs":404.27,"sm":880,"icbq_kg":336.9,"d_j":33.7,"d_p":44.9,"d_i":67.4,"sm_j":0.3,"sm_p":0.225,"sm_i":0.15,"pmin":2.87,"preco_r":1.92,"cesta_r":646.83},{"p":"2016-08","preco":1.17,"cesta":410.84,"cesta_obs":410.84,"sm":880,"icbq_kg":351.1,"d_j":35.1,"d_p":46.8,"d_i":70.2,"sm_j":0.292,"sm_p":0.219,"sm_i":0.146,"pmin":2.87,"preco_r":1.86,"cesta_r":654.46},{"p":"2016-09","preco":1.18,"cesta":411.86,"cesta_obs":411.86,"sm":880,"icbq_kg":349.0,"d_j":34.9,"d_p":46.5,"d_i":69.8,"sm_j":0.295,"sm_p":0.221,"sm_i":0.147,"pmin":2.87,"preco_r":1.88,"cesta_r":655.56},{"p":"2016-10","preco":1.2,"cesta":404.6,"cesta_obs":404.6,"sm":null,"icbq_kg":337.2,"d_j":33.7,"d_p":45.0,"d_i":67.4,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.87,"preco_r":1.91,"cesta_r":642.33},{"p":"2016-11","preco":1.22,"cesta":390.48,"cesta_obs":390.48,"sm":880,"icbq_kg":320.1,"d_j":32.0,"d_p":42.7,"d_i":64.0,"sm_j":0.305,"sm_p":0.229,"sm_i":0.152,"pmin":2.87,"preco_r":1.93,"cesta_r":618.8},{"p":"2016-12","preco":1.57,"cesta":383.09,"cesta_obs":383.09,"sm":880,"icbq_kg":244.0,"d_j":24.4,"d_p":32.5,"d_i":48.8,"sm_j":0.393,"sm_p":0.294,"sm_i":0.196,"pmin":2.87,"preco_r":2.48,"cesta_r":605.28},{"p":"2017-01","preco":2.31,"cesta":377.72,"cesta_obs":377.72,"sm":937,"icbq_kg":163.5,"d_j":16.4,"d_p":21.8,"d_i":32.7,"sm_j":0.542,"sm_p":0.407,"sm_i":0.271,"pmin":2.87,"preco_r":3.64,"cesta_r":594.53},{"p":"2017-02","preco":1.7,"cesta":370.0,"cesta_obs":370.0,"sm":937,"icbq_kg":217.6,"d_j":21.8,"d_p":29.0,"d_i":43.5,"sm_j":0.399,"sm_p":0.299,"sm_i":0.2,"pmin":2.87,"preco_r":2.67,"cesta_r":580.47},{"p":"2017-03","preco":1.5,"cesta":373.56,"cesta_obs":373.56,"sm":937,"icbq_kg":249.0,"d_j":24.9,"d_p":33.2,"d_i":49.8,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.35,"cesta_r":584.59},{"p":"2017-04","preco":1.5,"cesta":392.85,"cesta_obs":392.85,"sm":937,"icbq_kg":261.9,"d_j":26.2,"d_p":34.9,"d_i":52.4,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.34,"cesta_r":613.92},{"p":"2017-05","preco":1.5,"cesta":376.15,"cesta_obs":376.15,"sm":937,"icbq_kg":250.8,"d_j":25.1,"d_p":33.4,"d_i":50.2,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.34,"cesta_r":586.0},{"p":"2017-06","preco":1.5,"cesta":362.85,"cesta_obs":362.85,"sm":937,"icbq_kg":241.9,"d_j":24.2,"d_p":32.3,"d_i":48.4,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.34,"cesta_r":566.59},{"p":"2017-07","preco":1.5,"cesta":369.41,"cesta_obs":369.41,"sm":937,"icbq_kg":246.3,"d_j":24.6,"d_p":32.8,"d_i":49.3,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.34,"cesta_r":575.45},{"p":"2017-08","preco":1.5,"cesta":373.47,"cesta_obs":null,"sm":937,"icbq_kg":249.0,"d_j":24.9,"d_p":33.2,"d_i":49.8,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.33,"cesta_r":580.67},{"p":"2017-09","preco":1.5,"cesta":377.53,"cesta_obs":null,"sm":937,"icbq_kg":251.7,"d_j":25.2,"d_p":33.6,"d_i":50.3,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.33,"cesta_r":586.04},{"p":"2017-10","preco":1.5,"cesta":381.58,"cesta_obs":null,"sm":null,"icbq_kg":254.4,"d_j":25.4,"d_p":33.9,"d_i":50.9,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.87,"preco_r":2.32,"cesta_r":589.86},{"p":"2017-11","preco":1.5,"cesta":385.64,"cesta_obs":null,"sm":937,"icbq_kg":257.1,"d_j":25.7,"d_p":34.3,"d_i":51.4,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.31,"cesta_r":594.47},{"p":"2017-12","preco":1.5,"cesta":389.7,"cesta_obs":null,"sm":937,"icbq_kg":259.8,"d_j":26.0,"d_p":34.6,"d_i":52.0,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.3,"cesta_r":598.09},{"p":"2018-01","preco":1.5,"cesta":393.76,"cesta_obs":null,"sm":954,"icbq_kg":262.5,"d_j":26.3,"d_p":35.0,"d_i":52.5,"sm_j":0.346,"sm_p":0.259,"sm_i":0.173,"pmin":3.04,"preco_r":2.3,"cesta_r":602.57},{"p":"2018-02","preco":1.5,"cesta":397.81,"cesta_obs":null,"sm":954,"icbq_kg":265.2,"d_j":26.5,"d_p":35.4,"d_i":53.0,"sm_j":0.346,"sm_p":0.259,"sm_i":0.173,"pmin":3.04,"preco_r":2.29,"cesta_r":606.84},{"p":"2018-03","preco":1.84,"cesta":401.87,"cesta_obs":null,"sm":954,"icbq_kg":218.4,"d_j":21.8,"d_p":29.1,"d_i":43.7,"sm_j":0.424,"sm_p":0.318,"sm_i":0.212,"pmin":3.04,"preco_r":2.8,"cesta_r":612.47},{"p":"2018-04","preco":2.0,"cesta":405.93,"cesta_obs":null,"sm":954,"icbq_kg":203.0,"d_j":20.3,"d_p":27.1,"d_i":40.6,"sm_j":0.461,"sm_p":0.346,"sm_i":0.231,"pmin":3.04,"preco_r":3.04,"cesta_r":617.3},{"p":"2018-05","preco":2.0,"cesta":409.99,"cesta_obs":null,"sm":954,"icbq_kg":205.0,"d_j":20.5,"d_p":27.3,"d_i":41.0,"sm_j":0.461,"sm_p":0.346,"sm_i":0.231,"pmin":3.04,"preco_r":3.03,"cesta_r":620.99},{"p":"2018-06","preco":1.52,"cesta":414.04,"cesta_obs":null,"sm":954,"icbq_kg":272.4,"d_j":27.2,"d_p":36.3,"d_i":54.5,"sm_j":0.351,"sm_p":0.263,"sm_i":0.175,"pmin":3.04,"preco_r":2.27,"cesta_r":619.33},{"p":"2018-07","preco":1.5,"cesta":418.1,"cesta_obs":null,"sm":954,"icbq_kg":278.7,"d_j":27.9,"d_p":37.2,"d_i":55.7,"sm_j":0.346,"sm_p":0.259,"sm_i":0.173,"pmin":3.04,"preco_r":2.24,"cesta_r":623.34},{"p":"2018-08","preco":1.5,"cesta":422.16,"cesta_obs":null,"sm":954,"icbq_kg":281.4,"d_j":28.1,"d_p":37.5,"d_i":56.3,"sm_j":0.346,"sm_p":0.259,"sm_i":0.173,"pmin":3.04,"preco_r":2.24,"cesta_r":629.96},{"p":"2018-09","preco":1.5,"cesta":426.22,"cesta_obs":null,"sm":954,"icbq_kg":284.1,"d_j":28.4,"d_p":37.9,"d_i":56.8,"sm_j":0.346,"sm_p":0.259,"sm_i":0.173,"pmin":3.04,"preco_r":2.23,"cesta_r":632.97},{"p":"2018-10","preco":1.5,"cesta":430.27,"cesta_obs":null,"sm":null,"icbq_kg":286.8,"d_j":28.7,"d_p":38.2,"d_i":57.4,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.04,"preco_r":2.22,"cesta_r":636.14},{"p":"2018-11","preco":1.51,"cesta":434.33,"cesta_obs":null,"sm":954,"icbq_kg":287.6,"d_j":28.8,"d_p":38.4,"d_i":57.5,"sm_j":0.348,"sm_p":0.261,"sm_i":0.174,"pmin":3.04,"preco_r":2.24,"cesta_r":643.49},{"p":"2018-12","preco":1.54,"cesta":438.39,"cesta_obs":null,"sm":954,"icbq_kg":284.7,"d_j":28.5,"d_p":38.0,"d_i":56.9,"sm_j":0.355,"sm_p":0.266,"sm_i":0.178,"pmin":3.04,"preco_r":2.28,"cesta_r":648.53},{"p":"2019-01","preco":1.52,"cesta":442.45,"cesta_obs":null,"sm":998,"icbq_kg":291.1,"d_j":29.1,"d_p":38.8,"d_i":58.2,"sm_j":0.335,"sm_p":0.251,"sm_i":0.168,"pmin":3.04,"preco_r":2.24,"cesta_r":652.44},{"p":"2019-02","preco":1.5,"cesta":446.51,"cesta_obs":null,"sm":998,"icbq_kg":297.7,"d_j":29.8,"d_p":39.7,"d_i":59.5,"sm_j":0.331,"sm_p":0.248,"sm_i":0.165,"pmin":3.04,"preco_r":2.2,"cesta_r":655.61},{"p":"2019-03","preco":1.5,"cesta":450.56,"cesta_obs":null,"sm":998,"icbq_kg":300.4,"d_j":30.0,"d_p":40.1,"d_i":60.1,"sm_j":0.331,"sm_p":0.248,"sm_i":0.165,"pmin":3.04,"preco_r":2.19,"cesta_r":656.64},{"p":"2019-04","preco":1.5,"cesta":454.62,"cesta_obs":null,"sm":998,"icbq_kg":303.1,"d_j":30.3,"d_p":40.4,"d_i":60.6,"sm_j":0.331,"sm_p":0.248,"sm_i":0.165,"pmin":3.04,"preco_r":2.17,"cesta_r":658.8},{"p":"2019-05","preco":1.5,"cesta":458.68,"cesta_obs":null,"sm":998,"icbq_kg":305.8,"d_j":30.6,"d_p":40.8,"d_i":61.2,"sm_j":0.331,"sm_p":0.248,"sm_i":0.165,"pmin":3.04,"preco_r":2.17,"cesta_r":663.82},{"p":"2019-06","preco":1.5,"cesta":462.74,"cesta_obs":null,"sm":998,"icbq_kg":308.5,"d_j":30.8,"d_p":41.1,"d_i":61.7,"sm_j":0.331,"sm_p":0.248,"sm_i":0.165,"pmin":3.04,"preco_r":2.17,"cesta_r":669.62},{"p":"2019-07","preco":1.5,"cesta":466.79,"cesta_obs":null,"sm":998,"icbq_kg":311.2,"d_j":31.1,"d_p":41.5,"d_i":62.2,"sm_j":0.331,"sm_p":0.248,"sm_i":0.165,"pmin":3.04,"preco_r":2.17,"cesta_r":674.21},{"p":"2019-08","preco":1.5,"cesta":470.85,"cesta_obs":null,"sm":998,"icbq_kg":313.9,"d_j":31.4,"d_p":41.9,"d_i":62.8,"sm_j":0.331,"sm_p":0.248,"sm_i":0.165,"pmin":3.04,"preco_r":2.16,"cesta_r":679.32},{"p":"2019-09","preco":1.5,"cesta":474.91,"cesta_obs":null,"sm":998,"icbq_kg":316.6,"d_j":31.7,"d_p":42.2,"d_i":63.3,"sm_j":0.331,"sm_p":0.248,"sm_i":0.165,"pmin":3.04,"preco_r":2.17,"cesta_r":685.45},{"p":"2019-10","preco":1.5,"cesta":478.97,"cesta_obs":null,"sm":null,"icbq_kg":319.3,"d_j":31.9,"d_p":42.6,"d_i":63.9,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.04,"preco_r":2.16,"cesta_r":690.62},{"p":"2020-02","preco":3.0,"cesta":495.2,"cesta_obs":null,"sm":1045,"icbq_kg":165.1,"d_j":16.5,"d_p":22.0,"d_i":33.0,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.82,"preco_r":4.24,"cesta_r":699.1},{"p":"2020-03","preco":3.0,"cesta":499.25,"cesta_obs":null,"sm":1045,"icbq_kg":166.4,"d_j":16.6,"d_p":22.2,"d_i":33.3,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.82,"preco_r":4.23,"cesta_r":704.34},{"p":"2020-04","preco":3.0,"cesta":503.31,"cesta_obs":null,"sm":1045,"icbq_kg":167.8,"d_j":16.8,"d_p":22.4,"d_i":33.6,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.82,"preco_r":4.25,"cesta_r":712.27},{"p":"2020-05","preco":3.0,"cesta":507.37,"cesta_obs":null,"sm":1045,"icbq_kg":169.1,"d_j":16.9,"d_p":22.5,"d_i":33.8,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.82,"preco_r":4.26,"cesta_r":720.75},{"p":"2020-06","preco":3.0,"cesta":511.43,"cesta_obs":null,"sm":1045,"icbq_kg":170.5,"d_j":17.0,"d_p":22.7,"d_i":34.1,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.82,"preco_r":4.25,"cesta_r":724.63},{"p":"2020-07","preco":3.0,"cesta":515.48,"cesta_obs":null,"sm":1045,"icbq_kg":171.8,"d_j":17.2,"d_p":22.9,"d_i":34.4,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.82,"preco_r":4.24,"cesta_r":727.76},{"p":"2020-08","preco":3.0,"cesta":519.54,"cesta_obs":null,"sm":1045,"icbq_kg":173.2,"d_j":17.3,"d_p":23.1,"d_i":34.6,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.82,"preco_r":4.23,"cesta_r":731.73},{"p":"2020-09","preco":3.0,"cesta":523.6,"cesta_obs":null,"sm":1045,"icbq_kg":174.5,"d_j":17.5,"d_p":23.3,"d_i":34.9,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.82,"preco_r":4.2,"cesta_r":732.76},{"p":"2020-10","preco":3.0,"cesta":527.66,"cesta_obs":null,"sm":null,"icbq_kg":175.9,"d_j":17.6,"d_p":23.5,"d_i":35.2,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.82,"preco_r":4.16,"cesta_r":732.14},{"p":"2020-11","preco":3.0,"cesta":531.72,"cesta_obs":null,"sm":1045,"icbq_kg":177.2,"d_j":17.7,"d_p":23.6,"d_i":35.4,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.82,"preco_r":4.13,"cesta_r":731.26},{"p":"2020-12","preco":3.0,"cesta":535.77,"cesta_obs":null,"sm":1045,"icbq_kg":178.6,"d_j":17.9,"d_p":23.8,"d_i":35.7,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.82,"preco_r":4.07,"cesta_r":727.03},{"p":"2021-01","preco":3.0,"cesta":539.83,"cesta_obs":null,"sm":1100,"icbq_kg":179.9,"d_j":18.0,"d_p":24.0,"d_i":36.0,"sm_j":0.6,"sm_p":0.45,"sm_i":0.3,"pmin":3.82,"preco_r":4.06,"cesta_r":730.71},{"p":"2021-02","preco":3.0,"cesta":543.89,"cesta_obs":null,"sm":1100,"icbq_kg":181.3,"d_j":18.1,"d_p":24.2,"d_i":36.3,"sm_j":0.6,"sm_p":0.45,"sm_i":0.3,"pmin":3.82,"preco_r":4.03,"cesta_r":729.92},{"p":"2021-03","preco":3.0,"cesta":547.95,"cesta_obs":null,"sm":1100,"icbq_kg":182.6,"d_j":18.3,"d_p":24.4,"d_i":36.5,"sm_j":0.6,"sm_p":0.45,"sm_i":0.3,"pmin":3.82,"preco_r":3.99,"cesta_r":728.59},{"p":"2021-04","preco":3.0,"cesta":552.0,"cesta_obs":null,"sm":1100,"icbq_kg":184.0,"d_j":18.4,"d_p":24.5,"d_i":36.8,"sm_j":0.6,"sm_p":0.45,"sm_i":0.3,"pmin":3.82,"preco_r":3.98,"cesta_r":731.72},{"p":"2021-05","preco":3.0,"cesta":556.06,"cesta_obs":null,"sm":1100,"icbq_kg":185.4,"d_j":18.5,"d_p":24.7,"d_i":37.1,"sm_j":0.6,"sm_p":0.45,"sm_i":0.3,"pmin":3.82,"preco_r":3.94,"cesta_r":731.03},{"p":"2021-06","preco":3.0,"cesta":560.12,"cesta_obs":null,"sm":1100,"icbq_kg":186.7,"d_j":18.7,"d_p":24.9,"d_i":37.3,"sm_j":0.6,"sm_p":0.45,"sm_i":0.3,"pmin":3.82,"preco_r":3.92,"cesta_r":732.48},{"p":"2021-07","preco":3.0,"cesta":564.18,"cesta_obs":null,"sm":1100,"icbq_kg":188.1,"d_j":18.8,"d_p":25.1,"d_i":37.6,"sm_j":0.6,"sm_p":0.45,"sm_i":0.3,"pmin":3.82,"preco_r":3.89,"cesta_r":730.77},{"p":"2021-08","preco":3.0,"cesta":568.23,"cesta_obs":null,"sm":1100,"icbq_kg":189.4,"d_j":18.9,"d_p":25.3,"d_i":37.9,"sm_j":0.6,"sm_p":0.45,"sm_i":0.3,"pmin":3.82,"preco_r":3.85,"cesta_r":729.68},{"p":"2021-09","preco":3.0,"cesta":572.29,"cesta_obs":null,"sm":1100,"icbq_kg":190.8,"d_j":19.1,"d_p":25.4,"d_i":38.2,"sm_j":0.6,"sm_p":0.45,"sm_i":0.3,"pmin":3.82,"preco_r":3.81,"cesta_r":726.46},{"p":"2021-10","preco":3.1,"cesta":576.35,"cesta_obs":null,"sm":null,"icbq_kg":185.9,"d_j":18.6,"d_p":24.8,"d_i":37.2,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.82,"preco_r":3.89,"cesta_r":722.58},{"p":"2021-11","preco":3.05,"cesta":580.41,"cesta_obs":null,"sm":1100,"icbq_kg":190.3,"d_j":19.0,"d_p":25.4,"d_i":38.1,"sm_j":0.61,"sm_p":0.458,"sm_i":0.305,"pmin":3.82,"preco_r":3.79,"cesta_r":720.82},{"p":"2021-12","preco":3.1,"cesta":584.46,"cesta_obs":null,"sm":1100,"icbq_kg":188.5,"d_j":18.9,"d_p":25.1,"d_i":37.7,"sm_j":0.62,"sm_p":0.465,"sm_i":0.31,"pmin":3.82,"preco_r":3.82,"cesta_r":720.6},{"p":"2022-01","preco":3.13,"cesta":588.52,"cesta_obs":null,"sm":1212,"icbq_kg":188.0,"d_j":18.8,"d_p":25.1,"d_i":37.6,"sm_j":0.568,"sm_p":0.426,"sm_i":0.284,"pmin":4.28,"preco_r":3.84,"cesta_r":721.7},{"p":"2022-02","preco":3.15,"cesta":592.58,"cesta_obs":null,"sm":1212,"icbq_kg":188.1,"d_j":18.8,"d_p":25.1,"d_i":37.6,"sm_j":0.572,"sm_p":0.429,"sm_i":0.286,"pmin":4.28,"preco_r":3.82,"cesta_r":719.41},{"p":"2022-03","preco":3.15,"cesta":596.64,"cesta_obs":null,"sm":1212,"icbq_kg":189.4,"d_j":18.9,"d_p":25.3,"d_i":37.9,"sm_j":0.572,"sm_p":0.429,"sm_i":0.286,"pmin":4.28,"preco_r":3.76,"cesta_r":712.79},{"p":"2022-05","preco":4.0,"cesta":604.75,"cesta_obs":null,"sm":1212,"icbq_kg":151.2,"d_j":15.1,"d_p":20.2,"d_i":30.2,"sm_j":0.726,"sm_p":0.545,"sm_i":0.363,"pmin":4.28,"preco_r":4.71,"cesta_r":711.56},{"p":"2022-06","preco":4.0,"cesta":608.81,"cesta_obs":null,"sm":1212,"icbq_kg":152.2,"d_j":15.2,"d_p":20.3,"d_i":30.4,"sm_j":0.726,"sm_p":0.545,"sm_i":0.363,"pmin":4.28,"preco_r":4.68,"cesta_r":711.57},{"p":"2022-07","preco":4.02,"cesta":612.87,"cesta_obs":null,"sm":1212,"icbq_kg":152.5,"d_j":15.2,"d_p":20.3,"d_i":30.5,"sm_j":0.73,"sm_p":0.547,"sm_i":0.365,"pmin":4.28,"preco_r":4.73,"cesta_r":721.22},{"p":"2022-08","preco":4.0,"cesta":616.93,"cesta_obs":null,"sm":1212,"icbq_kg":154.2,"d_j":15.4,"d_p":20.6,"d_i":30.8,"sm_j":0.726,"sm_p":0.545,"sm_i":0.363,"pmin":4.28,"preco_r":4.72,"cesta_r":728.62},{"p":"2022-09","preco":4.0,"cesta":620.98,"cesta_obs":null,"sm":1212,"icbq_kg":155.2,"d_j":15.5,"d_p":20.7,"d_i":31.0,"sm_j":0.726,"sm_p":0.545,"sm_i":0.363,"pmin":4.28,"preco_r":4.74,"cesta_r":735.54},{"p":"2022-10","preco":4.0,"cesta":625.04,"cesta_obs":null,"sm":null,"icbq_kg":156.3,"d_j":15.6,"d_p":20.8,"d_i":31.3,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":4.28,"preco_r":4.71,"cesta_r":736.0},{"p":"2022-11","preco":3.0,"cesta":629.1,"cesta_obs":null,"sm":1212,"icbq_kg":209.7,"d_j":21.0,"d_p":28.0,"d_i":41.9,"sm_j":0.545,"sm_p":0.408,"sm_i":0.272,"pmin":4.28,"preco_r":3.52,"cesta_r":737.76},{"p":"2022-12","preco":3.0,"cesta":633.16,"cesta_obs":null,"sm":1212,"icbq_kg":211.1,"d_j":21.1,"d_p":28.1,"d_i":42.2,"sm_j":0.545,"sm_p":0.408,"sm_i":0.272,"pmin":4.28,"preco_r":3.5,"cesta_r":737.94},{"p":"2023-01","preco":3.0,"cesta":637.21,"cesta_obs":null,"sm":1320,"icbq_kg":212.4,"d_j":21.2,"d_p":28.3,"d_i":42.5,"sm_j":0.5,"sm_p":0.375,"sm_i":0.25,"pmin":5.34,"preco_r":3.48,"cesta_r":738.76},{"p":"2023-02","preco":3.0,"cesta":641.27,"cesta_obs":null,"sm":1302,"icbq_kg":213.8,"d_j":21.4,"d_p":28.5,"d_i":42.8,"sm_j":0.507,"sm_p":0.38,"sm_i":0.253,"pmin":5.34,"preco_r":3.45,"cesta_r":737.27},{"p":"2023-03","preco":3.0,"cesta":645.33,"cesta_obs":null,"sm":1302,"icbq_kg":215.1,"d_j":21.5,"d_p":28.7,"d_i":43.0,"sm_j":0.507,"sm_p":0.38,"sm_i":0.253,"pmin":5.34,"preco_r":3.42,"cesta_r":736.7},{"p":"2023-04","preco":3.0,"cesta":649.39,"cesta_obs":null,"sm":1302,"icbq_kg":216.5,"d_j":21.6,"d_p":28.9,"d_i":43.3,"sm_j":0.507,"sm_p":0.38,"sm_i":0.253,"pmin":5.34,"preco_r":3.4,"cesta_r":736.84},{"p":"2023-05","preco":3.0,"cesta":653.44,"cesta_obs":null,"sm":1320,"icbq_kg":217.8,"d_j":21.8,"d_p":29.0,"d_i":43.6,"sm_j":0.5,"sm_p":0.375,"sm_i":0.25,"pmin":5.34,"preco_r":3.4,"cesta_r":739.74},{"p":"2023-06","preco":3.0,"cesta":657.5,"cesta_obs":null,"sm":1320,"icbq_kg":219.2,"d_j":21.9,"d_p":29.2,"d_i":43.8,"sm_j":0.5,"sm_p":0.375,"sm_i":0.25,"pmin":5.34,"preco_r":3.4,"cesta_r":744.93},{"p":"2023-07","preco":3.05,"cesta":661.56,"cesta_obs":null,"sm":1320,"icbq_kg":216.9,"d_j":21.7,"d_p":28.9,"d_i":43.4,"sm_j":0.508,"sm_p":0.381,"sm_i":0.254,"pmin":5.34,"preco_r":3.45,"cesta_r":748.63},{"p":"2023-08","preco":3.12,"cesta":665.62,"cesta_obs":null,"sm":1320,"icbq_kg":213.3,"d_j":21.3,"d_p":28.4,"d_i":42.7,"sm_j":0.52,"sm_p":0.39,"sm_i":0.26,"pmin":5.34,"preco_r":3.52,"cesta_r":751.49},{"p":"2023-09","preco":3.04,"cesta":669.67,"cesta_obs":null,"sm":1320,"icbq_kg":220.3,"d_j":22.0,"d_p":29.4,"d_i":44.1,"sm_j":0.507,"sm_p":0.38,"sm_i":0.253,"pmin":5.34,"preco_r":3.42,"cesta_r":754.11},{"p":"2023-10","preco":3.04,"cesta":673.73,"cesta_obs":null,"sm":null,"icbq_kg":221.6,"d_j":22.2,"d_p":29.5,"d_i":44.3,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":5.34,"preco_r":3.42,"cesta_r":756.87},{"p":"2023-11","preco":3.0,"cesta":677.79,"cesta_obs":null,"sm":1320,"icbq_kg":225.9,"d_j":22.6,"d_p":30.1,"d_i":45.2,"sm_j":0.5,"sm_p":0.375,"sm_i":0.25,"pmin":5.34,"preco_r":3.36,"cesta_r":759.3},{"p":"2023-12","preco":3.0,"cesta":681.85,"cesta_obs":null,"sm":1320,"icbq_kg":227.3,"d_j":22.7,"d_p":30.3,"d_i":45.5,"sm_j":0.5,"sm_p":0.375,"sm_i":0.25,"pmin":5.34,"preco_r":3.34,"cesta_r":759.59},{"p":"2024-01","preco":3.0,"cesta":685.91,"cesta_obs":null,"sm":1412,"icbq_kg":228.6,"d_j":22.9,"d_p":30.5,"d_i":45.7,"sm_j":0.467,"sm_p":0.351,"sm_i":0.234,"pmin":6.35,"preco_r":3.33,"cesta_r":760.91},{"p":"2024-02","preco":3.0,"cesta":689.96,"cesta_obs":null,"sm":1412,"icbq_kg":230.0,"d_j":23.0,"d_p":30.7,"d_i":46.0,"sm_j":0.467,"sm_p":0.351,"sm_i":0.234,"pmin":6.35,"preco_r":3.3,"cesta_r":759.11},{"p":"2024-03","preco":3.0,"cesta":694.02,"cesta_obs":null,"sm":1412,"icbq_kg":231.3,"d_j":23.1,"d_p":30.8,"d_i":46.3,"sm_j":0.467,"sm_p":0.351,"sm_i":0.234,"pmin":6.35,"preco_r":3.3,"cesta_r":762.36},{"p":"2024-04","preco":3.0,"cesta":698.08,"cesta_obs":null,"sm":1412,"icbq_kg":232.7,"d_j":23.3,"d_p":31.0,"d_i":46.5,"sm_j":0.467,"sm_p":0.351,"sm_i":0.234,"pmin":6.35,"preco_r":3.28,"cesta_r":763.91},{"p":"2024-05","preco":3.0,"cesta":702.14,"cesta_obs":null,"sm":1412,"icbq_kg":234.0,"d_j":23.4,"d_p":31.2,"d_i":46.8,"sm_j":0.467,"sm_p":0.351,"sm_i":0.234,"pmin":6.35,"preco_r":3.27,"cesta_r":764.84},{"p":"2024-06","preco":3.0,"cesta":706.19,"cesta_obs":null,"sm":1412,"icbq_kg":235.4,"d_j":23.5,"d_p":31.4,"d_i":47.1,"sm_j":0.467,"sm_p":0.351,"sm_i":0.234,"pmin":6.35,"preco_r":3.26,"cesta_r":767.64},{"p":"2024-07","preco":3.0,"cesta":710.25,"cesta_obs":null,"sm":1412,"icbq_kg":236.8,"d_j":23.7,"d_p":31.6,"d_i":47.4,"sm_j":0.467,"sm_p":0.351,"sm_i":0.234,"pmin":6.35,"preco_r":3.25,"cesta_r":769.13},{"p":"2024-08","preco":3.02,"cesta":714.31,"cesta_obs":null,"sm":1412,"icbq_kg":236.5,"d_j":23.7,"d_p":31.5,"d_i":47.3,"sm_j":0.471,"sm_p":0.353,"sm_i":0.235,"pmin":6.35,"preco_r":3.27,"cesta_r":773.68},{"p":"2024-09","preco":3.25,"cesta":718.37,"cesta_obs":null,"sm":1412,"icbq_kg":221.0,"d_j":22.1,"d_p":29.5,"d_i":44.2,"sm_j":0.506,"sm_p":0.38,"sm_i":0.253,"pmin":6.35,"preco_r":3.5,"cesta_r":774.67},{"p":"2024-10","preco":5.0,"cesta":722.42,"cesta_obs":null,"sm":null,"icbq_kg":144.5,"d_j":14.4,"d_p":19.3,"d_i":28.9,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":6.35,"preco_r":5.36,"cesta_r":774.7},{"p":"2024-11","preco":5.0,"cesta":726.48,"cesta_obs":null,"sm":1412,"icbq_kg":145.3,"d_j":14.5,"d_p":19.4,"d_i":29.1,"sm_j":0.779,"sm_p":0.584,"sm_i":0.39,"pmin":6.35,"preco_r":5.34,"cesta_r":776.03},{"p":"2024-12","preco":5.0,"cesta":730.54,"cesta_obs":null,"sm":1412,"icbq_kg":146.1,"d_j":14.6,"d_p":19.5,"d_i":29.2,"sm_j":0.779,"sm_p":0.584,"sm_i":0.39,"pmin":6.35,"preco_r":5.31,"cesta_r":776.33},{"p":"2025-01","preco":5.0,"cesta":734.6,"cesta_obs":null,"sm":1518,"icbq_kg":146.9,"d_j":14.7,"d_p":19.6,"d_i":29.4,"sm_j":0.725,"sm_p":0.543,"sm_i":0.362,"pmin":6.35,"preco_r":5.3,"cesta_r":779.39},{"p":"2025-02","preco":5.0,"cesta":738.65,"cesta_obs":null,"sm":1518,"icbq_kg":147.7,"d_j":14.8,"d_p":19.7,"d_i":29.5,"sm_j":0.725,"sm_p":0.543,"sm_i":0.362,"pmin":6.35,"preco_r":5.24,"cesta_r":773.56},{"p":"2025-03","preco":5.0,"cesta":742.71,"cesta_obs":null,"sm":1518,"icbq_kg":148.5,"d_j":14.9,"d_p":19.8,"d_i":29.7,"sm_j":0.725,"sm_p":0.543,"sm_i":0.362,"pmin":6.35,"preco_r":5.21,"cesta_r":773.48},{"p":"2025-04","preco":5.0,"cesta":746.77,"cesta_obs":746.77,"sm":1518,"icbq_kg":149.4,"d_j":14.9,"d_p":19.9,"d_i":29.9,"sm_j":0.725,"sm_p":0.543,"sm_i":0.362,"pmin":6.35,"preco_r":5.18,"cesta_r":774.38},{"p":"2025-05","preco":5.0,"cesta":720.37,"cesta_obs":720.37,"sm":1518,"icbq_kg":144.1,"d_j":14.4,"d_p":19.2,"d_i":28.8,"sm_j":0.725,"sm_p":0.543,"sm_i":0.362,"pmin":6.35,"preco_r":5.17,"cesta_r":745.06},{"p":"2025-06","preco":5.0,"cesta":717.32,"cesta_obs":717.32,"sm":1518,"icbq_kg":143.5,"d_j":14.3,"d_p":19.1,"d_i":28.7,"sm_j":0.725,"sm_p":0.543,"sm_i":0.362,"pmin":6.35,"preco_r":5.16,"cesta_r":740.13},{"p":"2025-07","preco":5.0,"cesta":715.77,"cesta_obs":715.77,"sm":1518,"icbq_kg":143.2,"d_j":14.3,"d_p":19.1,"d_i":28.6,"sm_j":0.725,"sm_p":0.543,"sm_i":0.362,"pmin":6.35,"preco_r":5.15,"cesta_r":736.62},{"p":"2025-08","preco":5.0,"cesta":720.45,"cesta_obs":720.45,"sm":1518,"icbq_kg":144.1,"d_j":14.4,"d_p":19.2,"d_i":28.8,"sm_j":0.725,"sm_p":0.543,"sm_i":0.362,"pmin":6.35,"preco_r":5.15,"cesta_r":742.25},{"p":"2025-09","preco":5.0,"cesta":677.87,"cesta_obs":677.87,"sm":1518,"icbq_kg":135.6,"d_j":13.6,"d_p":18.1,"d_i":27.1,"sm_j":0.725,"sm_p":0.543,"sm_i":0.362,"pmin":6.35,"preco_r":5.13,"cesta_r":695.05},{"p":"2025-10","preco":5.0,"cesta":695.42,"cesta_obs":695.42,"sm":null,"icbq_kg":139.1,"d_j":13.9,"d_p":18.5,"d_i":27.8,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":6.35,"preco_r":5.12,"cesta_r":712.4},{"p":"2025-11","preco":5.0,"cesta":672.61,"cesta_obs":672.61,"sm":1518,"icbq_kg":134.5,"d_j":13.5,"d_p":17.9,"d_i":26.9,"sm_j":0.725,"sm_p":0.543,"sm_i":0.362,"pmin":6.35,"preco_r":5.11,"cesta_r":687.8},{"p":"2025-12","preco":5.0,"cesta":677.63,"cesta_obs":677.63,"sm":1518,"icbq_kg":135.5,"d_j":13.6,"d_p":18.1,"d_i":27.1,"sm_j":0.725,"sm_p":0.543,"sm_i":0.362,"pmin":6.35,"preco_r":5.1,"cesta_r":690.65},{"p":"2026-01","preco":6.0,"cesta":700.44,"cesta_obs":700.44,"sm":1621,"icbq_kg":116.7,"d_j":11.7,"d_p":15.6,"d_i":23.3,"sm_j":0.814,"sm_p":0.611,"sm_i":0.407,"pmin":7.0,"preco_r":6.1,"cesta_r":711.55},{"p":"2026-02","preco":6.0,"cesta":695.28,"cesta_obs":695.28,"sm":1621,"icbq_kg":115.9,"d_j":11.6,"d_p":15.5,"d_i":23.2,"sm_j":0.814,"sm_p":0.611,"sm_i":0.407,"pmin":7.0,"preco_r":6.05,"cesta_r":701.4},{"p":"2026-03","preco":6.0,"cesta":717.45,"cesta_obs":717.45,"sm":1621,"icbq_kg":119.6,"d_j":12.0,"d_p":15.9,"d_i":23.9,"sm_j":0.814,"sm_p":0.611,"sm_i":0.407,"pmin":7.0,"preco_r":6.0,"cesta_r":717.45}],"PI":[{"p":"2014-01","preco":1.59,"cesta":375.05,"cesta_obs":null,"sm":724,"icbq_kg":235.9,"d_j":23.6,"d_p":31.5,"d_i":47.2,"sm_j":0.483,"sm_p":0.362,"sm_i":0.242,"pmin":null,"preco_r":3.13,"cesta_r":737.66},{"p":"2014-02","preco":1.59,"cesta":375.05,"cesta_obs":null,"sm":724,"icbq_kg":235.9,"d_j":23.6,"d_p":31.5,"d_i":47.2,"sm_j":0.483,"sm_p":0.362,"sm_i":0.242,"pmin":null,"preco_r":3.11,"cesta_r":732.61},{"p":"2014-03","preco":1.59,"cesta":375.05,"cesta_obs":null,"sm":724,"icbq_kg":235.9,"d_j":23.6,"d_p":31.5,"d_i":47.2,"sm_j":0.483,"sm_p":0.362,"sm_i":0.242,"pmin":null,"preco_r":3.08,"cesta_r":725.93},{"p":"2014-04","preco":1.64,"cesta":375.05,"cesta_obs":null,"sm":724,"icbq_kg":228.7,"d_j":22.9,"d_p":30.5,"d_i":45.7,"sm_j":0.498,"sm_p":0.374,"sm_i":0.249,"pmin":null,"preco_r":3.15,"cesta_r":721.1},{"p":"2014-05","preco":1.64,"cesta":375.05,"cesta_obs":null,"sm":724,"icbq_kg":228.7,"d_j":22.9,"d_p":30.5,"d_i":45.7,"sm_j":0.498,"sm_p":0.374,"sm_i":0.249,"pmin":null,"preco_r":3.14,"cesta_r":717.8},{"p":"2014-06","preco":1.64,"cesta":375.05,"cesta_obs":null,"sm":724,"icbq_kg":228.7,"d_j":22.9,"d_p":30.5,"d_i":45.7,"sm_j":0.498,"sm_p":0.374,"sm_i":0.249,"pmin":null,"preco_r":3.13,"cesta_r":714.94},{"p":"2014-07","preco":1.67,"cesta":375.05,"cesta_obs":null,"sm":724,"icbq_kg":224.6,"d_j":22.5,"d_p":29.9,"d_i":44.9,"sm_j":0.507,"sm_p":0.381,"sm_i":0.254,"pmin":2.49,"preco_r":3.18,"cesta_r":714.87},{"p":"2014-08","preco":1.68,"cesta":375.05,"cesta_obs":null,"sm":724,"icbq_kg":223.2,"d_j":22.3,"d_p":29.8,"d_i":44.6,"sm_j":0.51,"sm_p":0.383,"sm_i":0.255,"pmin":2.49,"preco_r":3.19,"cesta_r":713.08},{"p":"2014-09","preco":1.68,"cesta":375.05,"cesta_obs":null,"sm":724,"icbq_kg":223.2,"d_j":22.3,"d_p":29.8,"d_i":44.6,"sm_j":0.51,"sm_p":0.383,"sm_i":0.255,"pmin":2.49,"preco_r":3.18,"cesta_r":709.04},{"p":"2014-10","preco":1.68,"cesta":375.05,"cesta_obs":null,"sm":null,"icbq_kg":223.2,"d_j":22.3,"d_p":29.8,"d_i":44.6,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.49,"preco_r":3.16,"cesta_r":706.08},{"p":"2014-11","preco":1.68,"cesta":375.05,"cesta_obs":null,"sm":724,"icbq_kg":223.2,"d_j":22.3,"d_p":29.8,"d_i":44.6,"sm_j":0.51,"sm_p":0.383,"sm_i":0.255,"pmin":2.49,"preco_r":3.15,"cesta_r":702.49},{"p":"2014-12","preco":1.68,"cesta":375.05,"cesta_obs":null,"sm":724,"icbq_kg":223.2,"d_j":22.3,"d_p":29.8,"d_i":44.6,"sm_j":0.51,"sm_p":0.383,"sm_i":0.255,"pmin":2.49,"preco_r":3.12,"cesta_r":697.06},{"p":"2015-01","preco":1.68,"cesta":375.05,"cesta_obs":null,"sm":788,"icbq_kg":223.2,"d_j":22.3,"d_p":29.8,"d_i":44.6,"sm_j":0.469,"sm_p":0.352,"sm_i":0.235,"pmin":2.49,"preco_r":3.08,"cesta_r":688.52},{"p":"2015-02","preco":1.68,"cesta":375.05,"cesta_obs":null,"sm":788,"icbq_kg":223.2,"d_j":22.3,"d_p":29.8,"d_i":44.6,"sm_j":0.469,"sm_p":0.352,"sm_i":0.235,"pmin":2.49,"preco_r":3.05,"cesta_r":680.22},{"p":"2015-03","preco":1.69,"cesta":375.05,"cesta_obs":null,"sm":788,"icbq_kg":221.9,"d_j":22.2,"d_p":29.6,"d_i":44.4,"sm_j":0.472,"sm_p":0.354,"sm_i":0.236,"pmin":2.49,"preco_r":3.03,"cesta_r":671.36},{"p":"2015-04","preco":1.7,"cesta":375.05,"cesta_obs":null,"sm":788,"icbq_kg":220.6,"d_j":22.1,"d_p":29.4,"d_i":44.1,"sm_j":0.475,"sm_p":0.356,"sm_i":0.237,"pmin":2.49,"preco_r":3.02,"cesta_r":666.63},{"p":"2015-05","preco":1.7,"cesta":375.05,"cesta_obs":null,"sm":788,"icbq_kg":220.6,"d_j":22.1,"d_p":29.4,"d_i":44.1,"sm_j":0.475,"sm_p":0.356,"sm_i":0.237,"pmin":2.49,"preco_r":3.0,"cesta_r":661.73},{"p":"2015-06","preco":1.7,"cesta":375.05,"cesta_obs":null,"sm":788,"icbq_kg":220.6,"d_j":22.1,"d_p":29.4,"d_i":44.1,"sm_j":0.475,"sm_p":0.356,"sm_i":0.237,"pmin":2.49,"preco_r":2.98,"cesta_r":656.54},{"p":"2015-07","preco":1.7,"cesta":375.05,"cesta_obs":null,"sm":788,"icbq_kg":220.6,"d_j":22.1,"d_p":29.4,"d_i":44.1,"sm_j":0.475,"sm_p":0.356,"sm_i":0.237,"pmin":2.49,"preco_r":2.96,"cesta_r":652.5},{"p":"2015-08","preco":1.5,"cesta":375.05,"cesta_obs":null,"sm":788,"icbq_kg":250.0,"d_j":25.0,"d_p":33.3,"d_i":50.0,"sm_j":0.419,"sm_p":0.314,"sm_i":0.209,"pmin":2.49,"preco_r":2.6,"cesta_r":651.06},{"p":"2015-09","preco":1.5,"cesta":375.05,"cesta_obs":null,"sm":788,"icbq_kg":250.0,"d_j":25.0,"d_p":33.3,"d_i":50.0,"sm_j":0.419,"sm_p":0.314,"sm_i":0.209,"pmin":2.49,"preco_r":2.59,"cesta_r":647.57},{"p":"2015-10","preco":1.5,"cesta":375.05,"cesta_obs":null,"sm":null,"icbq_kg":250.0,"d_j":25.0,"d_p":33.3,"d_i":50.0,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.49,"preco_r":2.57,"cesta_r":642.3},{"p":"2015-11","preco":1.53,"cesta":375.05,"cesta_obs":null,"sm":788,"icbq_kg":245.1,"d_j":24.5,"d_p":32.7,"d_i":49.0,"sm_j":0.427,"sm_p":0.32,"sm_i":0.214,"pmin":2.49,"preco_r":2.59,"cesta_r":635.88},{"p":"2015-12","preco":1.62,"cesta":375.05,"cesta_obs":null,"sm":788,"icbq_kg":231.5,"d_j":23.2,"d_p":30.9,"d_i":46.3,"sm_j":0.452,"sm_p":0.339,"sm_i":0.226,"pmin":2.49,"preco_r":2.72,"cesta_r":629.83},{"p":"2016-01","preco":1.62,"cesta":375.05,"cesta_obs":375.05,"sm":880,"icbq_kg":231.5,"d_j":23.2,"d_p":30.9,"d_i":46.3,"sm_j":0.405,"sm_p":0.304,"sm_i":0.203,"pmin":2.49,"preco_r":2.69,"cesta_r":621.94},{"p":"2016-02","preco":1.62,"cesta":377.93,"cesta_obs":377.93,"sm":880,"icbq_kg":233.3,"d_j":23.3,"d_p":31.1,"d_i":46.7,"sm_j":0.405,"sm_p":0.304,"sm_i":0.203,"pmin":2.49,"preco_r":2.66,"cesta_r":621.12},{"p":"2016-03","preco":1.62,"cesta":385.8,"cesta_obs":385.8,"sm":880,"icbq_kg":238.1,"d_j":23.8,"d_p":31.8,"d_i":47.6,"sm_j":0.405,"sm_p":0.304,"sm_i":0.203,"pmin":2.49,"preco_r":2.65,"cesta_r":631.34},{"p":"2016-04","preco":1.62,"cesta":378.21,"cesta_obs":378.21,"sm":880,"icbq_kg":233.5,"d_j":23.3,"d_p":31.1,"d_i":46.7,"sm_j":0.405,"sm_p":0.304,"sm_i":0.203,"pmin":2.49,"preco_r":2.63,"cesta_r":615.17},{"p":"2016-05","preco":1.62,"cesta":375.64,"cesta_obs":375.64,"sm":880,"icbq_kg":231.9,"d_j":23.2,"d_p":30.9,"d_i":46.4,"sm_j":0.405,"sm_p":0.304,"sm_i":0.203,"pmin":2.49,"preco_r":2.61,"cesta_r":606.26},{"p":"2016-06","preco":1.62,"cesta":395.69,"cesta_obs":395.69,"sm":880,"icbq_kg":244.3,"d_j":24.4,"d_p":32.6,"d_i":48.9,"sm_j":0.405,"sm_p":0.304,"sm_i":0.203,"pmin":2.49,"preco_r":2.61,"cesta_r":636.39},{"p":"2016-07","preco":1.62,"cesta":400.27,"cesta_obs":400.27,"sm":880,"icbq_kg":247.1,"d_j":24.7,"d_p":32.9,"d_i":49.4,"sm_j":0.405,"sm_p":0.304,"sm_i":0.203,"pmin":2.87,"preco_r":2.59,"cesta_r":640.43},{"p":"2016-08","preco":1.98,"cesta":399.73,"cesta_obs":399.73,"sm":880,"icbq_kg":201.9,"d_j":20.2,"d_p":26.9,"d_i":40.4,"sm_j":0.495,"sm_p":0.371,"sm_i":0.247,"pmin":2.87,"preco_r":3.15,"cesta_r":636.76},{"p":"2016-09","preco":2.23,"cesta":402.34,"cesta_obs":402.34,"sm":880,"icbq_kg":180.4,"d_j":18.0,"d_p":24.1,"d_i":36.1,"sm_j":0.557,"sm_p":0.418,"sm_i":0.279,"pmin":2.87,"preco_r":3.55,"cesta_r":640.41},{"p":"2016-10","preco":2.23,"cesta":395.21,"cesta_obs":395.21,"sm":null,"icbq_kg":177.2,"d_j":17.7,"d_p":23.6,"d_i":35.4,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.87,"preco_r":3.54,"cesta_r":627.43},{"p":"2016-11","preco":2.23,"cesta":383.52,"cesta_obs":383.52,"sm":880,"icbq_kg":172.0,"d_j":17.2,"d_p":22.9,"d_i":34.4,"sm_j":0.557,"sm_p":0.418,"sm_i":0.279,"pmin":2.87,"preco_r":3.53,"cesta_r":607.77},{"p":"2016-12","preco":2.0,"cesta":378.95,"cesta_obs":378.95,"sm":880,"icbq_kg":189.5,"d_j":18.9,"d_p":25.3,"d_i":37.9,"sm_j":0.5,"sm_p":0.375,"sm_i":0.25,"pmin":2.87,"preco_r":3.16,"cesta_r":598.73},{"p":"2017-01","preco":1.92,"cesta":381.12,"cesta_obs":381.12,"sm":937,"icbq_kg":198.5,"d_j":19.9,"d_p":26.5,"d_i":39.7,"sm_j":0.451,"sm_p":0.338,"sm_i":0.225,"pmin":2.87,"preco_r":3.02,"cesta_r":599.88},{"p":"2017-02","preco":1.92,"cesta":376.48,"cesta_obs":376.48,"sm":937,"icbq_kg":196.1,"d_j":19.6,"d_p":26.1,"d_i":39.2,"sm_j":0.451,"sm_p":0.338,"sm_i":0.225,"pmin":2.87,"preco_r":3.01,"cesta_r":590.63},{"p":"2017-03","preco":1.92,"cesta":391.15,"cesta_obs":391.15,"sm":937,"icbq_kg":203.7,"d_j":20.4,"d_p":27.2,"d_i":40.7,"sm_j":0.451,"sm_p":0.338,"sm_i":0.225,"pmin":2.87,"preco_r":3.0,"cesta_r":612.12},{"p":"2017-04","preco":1.91,"cesta":397.3,"cesta_obs":397.3,"sm":937,"icbq_kg":208.0,"d_j":20.8,"d_p":27.7,"d_i":41.6,"sm_j":0.448,"sm_p":0.336,"sm_i":0.224,"pmin":2.87,"preco_r":2.98,"cesta_r":620.87},{"p":"2017-05","preco":1.91,"cesta":397.38,"cesta_obs":397.38,"sm":937,"icbq_kg":208.1,"d_j":20.8,"d_p":27.7,"d_i":41.6,"sm_j":0.448,"sm_p":0.336,"sm_i":0.224,"pmin":2.87,"preco_r":2.98,"cesta_r":619.08},{"p":"2017-06","preco":2.3,"cesta":389.39,"cesta_obs":389.39,"sm":937,"icbq_kg":169.3,"d_j":16.9,"d_p":22.6,"d_i":33.9,"sm_j":0.54,"sm_p":0.405,"sm_i":0.27,"pmin":2.87,"preco_r":3.59,"cesta_r":608.03},{"p":"2017-07","preco":2.34,"cesta":382.63,"cesta_obs":382.63,"sm":937,"icbq_kg":163.5,"d_j":16.4,"d_p":21.8,"d_i":32.7,"sm_j":0.549,"sm_p":0.412,"sm_i":0.275,"pmin":2.87,"preco_r":3.65,"cesta_r":596.04},{"p":"2017-08","preco":2.24,"cesta":385.77,"cesta_obs":null,"sm":937,"icbq_kg":172.2,"d_j":17.2,"d_p":23.0,"d_i":34.4,"sm_j":0.526,"sm_p":0.394,"sm_i":0.263,"pmin":2.87,"preco_r":3.48,"cesta_r":599.8},{"p":"2017-09","preco":2.18,"cesta":388.92,"cesta_obs":null,"sm":937,"icbq_kg":178.4,"d_j":17.8,"d_p":23.8,"d_i":35.7,"sm_j":0.512,"sm_p":0.384,"sm_i":0.256,"pmin":2.87,"preco_r":3.38,"cesta_r":603.73},{"p":"2017-10","preco":2.18,"cesta":392.06,"cesta_obs":null,"sm":null,"icbq_kg":179.8,"d_j":18.0,"d_p":24.0,"d_i":36.0,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.87,"preco_r":3.37,"cesta_r":606.06},{"p":"2017-11","preco":2.32,"cesta":395.21,"cesta_obs":null,"sm":937,"icbq_kg":170.3,"d_j":17.0,"d_p":22.7,"d_i":34.1,"sm_j":0.545,"sm_p":0.409,"sm_i":0.272,"pmin":2.87,"preco_r":3.58,"cesta_r":609.22},{"p":"2017-12","preco":2.33,"cesta":398.35,"cesta_obs":null,"sm":937,"icbq_kg":171.0,"d_j":17.1,"d_p":22.8,"d_i":34.2,"sm_j":0.547,"sm_p":0.41,"sm_i":0.274,"pmin":2.87,"preco_r":3.58,"cesta_r":611.37},{"p":"2018-01","preco":2.52,"cesta":401.5,"cesta_obs":null,"sm":954,"icbq_kg":159.3,"d_j":15.9,"d_p":21.2,"d_i":31.9,"sm_j":0.581,"sm_p":0.436,"sm_i":0.291,"pmin":3.04,"preco_r":3.86,"cesta_r":614.42},{"p":"2018-02","preco":2.48,"cesta":404.64,"cesta_obs":null,"sm":954,"icbq_kg":163.2,"d_j":16.3,"d_p":21.8,"d_i":32.6,"sm_j":0.572,"sm_p":0.429,"sm_i":0.286,"pmin":3.04,"preco_r":3.78,"cesta_r":617.26},{"p":"2018-03","preco":2.27,"cesta":407.79,"cesta_obs":null,"sm":954,"icbq_kg":179.6,"d_j":18.0,"d_p":24.0,"d_i":35.9,"sm_j":0.523,"sm_p":0.393,"sm_i":0.262,"pmin":3.04,"preco_r":3.46,"cesta_r":621.49},{"p":"2018-04","preco":2.47,"cesta":410.93,"cesta_obs":null,"sm":954,"icbq_kg":166.4,"d_j":16.6,"d_p":22.2,"d_i":33.3,"sm_j":0.57,"sm_p":0.427,"sm_i":0.285,"pmin":3.04,"preco_r":3.76,"cesta_r":624.91},{"p":"2018-05","preco":2.47,"cesta":414.08,"cesta_obs":null,"sm":954,"icbq_kg":167.6,"d_j":16.8,"d_p":22.4,"d_i":33.5,"sm_j":0.57,"sm_p":0.427,"sm_i":0.285,"pmin":3.04,"preco_r":3.74,"cesta_r":627.18},{"p":"2018-06","preco":2.5,"cesta":417.22,"cesta_obs":null,"sm":954,"icbq_kg":166.9,"d_j":16.7,"d_p":22.3,"d_i":33.4,"sm_j":0.577,"sm_p":0.432,"sm_i":0.288,"pmin":3.04,"preco_r":3.74,"cesta_r":624.08},{"p":"2018-07","preco":2.54,"cesta":420.37,"cesta_obs":null,"sm":954,"icbq_kg":165.5,"d_j":16.5,"d_p":22.1,"d_i":33.1,"sm_j":0.586,"sm_p":0.439,"sm_i":0.293,"pmin":3.04,"preco_r":3.79,"cesta_r":626.72},{"p":"2018-08","preco":2.29,"cesta":423.51,"cesta_obs":null,"sm":954,"icbq_kg":184.9,"d_j":18.5,"d_p":24.7,"d_i":37.0,"sm_j":0.528,"sm_p":0.396,"sm_i":0.264,"pmin":3.04,"preco_r":3.42,"cesta_r":631.98},{"p":"2018-09","preco":2.48,"cesta":426.66,"cesta_obs":null,"sm":954,"icbq_kg":172.0,"d_j":17.2,"d_p":22.9,"d_i":34.4,"sm_j":0.572,"sm_p":0.429,"sm_i":0.286,"pmin":3.04,"preco_r":3.68,"cesta_r":633.63},{"p":"2018-10","preco":2.55,"cesta":429.8,"cesta_obs":null,"sm":null,"icbq_kg":168.6,"d_j":16.9,"d_p":22.5,"d_i":33.7,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.04,"preco_r":3.77,"cesta_r":635.44},{"p":"2018-11","preco":2.55,"cesta":432.95,"cesta_obs":null,"sm":954,"icbq_kg":169.8,"d_j":17.0,"d_p":22.6,"d_i":34.0,"sm_j":0.588,"sm_p":0.441,"sm_i":0.294,"pmin":3.04,"preco_r":3.78,"cesta_r":641.44},{"p":"2018-12","preco":2.55,"cesta":436.09,"cesta_obs":null,"sm":954,"icbq_kg":171.0,"d_j":17.1,"d_p":22.8,"d_i":34.2,"sm_j":0.588,"sm_p":0.441,"sm_i":0.294,"pmin":3.04,"preco_r":3.77,"cesta_r":645.13},{"p":"2019-01","preco":2.13,"cesta":439.24,"cesta_obs":null,"sm":998,"icbq_kg":206.2,"d_j":20.6,"d_p":27.5,"d_i":41.2,"sm_j":0.47,"sm_p":0.352,"sm_i":0.235,"pmin":3.04,"preco_r":3.14,"cesta_r":647.71},{"p":"2019-02","preco":2.1,"cesta":442.38,"cesta_obs":null,"sm":998,"icbq_kg":210.7,"d_j":21.1,"d_p":28.1,"d_i":42.1,"sm_j":0.463,"sm_p":0.347,"sm_i":0.231,"pmin":3.04,"preco_r":3.08,"cesta_r":649.55},{"p":"2019-03","preco":1.94,"cesta":445.53,"cesta_obs":null,"sm":998,"icbq_kg":229.7,"d_j":23.0,"d_p":30.6,"d_i":45.9,"sm_j":0.428,"sm_p":0.321,"sm_i":0.214,"pmin":3.04,"preco_r":2.83,"cesta_r":649.3},{"p":"2019-04","preco":1.85,"cesta":448.67,"cesta_obs":null,"sm":998,"icbq_kg":242.5,"d_j":24.3,"d_p":32.3,"d_i":48.5,"sm_j":0.408,"sm_p":0.306,"sm_i":0.204,"pmin":3.04,"preco_r":2.68,"cesta_r":650.18},{"p":"2019-05","preco":1.89,"cesta":451.82,"cesta_obs":null,"sm":998,"icbq_kg":239.1,"d_j":23.9,"d_p":31.9,"d_i":47.8,"sm_j":0.417,"sm_p":0.312,"sm_i":0.208,"pmin":3.04,"preco_r":2.74,"cesta_r":653.89},{"p":"2019-06","preco":2.05,"cesta":454.96,"cesta_obs":null,"sm":998,"icbq_kg":221.9,"d_j":22.2,"d_p":29.6,"d_i":44.4,"sm_j":0.452,"sm_p":0.339,"sm_i":0.226,"pmin":3.04,"preco_r":2.97,"cesta_r":658.37},{"p":"2019-07","preco":2.14,"cesta":458.11,"cesta_obs":null,"sm":998,"icbq_kg":214.1,"d_j":21.4,"d_p":28.5,"d_i":42.8,"sm_j":0.472,"sm_p":0.354,"sm_i":0.236,"pmin":3.04,"preco_r":3.09,"cesta_r":661.66},{"p":"2019-08","preco":2.07,"cesta":461.25,"cesta_obs":null,"sm":998,"icbq_kg":222.8,"d_j":22.3,"d_p":29.7,"d_i":44.6,"sm_j":0.456,"sm_p":0.342,"sm_i":0.228,"pmin":3.04,"preco_r":2.99,"cesta_r":665.47},{"p":"2019-09","preco":1.94,"cesta":464.4,"cesta_obs":null,"sm":998,"icbq_kg":239.4,"d_j":23.9,"d_p":31.9,"d_i":47.9,"sm_j":0.428,"sm_p":0.321,"sm_i":0.214,"pmin":3.04,"preco_r":2.8,"cesta_r":670.28},{"p":"2019-10","preco":1.93,"cesta":467.54,"cesta_obs":null,"sm":null,"icbq_kg":242.2,"d_j":24.2,"d_p":32.3,"d_i":48.4,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.04,"preco_r":2.78,"cesta_r":674.14},{"p":"2019-11","preco":1.92,"cesta":470.69,"cesta_obs":null,"sm":998,"icbq_kg":245.1,"d_j":24.5,"d_p":32.7,"d_i":49.0,"sm_j":0.423,"sm_p":0.317,"sm_i":0.212,"pmin":3.04,"preco_r":2.75,"cesta_r":675.23},{"p":"2019-12","preco":1.76,"cesta":473.83,"cesta_obs":null,"sm":998,"icbq_kg":269.2,"d_j":26.9,"d_p":35.9,"d_i":53.8,"sm_j":0.388,"sm_p":0.291,"sm_i":0.194,"pmin":3.04,"preco_r":2.5,"cesta_r":672.02},{"p":"2020-01","preco":1.73,"cesta":476.98,"cesta_obs":null,"sm":1039,"icbq_kg":275.7,"d_j":27.6,"d_p":36.8,"d_i":55.1,"sm_j":0.366,"sm_p":0.275,"sm_i":0.183,"pmin":3.82,"preco_r":2.45,"cesta_r":675.06},{"p":"2020-02","preco":1.79,"cesta":480.12,"cesta_obs":null,"sm":1045,"icbq_kg":268.2,"d_j":26.8,"d_p":35.8,"d_i":53.6,"sm_j":0.377,"sm_p":0.283,"sm_i":0.188,"pmin":3.82,"preco_r":2.53,"cesta_r":677.82},{"p":"2020-03","preco":1.79,"cesta":483.26,"cesta_obs":null,"sm":1045,"icbq_kg":270.0,"d_j":27.0,"d_p":36.0,"d_i":54.0,"sm_j":0.377,"sm_p":0.283,"sm_i":0.188,"pmin":3.82,"preco_r":2.53,"cesta_r":681.78},{"p":"2020-04","preco":1.8,"cesta":486.41,"cesta_obs":null,"sm":1045,"icbq_kg":270.2,"d_j":27.0,"d_p":36.0,"d_i":54.0,"sm_j":0.379,"sm_p":0.284,"sm_i":0.189,"pmin":3.82,"preco_r":2.55,"cesta_r":688.35},{"p":"2020-05","preco":1.81,"cesta":489.55,"cesta_obs":null,"sm":1045,"icbq_kg":270.5,"d_j":27.0,"d_p":36.1,"d_i":54.1,"sm_j":0.381,"sm_p":0.286,"sm_i":0.191,"pmin":3.82,"preco_r":2.57,"cesta_r":695.44},{"p":"2020-06","preco":1.75,"cesta":492.7,"cesta_obs":null,"sm":1045,"icbq_kg":281.5,"d_j":28.2,"d_p":37.5,"d_i":56.3,"sm_j":0.368,"sm_p":0.276,"sm_i":0.184,"pmin":3.82,"preco_r":2.48,"cesta_r":698.1},{"p":"2020-07","preco":1.76,"cesta":495.84,"cesta_obs":null,"sm":1045,"icbq_kg":281.7,"d_j":28.2,"d_p":37.6,"d_i":56.3,"sm_j":0.371,"sm_p":0.278,"sm_i":0.185,"pmin":3.82,"preco_r":2.48,"cesta_r":700.03},{"p":"2020-08","preco":1.88,"cesta":498.99,"cesta_obs":null,"sm":1045,"icbq_kg":265.4,"d_j":26.5,"d_p":35.4,"d_i":53.1,"sm_j":0.396,"sm_p":0.297,"sm_i":0.198,"pmin":3.82,"preco_r":2.65,"cesta_r":702.78},{"p":"2020-09","preco":1.88,"cesta":502.13,"cesta_obs":null,"sm":1045,"icbq_kg":267.1,"d_j":26.7,"d_p":35.6,"d_i":53.4,"sm_j":0.396,"sm_p":0.297,"sm_i":0.198,"pmin":3.82,"preco_r":2.63,"cesta_r":702.72},{"p":"2020-10","preco":2.01,"cesta":505.28,"cesta_obs":null,"sm":null,"icbq_kg":251.4,"d_j":25.1,"d_p":33.5,"d_i":50.3,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.82,"preco_r":2.79,"cesta_r":701.09},{"p":"2020-11","preco":2.14,"cesta":508.42,"cesta_obs":null,"sm":1045,"icbq_kg":237.6,"d_j":23.8,"d_p":31.7,"d_i":47.5,"sm_j":0.451,"sm_p":0.338,"sm_i":0.225,"pmin":3.82,"preco_r":2.94,"cesta_r":699.23},{"p":"2020-12","preco":2.14,"cesta":511.57,"cesta_obs":null,"sm":1045,"icbq_kg":239.1,"d_j":23.9,"d_p":31.9,"d_i":47.8,"sm_j":0.451,"sm_p":0.338,"sm_i":0.225,"pmin":3.82,"preco_r":2.9,"cesta_r":694.18},{"p":"2021-01","preco":2.38,"cesta":514.71,"cesta_obs":null,"sm":1100,"icbq_kg":216.3,"d_j":21.6,"d_p":28.8,"d_i":43.3,"sm_j":0.476,"sm_p":0.357,"sm_i":0.238,"pmin":3.82,"preco_r":3.22,"cesta_r":696.71},{"p":"2021-02","preco":2.38,"cesta":517.86,"cesta_obs":null,"sm":1100,"icbq_kg":217.6,"d_j":21.8,"d_p":29.0,"d_i":43.5,"sm_j":0.476,"sm_p":0.357,"sm_i":0.238,"pmin":3.82,"preco_r":3.19,"cesta_r":694.99},{"p":"2021-03","preco":2.9,"cesta":521.0,"cesta_obs":null,"sm":1100,"icbq_kg":179.7,"d_j":18.0,"d_p":24.0,"d_i":35.9,"sm_j":0.58,"sm_p":0.435,"sm_i":0.29,"pmin":3.82,"preco_r":3.86,"cesta_r":692.76},{"p":"2021-04","preco":2.95,"cesta":524.15,"cesta_obs":null,"sm":1100,"icbq_kg":177.7,"d_j":17.8,"d_p":23.7,"d_i":35.5,"sm_j":0.59,"sm_p":0.443,"sm_i":0.295,"pmin":3.82,"preco_r":3.91,"cesta_r":694.79},{"p":"2021-05","preco":2.94,"cesta":527.29,"cesta_obs":null,"sm":1100,"icbq_kg":179.4,"d_j":17.9,"d_p":23.9,"d_i":35.9,"sm_j":0.588,"sm_p":0.441,"sm_i":0.294,"pmin":3.82,"preco_r":3.87,"cesta_r":693.21},{"p":"2021-06","preco":2.73,"cesta":530.44,"cesta_obs":null,"sm":1100,"icbq_kg":194.3,"d_j":19.4,"d_p":25.9,"d_i":38.9,"sm_j":0.546,"sm_p":0.409,"sm_i":0.273,"pmin":3.82,"preco_r":3.57,"cesta_r":693.66},{"p":"2021-07","preco":3.08,"cesta":533.58,"cesta_obs":null,"sm":1100,"icbq_kg":173.2,"d_j":17.3,"d_p":23.1,"d_i":34.6,"sm_j":0.616,"sm_p":0.462,"sm_i":0.308,"pmin":3.82,"preco_r":3.99,"cesta_r":691.14},{"p":"2021-08","preco":4.16,"cesta":536.73,"cesta_obs":null,"sm":1100,"icbq_kg":129.0,"d_j":12.9,"d_p":17.2,"d_i":25.8,"sm_j":0.832,"sm_p":0.624,"sm_i":0.416,"pmin":3.82,"preco_r":5.34,"cesta_r":689.22},{"p":"2021-09","preco":4.26,"cesta":539.87,"cesta_obs":null,"sm":1100,"icbq_kg":126.7,"d_j":12.7,"d_p":16.9,"d_i":25.3,"sm_j":0.852,"sm_p":0.639,"sm_i":0.426,"pmin":3.82,"preco_r":5.41,"cesta_r":685.31},{"p":"2021-10","preco":3.45,"cesta":543.02,"cesta_obs":null,"sm":null,"icbq_kg":157.4,"d_j":15.7,"d_p":21.0,"d_i":31.5,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.82,"preco_r":4.33,"cesta_r":680.79},{"p":"2021-11","preco":2.87,"cesta":546.16,"cesta_obs":null,"sm":1100,"icbq_kg":190.3,"d_j":19.0,"d_p":25.4,"d_i":38.1,"sm_j":0.574,"sm_p":0.43,"sm_i":0.287,"pmin":3.82,"preco_r":3.56,"cesta_r":678.29},{"p":"2021-12","preco":2.59,"cesta":549.31,"cesta_obs":null,"sm":1100,"icbq_kg":212.1,"d_j":21.2,"d_p":28.3,"d_i":42.4,"sm_j":0.518,"sm_p":0.388,"sm_i":0.259,"pmin":3.82,"preco_r":3.19,"cesta_r":677.25},{"p":"2022-01","preco":2.54,"cesta":552.45,"cesta_obs":null,"sm":1212,"icbq_kg":217.5,"d_j":21.8,"d_p":29.0,"d_i":43.5,"sm_j":0.461,"sm_p":0.346,"sm_i":0.231,"pmin":4.28,"preco_r":3.11,"cesta_r":677.47},{"p":"2022-02","preco":2.49,"cesta":555.6,"cesta_obs":null,"sm":1212,"icbq_kg":223.1,"d_j":22.3,"d_p":29.8,"d_i":44.6,"sm_j":0.452,"sm_p":0.339,"sm_i":0.226,"pmin":4.28,"preco_r":3.02,"cesta_r":674.51},{"p":"2022-03","preco":3.07,"cesta":558.74,"cesta_obs":null,"sm":1212,"icbq_kg":182.0,"d_j":18.2,"d_p":24.3,"d_i":36.4,"sm_j":0.557,"sm_p":0.418,"sm_i":0.279,"pmin":4.28,"preco_r":3.67,"cesta_r":667.52},{"p":"2022-04","preco":3.29,"cesta":561.89,"cesta_obs":null,"sm":1212,"icbq_kg":170.8,"d_j":17.1,"d_p":22.8,"d_i":34.2,"sm_j":0.597,"sm_p":0.448,"sm_i":0.299,"pmin":4.28,"preco_r":3.89,"cesta_r":664.23},{"p":"2022-05","preco":4.15,"cesta":565.03,"cesta_obs":null,"sm":1212,"icbq_kg":136.2,"d_j":13.6,"d_p":18.2,"d_i":27.2,"sm_j":0.753,"sm_p":0.565,"sm_i":0.377,"pmin":4.28,"preco_r":4.88,"cesta_r":664.83},{"p":"2022-06","preco":4.34,"cesta":568.18,"cesta_obs":null,"sm":1212,"icbq_kg":130.9,"d_j":13.1,"d_p":17.5,"d_i":26.2,"sm_j":0.788,"sm_p":0.591,"sm_i":0.394,"pmin":4.28,"preco_r":5.07,"cesta_r":664.08},{"p":"2022-07","preco":5.14,"cesta":571.32,"cesta_obs":null,"sm":1212,"icbq_kg":111.2,"d_j":11.1,"d_p":14.8,"d_i":22.2,"sm_j":0.933,"sm_p":0.7,"sm_i":0.467,"pmin":4.28,"preco_r":6.05,"cesta_r":672.33},{"p":"2022-08","preco":5.17,"cesta":574.47,"cesta_obs":null,"sm":1212,"icbq_kg":111.1,"d_j":11.1,"d_p":14.8,"d_i":22.2,"sm_j":0.938,"sm_p":0.704,"sm_i":0.469,"pmin":4.28,"preco_r":6.11,"cesta_r":678.47},{"p":"2022-09","preco":4.79,"cesta":577.61,"cesta_obs":null,"sm":1212,"icbq_kg":120.6,"d_j":12.1,"d_p":16.1,"d_i":24.1,"sm_j":0.869,"sm_p":0.652,"sm_i":0.435,"pmin":4.28,"preco_r":5.67,"cesta_r":684.17},{"p":"2022-10","preco":4.28,"cesta":580.75,"cesta_obs":null,"sm":null,"icbq_kg":135.7,"d_j":13.6,"d_p":18.1,"d_i":27.1,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":4.28,"preco_r":5.04,"cesta_r":683.86},{"p":"2022-11","preco":4.12,"cesta":583.9,"cesta_obs":null,"sm":1212,"icbq_kg":141.7,"d_j":14.2,"d_p":18.9,"d_i":28.3,"sm_j":0.748,"sm_p":0.561,"sm_i":0.374,"pmin":4.28,"preco_r":4.83,"cesta_r":684.75},{"p":"2022-12","preco":4.1,"cesta":587.04,"cesta_obs":null,"sm":1212,"icbq_kg":143.2,"d_j":14.3,"d_p":19.1,"d_i":28.6,"sm_j":0.744,"sm_p":0.558,"sm_i":0.372,"pmin":4.28,"preco_r":4.78,"cesta_r":684.2},{"p":"2023-01","preco":3.99,"cesta":590.19,"cesta_obs":null,"sm":1320,"icbq_kg":147.9,"d_j":14.8,"d_p":19.7,"d_i":29.6,"sm_j":0.665,"sm_p":0.499,"sm_i":0.333,"pmin":5.34,"preco_r":4.63,"cesta_r":684.24},{"p":"2023-02","preco":3.92,"cesta":593.33,"cesta_obs":null,"sm":1302,"icbq_kg":151.4,"d_j":15.1,"d_p":20.2,"d_i":30.3,"sm_j":0.662,"sm_p":0.497,"sm_i":0.331,"pmin":5.34,"preco_r":4.51,"cesta_r":682.15},{"p":"2023-03","preco":3.9,"cesta":596.48,"cesta_obs":null,"sm":1302,"icbq_kg":152.9,"d_j":15.3,"d_p":20.4,"d_i":30.6,"sm_j":0.659,"sm_p":0.494,"sm_i":0.329,"pmin":5.34,"preco_r":4.45,"cesta_r":680.93},{"p":"2023-04","preco":3.98,"cesta":599.62,"cesta_obs":null,"sm":1302,"icbq_kg":150.7,"d_j":15.1,"d_p":20.1,"d_i":30.1,"sm_j":0.673,"sm_p":0.504,"sm_i":0.336,"pmin":5.34,"preco_r":4.52,"cesta_r":680.37},{"p":"2023-05","preco":4.25,"cesta":602.77,"cesta_obs":null,"sm":1320,"icbq_kg":141.8,"d_j":14.2,"d_p":18.9,"d_i":28.4,"sm_j":0.708,"sm_p":0.531,"sm_i":0.354,"pmin":5.34,"preco_r":4.81,"cesta_r":682.37},{"p":"2023-06","preco":4.04,"cesta":605.91,"cesta_obs":null,"sm":1320,"icbq_kg":150.0,"d_j":15.0,"d_p":20.0,"d_i":30.0,"sm_j":0.673,"sm_p":0.505,"sm_i":0.337,"pmin":5.34,"preco_r":4.58,"cesta_r":686.48},{"p":"2023-07","preco":4.43,"cesta":609.06,"cesta_obs":null,"sm":1320,"icbq_kg":137.5,"d_j":13.7,"d_p":18.3,"d_i":27.5,"sm_j":0.738,"sm_p":0.554,"sm_i":0.369,"pmin":5.34,"preco_r":5.01,"cesta_r":689.22},{"p":"2023-08","preco":3.78,"cesta":612.2,"cesta_obs":null,"sm":1320,"icbq_kg":162.0,"d_j":16.2,"d_p":21.6,"d_i":32.4,"sm_j":0.63,"sm_p":0.472,"sm_i":0.315,"pmin":5.34,"preco_r":4.27,"cesta_r":691.19},{"p":"2023-09","preco":3.7,"cesta":615.35,"cesta_obs":null,"sm":1320,"icbq_kg":166.3,"d_j":16.6,"d_p":22.2,"d_i":33.3,"sm_j":0.617,"sm_p":0.463,"sm_i":0.308,"pmin":5.34,"preco_r":4.17,"cesta_r":692.94},{"p":"2023-10","preco":3.84,"cesta":618.49,"cesta_obs":null,"sm":null,"icbq_kg":161.1,"d_j":16.1,"d_p":21.5,"d_i":32.2,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":5.34,"preco_r":4.31,"cesta_r":694.81},{"p":"2023-11","preco":3.83,"cesta":621.64,"cesta_obs":null,"sm":1320,"icbq_kg":162.3,"d_j":16.2,"d_p":21.6,"d_i":32.5,"sm_j":0.638,"sm_p":0.479,"sm_i":0.319,"pmin":5.34,"preco_r":4.29,"cesta_r":696.39},{"p":"2023-12","preco":3.29,"cesta":624.78,"cesta_obs":null,"sm":1320,"icbq_kg":189.9,"d_j":19.0,"d_p":25.3,"d_i":38.0,"sm_j":0.548,"sm_p":0.411,"sm_i":0.274,"pmin":5.34,"preco_r":3.67,"cesta_r":696.02},{"p":"2024-01","preco":3.48,"cesta":627.93,"cesta_obs":null,"sm":1412,"icbq_kg":180.4,"d_j":18.0,"d_p":24.1,"d_i":36.1,"sm_j":0.542,"sm_p":0.407,"sm_i":0.271,"pmin":6.35,"preco_r":3.86,"cesta_r":696.6},{"p":"2024-02","preco":3.35,"cesta":631.07,"cesta_obs":null,"sm":1412,"icbq_kg":188.4,"d_j":18.8,"d_p":25.1,"d_i":37.7,"sm_j":0.522,"sm_p":0.391,"sm_i":0.261,"pmin":6.35,"preco_r":3.69,"cesta_r":694.32},{"p":"2024-03","preco":3.42,"cesta":634.22,"cesta_obs":null,"sm":1412,"icbq_kg":185.4,"d_j":18.5,"d_p":24.7,"d_i":37.1,"sm_j":0.533,"sm_p":0.4,"sm_i":0.266,"pmin":6.35,"preco_r":3.76,"cesta_r":696.67},{"p":"2024-04","preco":3.56,"cesta":637.36,"cesta_obs":null,"sm":1412,"icbq_kg":179.0,"d_j":17.9,"d_p":23.9,"d_i":35.8,"sm_j":0.555,"sm_p":0.416,"sm_i":0.277,"pmin":6.35,"preco_r":3.9,"cesta_r":697.47},{"p":"2024-05","preco":3.45,"cesta":640.51,"cesta_obs":null,"sm":1412,"icbq_kg":185.7,"d_j":18.6,"d_p":24.8,"d_i":37.1,"sm_j":0.538,"sm_p":0.403,"sm_i":0.269,"pmin":6.35,"preco_r":3.76,"cesta_r":697.7},{"p":"2024-06","preco":3.67,"cesta":643.65,"cesta_obs":null,"sm":1412,"icbq_kg":175.4,"d_j":17.5,"d_p":23.4,"d_i":35.1,"sm_j":0.572,"sm_p":0.429,"sm_i":0.286,"pmin":6.35,"preco_r":3.99,"cesta_r":699.66},{"p":"2024-07","preco":3.77,"cesta":646.8,"cesta_obs":null,"sm":1412,"icbq_kg":171.6,"d_j":17.2,"d_p":22.9,"d_i":34.3,"sm_j":0.587,"sm_p":0.441,"sm_i":0.294,"pmin":6.35,"preco_r":4.08,"cesta_r":700.42},{"p":"2024-08","preco":3.91,"cesta":649.94,"cesta_obs":null,"sm":1412,"icbq_kg":166.2,"d_j":16.6,"d_p":22.2,"d_i":33.2,"sm_j":0.609,"sm_p":0.457,"sm_i":0.305,"pmin":6.35,"preco_r":4.23,"cesta_r":703.96},{"p":"2024-09","preco":4.24,"cesta":653.09,"cesta_obs":null,"sm":1412,"icbq_kg":154.0,"d_j":15.4,"d_p":20.5,"d_i":30.8,"sm_j":0.661,"sm_p":0.495,"sm_i":0.33,"pmin":6.35,"preco_r":4.57,"cesta_r":704.27},{"p":"2024-10","preco":4.5,"cesta":656.23,"cesta_obs":null,"sm":null,"icbq_kg":145.8,"d_j":14.6,"d_p":19.4,"d_i":29.2,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":6.35,"preco_r":4.83,"cesta_r":703.72},{"p":"2024-11","preco":4.66,"cesta":659.38,"cesta_obs":null,"sm":1412,"icbq_kg":141.5,"d_j":14.1,"d_p":18.9,"d_i":28.3,"sm_j":0.726,"sm_p":0.545,"sm_i":0.363,"pmin":6.35,"preco_r":4.98,"cesta_r":704.35},{"p":"2024-12","preco":4.72,"cesta":662.52,"cesta_obs":null,"sm":1412,"icbq_kg":140.4,"d_j":14.0,"d_p":18.7,"d_i":28.1,"sm_j":0.735,"sm_p":0.552,"sm_i":0.368,"pmin":6.35,"preco_r":5.02,"cesta_r":704.04},{"p":"2025-01","preco":4.31,"cesta":665.67,"cesta_obs":null,"sm":1518,"icbq_kg":154.4,"d_j":15.4,"d_p":20.6,"d_i":30.9,"sm_j":0.625,"sm_p":0.468,"sm_i":0.312,"pmin":6.35,"preco_r":4.57,"cesta_r":706.26},{"p":"2025-02","preco":4.26,"cesta":668.81,"cesta_obs":null,"sm":1518,"icbq_kg":157.0,"d_j":15.7,"d_p":20.9,"d_i":31.4,"sm_j":0.617,"sm_p":0.463,"sm_i":0.309,"pmin":6.35,"preco_r":4.46,"cesta_r":700.42},{"p":"2025-03","preco":4.38,"cesta":671.96,"cesta_obs":null,"sm":1518,"icbq_kg":153.4,"d_j":15.3,"d_p":20.5,"d_i":30.7,"sm_j":0.635,"sm_p":0.476,"sm_i":0.317,"pmin":6.35,"preco_r":4.56,"cesta_r":699.79},{"p":"2025-04","preco":4.83,"cesta":675.1,"cesta_obs":675.1,"sm":1518,"icbq_kg":139.8,"d_j":14.0,"d_p":18.6,"d_i":28.0,"sm_j":0.7,"sm_p":0.525,"sm_i":0.35,"pmin":6.35,"preco_r":5.01,"cesta_r":700.06},{"p":"2025-05","preco":4.94,"cesta":670.79,"cesta_obs":670.79,"sm":1518,"icbq_kg":135.8,"d_j":13.6,"d_p":18.1,"d_i":27.2,"sm_j":0.716,"sm_p":0.537,"sm_i":0.358,"pmin":6.35,"preco_r":5.11,"cesta_r":693.78},{"p":"2025-06","preco":4.94,"cesta":672.41,"cesta_obs":672.41,"sm":1518,"icbq_kg":136.1,"d_j":13.6,"d_p":18.1,"d_i":27.2,"sm_j":0.716,"sm_p":0.537,"sm_i":0.358,"pmin":6.35,"preco_r":5.1,"cesta_r":693.79},{"p":"2025-07","preco":5.04,"cesta":677.0,"cesta_obs":677.0,"sm":1518,"icbq_kg":134.3,"d_j":13.4,"d_p":17.9,"d_i":26.9,"sm_j":0.73,"sm_p":0.548,"sm_i":0.365,"pmin":6.35,"preco_r":5.19,"cesta_r":696.72},{"p":"2025-08","preco":6.69,"cesta":663.41,"cesta_obs":663.41,"sm":1518,"icbq_kg":99.2,"d_j":9.9,"d_p":13.2,"d_i":19.8,"sm_j":0.97,"sm_p":0.727,"sm_i":0.485,"pmin":6.35,"preco_r":6.89,"cesta_r":683.48},{"p":"2025-09","preco":7.28,"cesta":645.98,"cesta_obs":645.98,"sm":1518,"icbq_kg":88.7,"d_j":8.9,"d_p":11.8,"d_i":17.7,"sm_j":1.055,"sm_p":0.791,"sm_i":0.528,"pmin":6.35,"preco_r":7.46,"cesta_r":662.35},{"p":"2025-10","preco":7.16,"cesta":646.72,"cesta_obs":646.72,"sm":null,"icbq_kg":90.3,"d_j":9.0,"d_p":12.0,"d_i":18.1,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":6.35,"preco_r":7.33,"cesta_r":662.51},{"p":"2025-11","preco":6.94,"cesta":636.26,"cesta_obs":636.26,"sm":1518,"icbq_kg":91.7,"d_j":9.2,"d_p":12.2,"d_i":18.3,"sm_j":1.006,"sm_p":0.754,"sm_i":0.503,"pmin":6.35,"preco_r":7.1,"cesta_r":650.62},{"p":"2025-12","preco":6.92,"cesta":645.09,"cesta_obs":645.09,"sm":1518,"icbq_kg":93.2,"d_j":9.3,"d_p":12.4,"d_i":18.6,"sm_j":1.003,"sm_p":0.752,"sm_i":0.501,"pmin":6.35,"preco_r":7.05,"cesta_r":657.48},{"p":"2026-01","preco":6.79,"cesta":641.8,"cesta_obs":641.8,"sm":1621,"icbq_kg":94.5,"d_j":9.5,"d_p":12.6,"d_i":18.9,"sm_j":0.922,"sm_p":0.691,"sm_i":0.461,"pmin":7.0,"preco_r":6.9,"cesta_r":651.98},{"p":"2026-02","preco":6.46,"cesta":648.65,"cesta_obs":648.65,"sm":1621,"icbq_kg":100.4,"d_j":10.0,"d_p":13.4,"d_i":20.1,"sm_j":0.877,"sm_p":0.658,"sm_i":0.438,"pmin":7.0,"preco_r":6.52,"cesta_r":654.36},{"p":"2026-03","preco":6.02,"cesta":668.78,"cesta_obs":668.78,"sm":1621,"icbq_kg":111.1,"d_j":11.1,"d_p":14.8,"d_i":22.2,"sm_j":0.817,"sm_p":0.613,"sm_i":0.409,"pmin":7.0,"preco_r":6.02,"cesta_r":668.78}],"CE":[{"p":"2014-01","preco":1.08,"cesta":274.6,"cesta_obs":274.6,"sm":724,"icbq_kg":254.3,"d_j":25.4,"d_p":33.9,"d_i":50.9,"sm_j":0.328,"sm_p":0.246,"sm_i":0.164,"pmin":null,"preco_r":2.12,"cesta_r":540.09},{"p":"2014-02","preco":1.32,"cesta":269.81,"cesta_obs":269.81,"sm":724,"icbq_kg":204.4,"d_j":20.4,"d_p":27.3,"d_i":40.9,"sm_j":0.401,"sm_p":0.301,"sm_i":0.201,"pmin":null,"preco_r":2.58,"cesta_r":527.04},{"p":"2014-03","preco":1.38,"cesta":286.41,"cesta_obs":286.41,"sm":724,"icbq_kg":207.5,"d_j":20.8,"d_p":27.7,"d_i":41.5,"sm_j":0.419,"sm_p":0.315,"sm_i":0.21,"pmin":null,"preco_r":2.67,"cesta_r":554.36},{"p":"2014-04","preco":1.3,"cesta":288.42,"cesta_obs":288.42,"sm":724,"icbq_kg":221.9,"d_j":22.2,"d_p":29.6,"d_i":44.4,"sm_j":0.395,"sm_p":0.296,"sm_i":0.198,"pmin":null,"preco_r":2.5,"cesta_r":554.54},{"p":"2014-05","preco":1.27,"cesta":304.06,"cesta_obs":304.06,"sm":724,"icbq_kg":239.4,"d_j":23.9,"d_p":31.9,"d_i":47.9,"sm_j":0.386,"sm_p":0.289,"sm_i":0.193,"pmin":null,"preco_r":2.43,"cesta_r":581.93},{"p":"2014-06","preco":0.9,"cesta":298.01,"cesta_obs":298.01,"sm":724,"icbq_kg":331.1,"d_j":33.1,"d_p":44.1,"d_i":66.2,"sm_j":0.273,"sm_p":0.205,"sm_i":0.137,"pmin":null,"preco_r":1.72,"cesta_r":568.08},{"p":"2014-07","preco":1.25,"cesta":287.19,"cesta_obs":287.19,"sm":724,"icbq_kg":229.8,"d_j":23.0,"d_p":30.6,"d_i":46.0,"sm_j":0.38,"sm_p":0.285,"sm_i":0.19,"pmin":2.49,"preco_r":2.38,"cesta_r":547.4},{"p":"2014-08","preco":1.56,"cesta":278.68,"cesta_obs":278.68,"sm":724,"icbq_kg":178.6,"d_j":17.9,"d_p":23.8,"d_i":35.7,"sm_j":0.474,"sm_p":0.356,"sm_i":0.237,"pmin":2.49,"preco_r":2.97,"cesta_r":529.85},{"p":"2014-09","preco":1.24,"cesta":277.37,"cesta_obs":277.37,"sm":724,"icbq_kg":223.7,"d_j":22.4,"d_p":29.8,"d_i":44.7,"sm_j":0.377,"sm_p":0.283,"sm_i":0.188,"pmin":2.49,"preco_r":2.34,"cesta_r":524.37},{"p":"2014-10","preco":0.98,"cesta":277.6,"cesta_obs":277.6,"sm":null,"icbq_kg":283.3,"d_j":28.3,"d_p":37.8,"d_i":56.7,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.49,"preco_r":1.84,"cesta_r":522.61},{"p":"2014-11","preco":0.98,"cesta":280.59,"cesta_obs":280.59,"sm":724,"icbq_kg":286.3,"d_j":28.6,"d_p":38.2,"d_i":57.3,"sm_j":0.298,"sm_p":0.223,"sm_i":0.149,"pmin":2.49,"preco_r":1.84,"cesta_r":525.56},{"p":"2014-12","preco":0.98,"cesta":280.39,"cesta_obs":280.39,"sm":724,"icbq_kg":286.1,"d_j":28.6,"d_p":38.1,"d_i":57.2,"sm_j":0.298,"sm_p":0.223,"sm_i":0.149,"pmin":2.49,"preco_r":1.82,"cesta_r":521.12},{"p":"2015-01","preco":1.04,"cesta":288.99,"cesta_obs":288.99,"sm":788,"icbq_kg":277.9,"d_j":27.8,"d_p":37.0,"d_i":55.6,"sm_j":0.29,"sm_p":0.218,"sm_i":0.145,"pmin":2.49,"preco_r":1.91,"cesta_r":530.53},{"p":"2015-02","preco":1.07,"cesta":292.23,"cesta_obs":292.23,"sm":788,"icbq_kg":273.1,"d_j":27.3,"d_p":36.4,"d_i":54.6,"sm_j":0.299,"sm_p":0.224,"sm_i":0.149,"pmin":2.49,"preco_r":1.94,"cesta_r":530.01},{"p":"2015-03","preco":1.04,"cesta":304.59,"cesta_obs":304.59,"sm":788,"icbq_kg":292.9,"d_j":29.3,"d_p":39.0,"d_i":58.6,"sm_j":0.29,"sm_p":0.218,"sm_i":0.145,"pmin":2.49,"preco_r":1.86,"cesta_r":545.23},{"p":"2015-04","preco":1.02,"cesta":316.2,"cesta_obs":316.2,"sm":788,"icbq_kg":310.0,"d_j":31.0,"d_p":41.3,"d_i":62.0,"sm_j":0.285,"sm_p":0.214,"sm_i":0.142,"pmin":2.49,"preco_r":1.81,"cesta_r":562.02},{"p":"2015-05","preco":1.02,"cesta":344.3,"cesta_obs":344.3,"sm":788,"icbq_kg":337.5,"d_j":33.8,"d_p":45.0,"d_i":67.5,"sm_j":0.285,"sm_p":0.214,"sm_i":0.142,"pmin":2.49,"preco_r":1.8,"cesta_r":607.47},{"p":"2015-06","preco":1.01,"cesta":325.4,"cesta_obs":325.4,"sm":788,"icbq_kg":322.2,"d_j":32.2,"d_p":43.0,"d_i":64.4,"sm_j":0.282,"sm_p":0.211,"sm_i":0.141,"pmin":2.49,"preco_r":1.77,"cesta_r":569.63},{"p":"2015-07","preco":0.95,"cesta":332.82,"cesta_obs":332.82,"sm":788,"icbq_kg":350.3,"d_j":35.0,"d_p":46.7,"d_i":70.1,"sm_j":0.265,"sm_p":0.199,"sm_i":0.133,"pmin":2.49,"preco_r":1.65,"cesta_r":579.03},{"p":"2015-08","preco":1.1,"cesta":317.52,"cesta_obs":317.52,"sm":788,"icbq_kg":288.7,"d_j":28.9,"d_p":38.5,"d_i":57.7,"sm_j":0.307,"sm_p":0.23,"sm_i":0.154,"pmin":2.49,"preco_r":1.91,"cesta_r":551.2},{"p":"2015-09","preco":1.25,"cesta":305.2,"cesta_obs":305.2,"sm":788,"icbq_kg":244.2,"d_j":24.4,"d_p":32.6,"d_i":48.8,"sm_j":0.349,"sm_p":0.262,"sm_i":0.174,"pmin":2.49,"preco_r":2.16,"cesta_r":526.96},{"p":"2015-10","preco":1.15,"cesta":306.23,"cesta_obs":306.23,"sm":null,"icbq_kg":266.3,"d_j":26.6,"d_p":35.5,"d_i":53.3,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.49,"preco_r":1.97,"cesta_r":524.44},{"p":"2015-11","preco":1.15,"cesta":317.86,"cesta_obs":317.86,"sm":788,"icbq_kg":276.4,"d_j":27.6,"d_p":36.9,"d_i":55.3,"sm_j":0.321,"sm_p":0.241,"sm_i":0.161,"pmin":2.49,"preco_r":1.95,"cesta_r":538.92},{"p":"2015-12","preco":1.15,"cesta":342.72,"cesta_obs":342.72,"sm":788,"icbq_kg":298.0,"d_j":29.8,"d_p":39.7,"d_i":59.6,"sm_j":0.321,"sm_p":0.241,"sm_i":0.161,"pmin":2.49,"preco_r":1.93,"cesta_r":575.54},{"p":"2016-01","preco":1.21,"cesta":368.64,"cesta_obs":368.64,"sm":880,"icbq_kg":304.7,"d_j":30.5,"d_p":40.6,"d_i":60.9,"sm_j":0.302,"sm_p":0.227,"sm_i":0.151,"pmin":2.49,"preco_r":2.01,"cesta_r":611.31},{"p":"2016-02","preco":1.4,"cesta":387.63,"cesta_obs":387.63,"sm":880,"icbq_kg":276.9,"d_j":27.7,"d_p":36.9,"d_i":55.4,"sm_j":0.35,"sm_p":0.263,"sm_i":0.175,"pmin":2.49,"preco_r":2.3,"cesta_r":637.06},{"p":"2016-03","preco":1.4,"cesta":386.3,"cesta_obs":386.3,"sm":880,"icbq_kg":275.9,"d_j":27.6,"d_p":36.8,"d_i":55.2,"sm_j":0.35,"sm_p":0.263,"sm_i":0.175,"pmin":2.49,"preco_r":2.29,"cesta_r":632.16},{"p":"2016-04","preco":1.4,"cesta":385.14,"cesta_obs":385.14,"sm":880,"icbq_kg":275.1,"d_j":27.5,"d_p":36.7,"d_i":55.0,"sm_j":0.35,"sm_p":0.263,"sm_i":0.175,"pmin":2.49,"preco_r":2.28,"cesta_r":626.44},{"p":"2016-05","preco":1.4,"cesta":375.13,"cesta_obs":375.13,"sm":880,"icbq_kg":267.9,"d_j":26.8,"d_p":35.7,"d_i":53.6,"sm_j":0.35,"sm_p":0.263,"sm_i":0.175,"pmin":2.49,"preco_r":2.26,"cesta_r":605.44},{"p":"2016-06","preco":1.25,"cesta":386.78,"cesta_obs":386.78,"sm":880,"icbq_kg":309.4,"d_j":30.9,"d_p":41.3,"d_i":61.9,"sm_j":0.312,"sm_p":0.234,"sm_i":0.156,"pmin":2.49,"preco_r":2.01,"cesta_r":622.06},{"p":"2016-07","preco":1.25,"cesta":403.38,"cesta_obs":403.38,"sm":880,"icbq_kg":322.7,"d_j":32.3,"d_p":43.0,"d_i":64.5,"sm_j":0.312,"sm_p":0.234,"sm_i":0.156,"pmin":2.87,"preco_r":2.0,"cesta_r":645.4},{"p":"2016-08","preco":1.35,"cesta":410.11,"cesta_obs":410.11,"sm":880,"icbq_kg":303.8,"d_j":30.4,"d_p":40.5,"d_i":60.8,"sm_j":0.338,"sm_p":0.253,"sm_i":0.169,"pmin":2.87,"preco_r":2.15,"cesta_r":653.3},{"p":"2016-09","preco":1.41,"cesta":415.94,"cesta_obs":415.94,"sm":880,"icbq_kg":295.0,"d_j":29.5,"d_p":39.3,"d_i":59.0,"sm_j":0.352,"sm_p":0.264,"sm_i":0.176,"pmin":2.87,"preco_r":2.24,"cesta_r":662.05},{"p":"2016-10","preco":0.91,"cesta":415.41,"cesta_obs":415.41,"sm":null,"icbq_kg":456.5,"d_j":45.6,"d_p":60.9,"d_i":91.3,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.87,"preco_r":1.44,"cesta_r":659.5},{"p":"2016-11","preco":0.9,"cesta":406.52,"cesta_obs":406.52,"sm":880,"icbq_kg":451.7,"d_j":45.2,"d_p":60.2,"d_i":90.3,"sm_j":0.225,"sm_p":0.169,"sm_i":0.113,"pmin":2.87,"preco_r":1.43,"cesta_r":644.22},{"p":"2016-12","preco":0.9,"cesta":394.19,"cesta_obs":394.19,"sm":880,"icbq_kg":438.0,"d_j":43.8,"d_p":58.4,"d_i":87.6,"sm_j":0.225,"sm_p":0.169,"sm_i":0.113,"pmin":2.87,"preco_r":1.42,"cesta_r":622.81},{"p":"2017-01","preco":1.0,"cesta":412.48,"cesta_obs":412.48,"sm":937,"icbq_kg":412.5,"d_j":41.2,"d_p":55.0,"d_i":82.5,"sm_j":0.235,"sm_p":0.176,"sm_i":0.117,"pmin":2.87,"preco_r":1.57,"cesta_r":649.24},{"p":"2017-02","preco":2.44,"cesta":401.91,"cesta_obs":401.91,"sm":937,"icbq_kg":164.7,"d_j":16.5,"d_p":22.0,"d_i":32.9,"sm_j":0.573,"sm_p":0.43,"sm_i":0.286,"pmin":2.87,"preco_r":3.83,"cesta_r":630.53},{"p":"2017-03","preco":1.97,"cesta":408.83,"cesta_obs":408.83,"sm":937,"icbq_kg":207.5,"d_j":20.8,"d_p":27.7,"d_i":41.5,"sm_j":0.463,"sm_p":0.347,"sm_i":0.231,"pmin":2.87,"preco_r":3.08,"cesta_r":639.78},{"p":"2017-04","preco":1.3,"cesta":423.08,"cesta_obs":423.08,"sm":937,"icbq_kg":325.4,"d_j":32.5,"d_p":43.4,"d_i":65.1,"sm_j":0.305,"sm_p":0.229,"sm_i":0.153,"pmin":2.87,"preco_r":2.03,"cesta_r":661.16},{"p":"2017-05","preco":1.3,"cesta":404.5,"cesta_obs":404.5,"sm":937,"icbq_kg":311.2,"d_j":31.1,"d_p":41.5,"d_i":62.2,"sm_j":0.305,"sm_p":0.229,"sm_i":0.153,"pmin":2.87,"preco_r":2.03,"cesta_r":630.17},{"p":"2017-06","preco":1.3,"cesta":408.49,"cesta_obs":408.49,"sm":937,"icbq_kg":314.2,"d_j":31.4,"d_p":41.9,"d_i":62.8,"sm_j":0.305,"sm_p":0.229,"sm_i":0.153,"pmin":2.87,"preco_r":2.03,"cesta_r":637.85},{"p":"2017-07","preco":1.3,"cesta":400.67,"cesta_obs":400.67,"sm":937,"icbq_kg":308.2,"d_j":30.8,"d_p":41.1,"d_i":61.6,"sm_j":0.305,"sm_p":0.229,"sm_i":0.153,"pmin":2.87,"preco_r":2.03,"cesta_r":624.14},{"p":"2017-08","preco":1.3,"cesta":389.35,"cesta_obs":389.35,"sm":937,"icbq_kg":299.5,"d_j":29.9,"d_p":39.9,"d_i":59.9,"sm_j":0.305,"sm_p":0.229,"sm_i":0.153,"pmin":2.87,"preco_r":2.02,"cesta_r":605.36},{"p":"2017-09","preco":1.3,"cesta":370.46,"cesta_obs":370.46,"sm":937,"icbq_kg":285.0,"d_j":28.5,"d_p":38.0,"d_i":57.0,"sm_j":0.305,"sm_p":0.229,"sm_i":0.153,"pmin":2.87,"preco_r":2.02,"cesta_r":575.07},{"p":"2017-10","preco":1.38,"cesta":367.61,"cesta_obs":367.61,"sm":null,"icbq_kg":266.4,"d_j":26.6,"d_p":35.5,"d_i":53.3,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":2.87,"preco_r":2.13,"cesta_r":568.26},{"p":"2017-11","preco":1.56,"cesta":363.92,"cesta_obs":363.92,"sm":937,"icbq_kg":233.3,"d_j":23.3,"d_p":31.1,"d_i":46.7,"sm_j":0.366,"sm_p":0.275,"sm_i":0.183,"pmin":2.87,"preco_r":2.4,"cesta_r":560.98},{"p":"2017-12","preco":2.77,"cesta":367.45,"cesta_obs":367.45,"sm":937,"icbq_kg":132.7,"d_j":13.3,"d_p":17.7,"d_i":26.5,"sm_j":0.65,"sm_p":0.488,"sm_i":0.325,"pmin":2.87,"preco_r":4.25,"cesta_r":563.94},{"p":"2018-01","preco":2.74,"cesta":387.61,"cesta_obs":387.61,"sm":954,"icbq_kg":141.5,"d_j":14.1,"d_p":18.9,"d_i":28.3,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.04,"preco_r":4.19,"cesta_r":593.16},{"p":"2018-02","preco":2.74,"cesta":395.47,"cesta_obs":395.47,"sm":954,"icbq_kg":144.3,"d_j":14.4,"d_p":19.2,"d_i":28.9,"sm_j":0.632,"sm_p":0.474,"sm_i":0.316,"pmin":3.04,"preco_r":4.18,"cesta_r":603.26},{"p":"2018-03","preco":2.44,"cesta":389.0,"cesta_obs":389.0,"sm":954,"icbq_kg":159.4,"d_j":15.9,"d_p":21.3,"d_i":31.9,"sm_j":0.563,"sm_p":0.422,"sm_i":0.281,"pmin":3.04,"preco_r":3.72,"cesta_r":592.86},{"p":"2018-04","preco":2.08,"cesta":378.98,"cesta_obs":378.98,"sm":954,"icbq_kg":182.2,"d_j":18.2,"d_p":24.3,"d_i":36.4,"sm_j":0.48,"sm_p":0.36,"sm_i":0.24,"pmin":3.04,"preco_r":3.16,"cesta_r":576.32},{"p":"2018-05","preco":2.18,"cesta":390.79,"cesta_obs":390.79,"sm":954,"icbq_kg":179.3,"d_j":17.9,"d_p":23.9,"d_i":35.9,"sm_j":0.503,"sm_p":0.377,"sm_i":0.251,"pmin":3.04,"preco_r":3.3,"cesta_r":591.91},{"p":"2018-06","preco":2.36,"cesta":392.35,"cesta_obs":392.35,"sm":954,"icbq_kg":166.3,"d_j":16.6,"d_p":22.2,"d_i":33.3,"sm_j":0.544,"sm_p":0.408,"sm_i":0.272,"pmin":3.04,"preco_r":3.53,"cesta_r":586.88},{"p":"2018-07","preco":3.0,"cesta":379.26,"cesta_obs":379.26,"sm":954,"icbq_kg":126.4,"d_j":12.6,"d_p":16.9,"d_i":25.3,"sm_j":0.692,"sm_p":0.519,"sm_i":0.346,"pmin":3.04,"preco_r":4.47,"cesta_r":565.43},{"p":"2018-08","preco":3.0,"cesta":372.89,"cesta_obs":372.89,"sm":954,"icbq_kg":124.3,"d_j":12.4,"d_p":16.6,"d_i":24.9,"sm_j":0.692,"sm_p":0.519,"sm_i":0.346,"pmin":3.04,"preco_r":4.48,"cesta_r":556.44},{"p":"2018-09","preco":3.0,"cesta":367.14,"cesta_obs":367.14,"sm":954,"icbq_kg":122.4,"d_j":12.2,"d_p":16.3,"d_i":24.5,"sm_j":0.692,"sm_p":0.519,"sm_i":0.346,"pmin":3.04,"preco_r":4.46,"cesta_r":545.24},{"p":"2018-10","preco":3.0,"cesta":393.4,"cesta_obs":393.4,"sm":null,"icbq_kg":131.1,"d_j":13.1,"d_p":17.5,"d_i":26.2,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.04,"preco_r":4.44,"cesta_r":581.62},{"p":"2018-11","preco":3.0,"cesta":411.66,"cesta_obs":411.66,"sm":954,"icbq_kg":137.2,"d_j":13.7,"d_p":18.3,"d_i":27.4,"sm_j":0.692,"sm_p":0.519,"sm_i":0.346,"pmin":3.04,"preco_r":4.44,"cesta_r":609.9},{"p":"2018-12","preco":3.0,"cesta":397.34,"cesta_obs":397.34,"sm":954,"icbq_kg":132.4,"d_j":13.2,"d_p":17.7,"d_i":26.5,"sm_j":0.692,"sm_p":0.519,"sm_i":0.346,"pmin":3.04,"preco_r":4.44,"cesta_r":587.8},{"p":"2019-01","preco":2.92,"cesta":403.99,"cesta_obs":403.99,"sm":998,"icbq_kg":138.4,"d_j":13.8,"d_p":18.4,"d_i":27.7,"sm_j":0.644,"sm_p":0.483,"sm_i":0.322,"pmin":3.04,"preco_r":4.31,"cesta_r":595.73},{"p":"2019-02","preco":2.9,"cesta":416.86,"cesta_obs":416.86,"sm":998,"icbq_kg":143.7,"d_j":14.4,"d_p":19.2,"d_i":28.7,"sm_j":0.639,"sm_p":0.479,"sm_i":0.32,"pmin":3.04,"preco_r":4.26,"cesta_r":612.08},{"p":"2019-03","preco":2.9,"cesta":445.12,"cesta_obs":445.12,"sm":998,"icbq_kg":153.5,"d_j":15.3,"d_p":20.5,"d_i":30.7,"sm_j":0.639,"sm_p":0.479,"sm_i":0.32,"pmin":3.04,"preco_r":4.23,"cesta_r":648.71},{"p":"2019-04","preco":2.9,"cesta":459.2,"cesta_obs":459.2,"sm":998,"icbq_kg":158.3,"d_j":15.8,"d_p":21.1,"d_i":31.7,"sm_j":0.639,"sm_p":0.479,"sm_i":0.32,"pmin":3.04,"preco_r":4.2,"cesta_r":665.44},{"p":"2019-05","preco":2.9,"cesta":444.44,"cesta_obs":444.44,"sm":998,"icbq_kg":153.3,"d_j":15.3,"d_p":20.4,"d_i":30.7,"sm_j":0.639,"sm_p":0.479,"sm_i":0.32,"pmin":3.04,"preco_r":4.2,"cesta_r":643.21},{"p":"2019-06","preco":2.99,"cesta":448.73,"cesta_obs":448.73,"sm":998,"icbq_kg":150.1,"d_j":15.0,"d_p":20.0,"d_i":30.0,"sm_j":0.659,"sm_p":0.494,"sm_i":0.33,"pmin":3.04,"preco_r":4.33,"cesta_r":649.35},{"p":"2019-07","preco":3.25,"cesta":432.96,"cesta_obs":432.96,"sm":998,"icbq_kg":133.2,"d_j":13.3,"d_p":17.8,"d_i":26.6,"sm_j":0.716,"sm_p":0.537,"sm_i":0.358,"pmin":3.04,"preco_r":4.69,"cesta_r":625.34},{"p":"2019-08","preco":3.25,"cesta":402.84,"cesta_obs":402.84,"sm":998,"icbq_kg":124.0,"d_j":12.4,"d_p":16.5,"d_i":24.8,"sm_j":0.716,"sm_p":0.537,"sm_i":0.358,"pmin":3.04,"preco_r":4.69,"cesta_r":581.2},{"p":"2019-09","preco":3.35,"cesta":384.17,"cesta_obs":384.17,"sm":998,"icbq_kg":114.7,"d_j":11.5,"d_p":15.3,"d_i":22.9,"sm_j":0.738,"sm_p":0.554,"sm_i":0.369,"pmin":3.04,"preco_r":4.84,"cesta_r":554.49},{"p":"2019-10","preco":3.5,"cesta":387.18,"cesta_obs":387.18,"sm":null,"icbq_kg":110.6,"d_j":11.1,"d_p":14.7,"d_i":22.1,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.04,"preco_r":5.05,"cesta_r":558.27},{"p":"2019-11","preco":3.5,"cesta":395.82,"cesta_obs":395.82,"sm":998,"icbq_kg":113.1,"d_j":11.3,"d_p":15.1,"d_i":22.6,"sm_j":0.772,"sm_p":0.579,"sm_i":0.386,"pmin":3.04,"preco_r":5.02,"cesta_r":567.83},{"p":"2019-12","preco":3.5,"cesta":433.64,"cesta_obs":433.64,"sm":998,"icbq_kg":123.9,"d_j":12.4,"d_p":16.5,"d_i":24.8,"sm_j":0.772,"sm_p":0.579,"sm_i":0.386,"pmin":3.04,"preco_r":4.96,"cesta_r":615.02},{"p":"2020-01","preco":3.5,"cesta":433.39,"cesta_obs":433.39,"sm":1039,"icbq_kg":123.8,"d_j":12.4,"d_p":16.5,"d_i":24.8,"sm_j":0.741,"sm_p":0.556,"sm_i":0.371,"pmin":3.82,"preco_r":4.95,"cesta_r":613.37},{"p":"2020-02","preco":3.5,"cesta":462.99,"cesta_obs":462.99,"sm":1045,"icbq_kg":132.3,"d_j":13.2,"d_p":17.6,"d_i":26.5,"sm_j":0.737,"sm_p":0.553,"sm_i":0.368,"pmin":3.82,"preco_r":4.94,"cesta_r":653.63},{"p":"2020-03","preco":3.5,"cesta":475.11,"cesta_obs":475.11,"sm":1045,"icbq_kg":135.7,"d_j":13.6,"d_p":18.1,"d_i":27.1,"sm_j":0.737,"sm_p":0.553,"sm_i":0.368,"pmin":3.82,"preco_r":4.94,"cesta_r":670.27},{"p":"2020-04","preco":3.5,"cesta":482.46,"cesta_obs":482.46,"sm":1045,"icbq_kg":137.8,"d_j":13.8,"d_p":18.4,"d_i":27.6,"sm_j":0.737,"sm_p":0.553,"sm_i":0.368,"pmin":3.82,"preco_r":4.95,"cesta_r":682.76},{"p":"2020-05","preco":3.5,"cesta":455.18,"cesta_obs":455.18,"sm":1045,"icbq_kg":130.1,"d_j":13.0,"d_p":17.3,"d_i":26.0,"sm_j":0.737,"sm_p":0.553,"sm_i":0.368,"pmin":3.82,"preco_r":4.97,"cesta_r":646.61},{"p":"2020-06","preco":3.5,"cesta":464.31,"cesta_obs":464.31,"sm":1045,"icbq_kg":132.7,"d_j":13.3,"d_p":17.7,"d_i":26.5,"sm_j":0.737,"sm_p":0.553,"sm_i":0.368,"pmin":3.82,"preco_r":4.96,"cesta_r":657.87},{"p":"2020-07","preco":3.5,"cesta":454.74,"cesta_obs":454.74,"sm":1045,"icbq_kg":129.9,"d_j":13.0,"d_p":17.3,"d_i":26.0,"sm_j":0.737,"sm_p":0.553,"sm_i":0.368,"pmin":3.82,"preco_r":4.94,"cesta_r":642.0},{"p":"2020-08","preco":3.5,"cesta":462.13,"cesta_obs":462.13,"sm":1045,"icbq_kg":132.0,"d_j":13.2,"d_p":17.6,"d_i":26.4,"sm_j":0.737,"sm_p":0.553,"sm_i":0.368,"pmin":3.82,"preco_r":4.93,"cesta_r":650.87},{"p":"2020-09","preco":3.5,"cesta":485.75,"cesta_obs":485.75,"sm":1045,"icbq_kg":138.8,"d_j":13.9,"d_p":18.5,"d_i":27.8,"sm_j":0.737,"sm_p":0.553,"sm_i":0.368,"pmin":3.82,"preco_r":4.9,"cesta_r":679.79},{"p":"2020-10","preco":3.5,"cesta":510.54,"cesta_obs":510.54,"sm":null,"icbq_kg":145.9,"d_j":14.6,"d_p":19.4,"d_i":29.2,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.82,"preco_r":4.86,"cesta_r":708.39},{"p":"2020-11","preco":3.5,"cesta":539.33,"cesta_obs":539.33,"sm":1045,"icbq_kg":154.1,"d_j":15.4,"d_p":20.5,"d_i":30.8,"sm_j":0.737,"sm_p":0.553,"sm_i":0.368,"pmin":3.82,"preco_r":4.81,"cesta_r":741.73},{"p":"2020-12","preco":3.5,"cesta":534.96,"cesta_obs":534.96,"sm":1045,"icbq_kg":152.8,"d_j":15.3,"d_p":20.4,"d_i":30.6,"sm_j":0.737,"sm_p":0.553,"sm_i":0.368,"pmin":3.82,"preco_r":4.75,"cesta_r":725.92},{"p":"2021-01","preco":3.39,"cesta":532.97,"cesta_obs":532.97,"sm":1100,"icbq_kg":157.2,"d_j":15.7,"d_p":21.0,"d_i":31.4,"sm_j":0.678,"sm_p":0.509,"sm_i":0.339,"pmin":3.82,"preco_r":4.59,"cesta_r":721.42},{"p":"2021-02","preco":3.39,"cesta":523.46,"cesta_obs":523.46,"sm":1100,"icbq_kg":154.4,"d_j":15.4,"d_p":20.6,"d_i":30.9,"sm_j":0.678,"sm_p":0.509,"sm_i":0.339,"pmin":3.82,"preco_r":4.55,"cesta_r":702.5},{"p":"2021-03","preco":4.0,"cesta":517.05,"cesta_obs":517.05,"sm":1100,"icbq_kg":129.3,"d_j":12.9,"d_p":17.2,"d_i":25.9,"sm_j":0.8,"sm_p":0.6,"sm_i":0.4,"pmin":3.82,"preco_r":5.32,"cesta_r":687.51},{"p":"2021-04","preco":4.0,"cesta":525.26,"cesta_obs":525.26,"sm":1100,"icbq_kg":131.3,"d_j":13.1,"d_p":17.5,"d_i":26.3,"sm_j":0.8,"sm_p":0.6,"sm_i":0.4,"pmin":3.82,"preco_r":5.3,"cesta_r":696.27},{"p":"2021-09","preco":4.0,"cesta":552.09,"cesta_obs":552.09,"sm":1100,"icbq_kg":138.0,"d_j":13.8,"d_p":18.4,"d_i":27.6,"sm_j":0.8,"sm_p":0.6,"sm_i":0.4,"pmin":3.82,"preco_r":5.08,"cesta_r":700.82},{"p":"2021-10","preco":4.0,"cesta":563.96,"cesta_obs":563.96,"sm":null,"icbq_kg":141.0,"d_j":14.1,"d_p":18.8,"d_i":28.2,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":3.82,"preco_r":5.01,"cesta_r":707.05},{"p":"2021-11","preco":4.0,"cesta":580.36,"cesta_obs":580.36,"sm":1100,"icbq_kg":145.1,"d_j":14.5,"d_p":19.3,"d_i":29.0,"sm_j":0.8,"sm_p":0.6,"sm_i":0.4,"pmin":3.82,"preco_r":4.97,"cesta_r":720.76},{"p":"2021-12","preco":4.0,"cesta":579.06,"cesta_obs":579.06,"sm":1100,"icbq_kg":144.8,"d_j":14.5,"d_p":19.3,"d_i":29.0,"sm_j":0.8,"sm_p":0.6,"sm_i":0.4,"pmin":3.82,"preco_r":4.93,"cesta_r":713.94},{"p":"2022-01","preco":4.0,"cesta":607.35,"cesta_obs":607.35,"sm":1212,"icbq_kg":151.8,"d_j":15.2,"d_p":20.2,"d_i":30.4,"sm_j":0.726,"sm_p":0.545,"sm_i":0.363,"pmin":4.28,"preco_r":4.91,"cesta_r":744.79},{"p":"2022-02","preco":4.0,"cesta":609.6,"cesta_obs":609.6,"sm":1212,"icbq_kg":152.4,"d_j":15.2,"d_p":20.3,"d_i":30.5,"sm_j":0.726,"sm_p":0.545,"sm_i":0.363,"pmin":4.28,"preco_r":4.86,"cesta_r":740.08},{"p":"2022-03","preco":4.0,"cesta":635.02,"cesta_obs":635.02,"sm":1212,"icbq_kg":158.8,"d_j":15.9,"d_p":21.2,"d_i":31.8,"sm_j":0.726,"sm_p":0.545,"sm_i":0.363,"pmin":4.28,"preco_r":4.78,"cesta_r":758.65},{"p":"2022-04","preco":4.0,"cesta":647.63,"cesta_obs":647.63,"sm":1212,"icbq_kg":161.9,"d_j":16.2,"d_p":21.6,"d_i":32.4,"sm_j":0.726,"sm_p":0.545,"sm_i":0.363,"pmin":4.28,"preco_r":4.73,"cesta_r":765.6},{"p":"2022-05","preco":4.0,"cesta":628.46,"cesta_obs":628.46,"sm":1212,"icbq_kg":157.1,"d_j":15.7,"d_p":20.9,"d_i":31.4,"sm_j":0.726,"sm_p":0.545,"sm_i":0.363,"pmin":4.28,"preco_r":4.71,"cesta_r":739.46},{"p":"2022-07","preco":4.0,"cesta":641.46,"cesta_obs":641.46,"sm":1212,"icbq_kg":160.4,"d_j":16.0,"d_p":21.4,"d_i":32.1,"sm_j":0.726,"sm_p":0.545,"sm_i":0.363,"pmin":4.28,"preco_r":4.71,"cesta_r":754.86},{"p":"2022-08","preco":5.0,"cesta":626.98,"cesta_obs":626.98,"sm":1212,"icbq_kg":125.4,"d_j":12.5,"d_p":16.7,"d_i":25.1,"sm_j":0.908,"sm_p":0.681,"sm_i":0.454,"pmin":4.28,"preco_r":5.91,"cesta_r":740.49},{"p":"2022-09","preco":5.0,"cesta":620.87,"cesta_obs":620.87,"sm":1212,"icbq_kg":124.2,"d_j":12.4,"d_p":16.6,"d_i":24.8,"sm_j":0.908,"sm_p":0.681,"sm_i":0.454,"pmin":4.28,"preco_r":5.92,"cesta_r":735.41},{"p":"2022-10","preco":5.0,"cesta":622.57,"cesta_obs":622.57,"sm":null,"icbq_kg":124.5,"d_j":12.5,"d_p":16.6,"d_i":24.9,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":4.28,"preco_r":5.89,"cesta_r":733.09},{"p":"2022-11","preco":5.0,"cesta":630.67,"cesta_obs":630.67,"sm":1212,"icbq_kg":126.1,"d_j":12.6,"d_p":16.8,"d_i":25.2,"sm_j":0.908,"sm_p":0.681,"sm_i":0.454,"pmin":4.28,"preco_r":5.86,"cesta_r":739.6},{"p":"2022-12","preco":5.0,"cesta":653.99,"cesta_obs":653.99,"sm":1212,"icbq_kg":130.8,"d_j":13.1,"d_p":17.4,"d_i":26.2,"sm_j":0.908,"sm_p":0.681,"sm_i":0.454,"pmin":4.28,"preco_r":5.83,"cesta_r":762.22},{"p":"2023-01","preco":5.0,"cesta":679.81,"cesta_obs":679.81,"sm":1320,"icbq_kg":136.0,"d_j":13.6,"d_p":18.1,"d_i":27.2,"sm_j":0.833,"sm_p":0.625,"sm_i":0.417,"pmin":5.34,"preco_r":5.8,"cesta_r":788.14},{"p":"2023-02","preco":5.0,"cesta":671.32,"cesta_obs":671.32,"sm":1302,"icbq_kg":134.3,"d_j":13.4,"d_p":17.9,"d_i":26.9,"sm_j":0.845,"sm_p":0.634,"sm_i":0.422,"pmin":5.34,"preco_r":5.75,"cesta_r":771.81},{"p":"2023-03","preco":5.0,"cesta":647.92,"cesta_obs":647.92,"sm":1302,"icbq_kg":129.6,"d_j":13.0,"d_p":17.3,"d_i":25.9,"sm_j":0.845,"sm_p":0.634,"sm_i":0.422,"pmin":5.34,"preco_r":5.71,"cesta_r":739.66},{"p":"2023-04","preco":4.5,"cesta":669.79,"cesta_obs":669.79,"sm":1302,"icbq_kg":148.8,"d_j":14.9,"d_p":19.8,"d_i":29.8,"sm_j":0.76,"sm_p":0.57,"sm_i":0.38,"pmin":5.34,"preco_r":5.11,"cesta_r":759.99},{"p":"2023-05","preco":4.0,"cesta":672.66,"cesta_obs":672.66,"sm":1320,"icbq_kg":168.2,"d_j":16.8,"d_p":22.4,"d_i":33.6,"sm_j":0.667,"sm_p":0.5,"sm_i":0.333,"pmin":5.34,"preco_r":4.53,"cesta_r":761.49},{"p":"2023-06","preco":4.91,"cesta":661.16,"cesta_obs":661.16,"sm":1320,"icbq_kg":134.7,"d_j":13.5,"d_p":18.0,"d_i":26.9,"sm_j":0.818,"sm_p":0.614,"sm_i":0.409,"pmin":5.34,"preco_r":5.56,"cesta_r":749.08},{"p":"2023-07","preco":5.0,"cesta":661.5,"cesta_obs":661.5,"sm":1320,"icbq_kg":132.3,"d_j":13.2,"d_p":17.6,"d_i":26.5,"sm_j":0.833,"sm_p":0.625,"sm_i":0.417,"pmin":5.34,"preco_r":5.66,"cesta_r":748.56},{"p":"2023-08","preco":5.0,"cesta":642.68,"cesta_obs":642.68,"sm":1320,"icbq_kg":128.5,"d_j":12.9,"d_p":17.1,"d_i":25.7,"sm_j":0.833,"sm_p":0.625,"sm_i":0.417,"pmin":5.34,"preco_r":5.65,"cesta_r":725.6},{"p":"2023-09","preco":5.0,"cesta":640.48,"cesta_obs":640.48,"sm":1320,"icbq_kg":128.1,"d_j":12.8,"d_p":17.1,"d_i":25.6,"sm_j":0.833,"sm_p":0.625,"sm_i":0.417,"pmin":5.34,"preco_r":5.63,"cesta_r":721.24},{"p":"2023-10","preco":4.25,"cesta":648.93,"cesta_obs":648.93,"sm":null,"icbq_kg":152.7,"d_j":15.3,"d_p":20.4,"d_i":30.5,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":5.34,"preco_r":4.77,"cesta_r":729.0},{"p":"2023-11","preco":4.82,"cesta":639.91,"cesta_obs":639.91,"sm":1320,"icbq_kg":132.8,"d_j":13.3,"d_p":17.7,"d_i":26.6,"sm_j":0.803,"sm_p":0.603,"sm_i":0.402,"pmin":5.34,"preco_r":5.4,"cesta_r":716.86},{"p":"2023-12","preco":5.0,"cesta":630.38,"cesta_obs":630.38,"sm":1320,"icbq_kg":126.1,"d_j":12.6,"d_p":16.8,"d_i":25.2,"sm_j":0.833,"sm_p":0.625,"sm_i":0.417,"pmin":5.34,"preco_r":5.57,"cesta_r":702.25},{"p":"2024-01","preco":5.0,"cesta":618.32,"cesta_obs":618.32,"sm":1412,"icbq_kg":123.7,"d_j":12.4,"d_p":16.5,"d_i":24.7,"sm_j":0.779,"sm_p":0.584,"sm_i":0.39,"pmin":6.35,"preco_r":5.55,"cesta_r":685.94},{"p":"2024-02","preco":5.0,"cesta":627.67,"cesta_obs":627.67,"sm":1412,"icbq_kg":125.5,"d_j":12.6,"d_p":16.7,"d_i":25.1,"sm_j":0.779,"sm_p":0.584,"sm_i":0.39,"pmin":6.35,"preco_r":5.5,"cesta_r":690.58},{"p":"2024-03","preco":5.0,"cesta":663.22,"cesta_obs":663.22,"sm":1412,"icbq_kg":132.6,"d_j":13.3,"d_p":17.7,"d_i":26.5,"sm_j":0.779,"sm_p":0.584,"sm_i":0.39,"pmin":6.35,"preco_r":5.49,"cesta_r":728.53},{"p":"2024-04","preco":5.0,"cesta":714.68,"cesta_obs":714.68,"sm":1412,"icbq_kg":142.9,"d_j":14.3,"d_p":19.1,"d_i":28.6,"sm_j":0.779,"sm_p":0.584,"sm_i":0.39,"pmin":6.35,"preco_r":5.47,"cesta_r":782.08},{"p":"2024-05","preco":5.0,"cesta":709.9,"cesta_obs":709.9,"sm":1412,"icbq_kg":142.0,"d_j":14.2,"d_p":18.9,"d_i":28.4,"sm_j":0.779,"sm_p":0.584,"sm_i":0.39,"pmin":6.35,"preco_r":5.45,"cesta_r":773.29},{"p":"2024-06","preco":5.0,"cesta":697.33,"cesta_obs":697.33,"sm":1412,"icbq_kg":139.5,"d_j":13.9,"d_p":18.6,"d_i":27.9,"sm_j":0.779,"sm_p":0.584,"sm_i":0.39,"pmin":6.35,"preco_r":5.44,"cesta_r":758.01},{"p":"2024-07","preco":5.0,"cesta":677.53,"cesta_obs":677.53,"sm":1412,"icbq_kg":135.5,"d_j":13.6,"d_p":18.1,"d_i":27.1,"sm_j":0.779,"sm_p":0.584,"sm_i":0.39,"pmin":6.35,"preco_r":5.41,"cesta_r":733.7},{"p":"2024-08","preco":5.23,"cesta":630.48,"cesta_obs":630.48,"sm":1412,"icbq_kg":120.6,"d_j":12.1,"d_p":16.1,"d_i":24.1,"sm_j":0.815,"sm_p":0.611,"sm_i":0.407,"pmin":6.35,"preco_r":5.66,"cesta_r":682.88},{"p":"2024-09","preco":6.0,"cesta":615.92,"cesta_obs":615.92,"sm":1412,"icbq_kg":102.7,"d_j":10.3,"d_p":13.7,"d_i":20.5,"sm_j":0.935,"sm_p":0.701,"sm_i":0.467,"pmin":6.35,"preco_r":6.47,"cesta_r":664.19},{"p":"2024-10","preco":6.0,"cesta":641.34,"cesta_obs":641.34,"sm":null,"icbq_kg":106.9,"d_j":10.7,"d_p":14.3,"d_i":21.4,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":6.35,"preco_r":6.43,"cesta_r":687.75},{"p":"2024-11","preco":6.0,"cesta":663.95,"cesta_obs":663.95,"sm":1412,"icbq_kg":110.7,"d_j":11.1,"d_p":14.8,"d_i":22.1,"sm_j":0.935,"sm_p":0.701,"sm_i":0.467,"pmin":6.35,"preco_r":6.41,"cesta_r":709.23},{"p":"2024-12","preco":6.0,"cesta":673.77,"cesta_obs":673.77,"sm":1412,"icbq_kg":112.3,"d_j":11.2,"d_p":15.0,"d_i":22.5,"sm_j":0.935,"sm_p":0.701,"sm_i":0.467,"pmin":6.35,"preco_r":6.38,"cesta_r":716.0},{"p":"2025-01","preco":6.43,"cesta":700.44,"cesta_obs":700.44,"sm":1518,"icbq_kg":108.9,"d_j":10.9,"d_p":14.5,"d_i":21.8,"sm_j":0.932,"sm_p":0.699,"sm_i":0.466,"pmin":6.35,"preco_r":6.82,"cesta_r":743.15},{"p":"2025-02","preco":7.5,"cesta":710.66,"cesta_obs":710.66,"sm":1518,"icbq_kg":94.8,"d_j":9.5,"d_p":12.6,"d_i":19.0,"sm_j":1.087,"sm_p":0.815,"sm_i":0.543,"pmin":6.35,"preco_r":7.85,"cesta_r":744.24},{"p":"2025-03","preco":8.0,"cesta":727.46,"cesta_obs":727.46,"sm":1518,"icbq_kg":90.9,"d_j":9.1,"d_p":12.1,"d_i":18.2,"sm_j":1.159,"sm_p":0.87,"sm_i":0.58,"pmin":6.35,"preco_r":8.33,"cesta_r":757.6},{"p":"2025-04","preco":8.0,"cesta":746.52,"cesta_obs":746.52,"sm":1518,"icbq_kg":93.3,"d_j":9.3,"d_p":12.4,"d_i":18.7,"sm_j":1.159,"sm_p":0.87,"sm_i":0.58,"pmin":6.35,"preco_r":8.3,"cesta_r":774.12},{"p":"2025-05","preco":8.0,"cesta":728.49,"cesta_obs":728.49,"sm":1518,"icbq_kg":91.1,"d_j":9.1,"d_p":12.1,"d_i":18.2,"sm_j":1.159,"sm_p":0.87,"sm_i":0.58,"pmin":6.35,"preco_r":8.27,"cesta_r":753.46},{"p":"2025-06","preco":8.0,"cesta":735.11,"cesta_obs":735.11,"sm":1518,"icbq_kg":91.9,"d_j":9.2,"d_p":12.3,"d_i":18.4,"sm_j":1.159,"sm_p":0.87,"sm_i":0.58,"pmin":6.35,"preco_r":8.25,"cesta_r":758.49},{"p":"2025-07","preco":8.0,"cesta":738.09,"cesta_obs":738.09,"sm":1518,"icbq_kg":92.3,"d_j":9.2,"d_p":12.3,"d_i":18.5,"sm_j":1.159,"sm_p":0.87,"sm_i":0.58,"pmin":6.35,"preco_r":8.23,"cesta_r":759.59},{"p":"2025-08","preco":8.0,"cesta":723.06,"cesta_obs":723.06,"sm":1518,"icbq_kg":90.4,"d_j":9.0,"d_p":12.1,"d_i":18.1,"sm_j":1.159,"sm_p":0.87,"sm_i":0.58,"pmin":6.35,"preco_r":8.24,"cesta_r":744.94},{"p":"2025-09","preco":8.0,"cesta":677.42,"cesta_obs":677.42,"sm":1518,"icbq_kg":84.7,"d_j":8.5,"d_p":11.3,"d_i":16.9,"sm_j":1.159,"sm_p":0.87,"sm_i":0.58,"pmin":6.35,"preco_r":8.2,"cesta_r":694.59},{"p":"2025-10","preco":8.0,"cesta":686.78,"cesta_obs":686.78,"sm":null,"icbq_kg":85.8,"d_j":8.6,"d_p":11.4,"d_i":17.2,"sm_j":NaN,"sm_p":NaN,"sm_i":NaN,"pmin":6.35,"preco_r":8.2,"cesta_r":703.55},{"p":"2025-11","preco":8.0,"cesta":670.63,"cesta_obs":670.63,"sm":1518,"icbq_kg":83.8,"d_j":8.4,"d_p":11.2,"d_i":16.8,"sm_j":1.159,"sm_p":0.87,"sm_i":0.58,"pmin":6.35,"preco_r":8.18,"cesta_r":685.77},{"p":"2025-12","preco":8.0,"cesta":677.0,"cesta_obs":677.0,"sm":1518,"icbq_kg":84.6,"d_j":8.5,"d_p":11.3,"d_i":16.9,"sm_j":1.159,"sm_p":0.87,"sm_i":0.58,"pmin":6.35,"preco_r":8.15,"cesta_r":690.01},{"p":"2026-01","preco":8.0,"cesta":694.06,"cesta_obs":694.06,"sm":1621,"icbq_kg":86.8,"d_j":8.7,"d_p":11.6,"d_i":17.4,"sm_j":1.086,"sm_p":0.814,"sm_i":0.543,"pmin":7.0,"preco_r":8.13,"cesta_r":705.07},{"p":"2026-02","preco":9.0,"cesta":692.99,"cesta_obs":692.99,"sm":1621,"icbq_kg":77.0,"d_j":7.7,"d_p":10.3,"d_i":15.4,"sm_j":1.221,"sm_p":0.916,"sm_i":0.611,"pmin":7.0,"preco_r":9.08,"cesta_r":699.09},{"p":"2026-03","preco":9.0,"cesta":727.9,"cesta_obs":727.9,"sm":1621,"icbq_kg":80.9,"d_j":8.1,"d_p":10.8,"d_i":16.2,"sm_j":1.221,"sm_p":0.916,"sm_i":0.611,"pmin":7.0,"preco_r":9.0,"cesta_r":727.9}]},"liq":{"Centro":[{"p":"2023-07","frete":0.143,"preco":2.77,"preco_liq":2.63,"icbq_kg":228.2,"d_p":30.4,"sm_p":0.328},{"p":"2023-08","frete":0.165,"preco":2.78,"preco_liq":2.61,"icbq_kg":230.6,"d_p":30.7,"sm_p":0.327},{"p":"2023-09","frete":0.145,"preco":2.65,"preco_liq":2.5,"icbq_kg":242.0,"d_p":32.3,"sm_p":0.313},{"p":"2023-10","frete":0.194,"preco":2.75,"preco_liq":2.56,"icbq_kg":238.6,"d_p":31.8,"sm_p":null},{"p":"2023-11","frete":0.195,"preco":2.72,"preco_liq":2.53,"icbq_kg":242.8,"d_p":32.4,"sm_p":0.316},{"p":"2024-08","frete":0.19,"preco":2.68,"preco_liq":2.49,"icbq_kg":258.7,"d_p":34.5,"sm_p":0.291},{"p":"2024-09","frete":0.19,"preco":2.81,"preco_liq":2.62,"icbq_kg":247.2,"d_p":33.0,"sm_p":0.306},{"p":"2024-11","frete":0.22,"preco":2.96,"preco_liq":2.74,"icbq_kg":238.9,"d_p":31.9,"sm_p":0.32},{"p":"2025-05","frete":0.151,"preco":3.16,"preco_liq":3.01,"icbq_kg":222.0,"d_p":29.6,"sm_p":0.327},{"p":"2025-07","frete":0.13,"preco":3.36,"preco_liq":3.23,"icbq_kg":205.7,"d_p":27.4,"sm_p":0.351},{"p":"2025-08","frete":0.14,"preco":3.88,"preco_liq":3.74,"icbq_kg":172.3,"d_p":23.0,"sm_p":0.406},{"p":"2025-09","frete":0.153,"preco":4.03,"preco_liq":3.88,"icbq_kg":160.9,"d_p":21.5,"sm_p":0.421}],"Leste":[{"p":"2023-07","frete":0.109,"preco":2.77,"preco_liq":2.66,"icbq_kg":225.3,"d_p":30.0,"sm_p":0.333},{"p":"2023-08","frete":0.12,"preco":2.78,"preco_liq":2.66,"icbq_kg":226.6,"d_p":30.2,"sm_p":0.332},{"p":"2023-09","frete":0.153,"preco":2.65,"preco_liq":2.5,"icbq_kg":242.8,"d_p":32.4,"sm_p":0.312},{"p":"2024-09","frete":0.075,"preco":2.81,"preco_liq":2.73,"icbq_kg":236.8,"d_p":31.6,"sm_p":0.32},{"p":"2025-04","frete":0.08,"preco":3.12,"preco_liq":3.04,"icbq_kg":221.0,"d_p":29.5,"sm_p":0.33},{"p":"2025-05","frete":0.04,"preco":3.16,"preco_liq":3.12,"icbq_kg":214.1,"d_p":28.5,"sm_p":0.339},{"p":"2025-06","frete":0.11,"preco":3.39,"preco_liq":3.28,"icbq_kg":199.8,"d_p":26.6,"sm_p":0.357},{"p":"2025-07","frete":0.105,"preco":3.36,"preco_liq":3.26,"icbq_kg":204.1,"d_p":27.2,"sm_p":0.354},{"p":"2025-08","frete":0.081,"preco":3.88,"preco_liq":3.8,"icbq_kg":169.6,"d_p":22.6,"sm_p":0.413},{"p":"2025-09","frete":0.085,"preco":4.03,"preco_liq":3.94,"icbq_kg":158.2,"d_p":21.1,"sm_p":0.429}],"Oeste":[{"p":"2023-02","frete":0.16,"preco":2.53,"preco_liq":2.37,"icbq_kg":245.6,"d_p":32.8,"sm_p":0.3},{"p":"2023-03","frete":0.17,"preco":2.51,"preco_liq":2.34,"icbq_kg":250.3,"d_p":33.4,"sm_p":0.297},{"p":"2023-04","frete":0.17,"preco":2.51,"preco_liq":2.34,"icbq_kg":251.7,"d_p":33.6,"sm_p":0.297},{"p":"2023-05","frete":0.16,"preco":2.67,"preco_liq":2.51,"icbq_kg":236.1,"d_p":31.5,"sm_p":0.314},{"p":"2023-06","frete":0.151,"preco":2.62,"preco_liq":2.47,"icbq_kg":241.3,"d_p":32.2,"sm_p":0.309},{"p":"2023-07","frete":0.153,"preco":2.77,"preco_liq":2.62,"icbq_kg":229.1,"d_p":30.5,"sm_p":0.327},{"p":"2023-08","frete":0.167,"preco":2.78,"preco_liq":2.61,"icbq_kg":230.7,"d_p":30.8,"sm_p":0.327},{"p":"2023-09","frete":0.16,"preco":2.65,"preco_liq":2.49,"icbq_kg":243.5,"d_p":32.5,"sm_p":0.311},{"p":"2025-05","frete":0.157,"preco":3.16,"preco_liq":3.0,"icbq_kg":222.4,"d_p":29.7,"sm_p":0.326},{"p":"2025-06","frete":0.174,"preco":3.39,"preco_liq":3.22,"icbq_kg":203.8,"d_p":27.2,"sm_p":0.35},{"p":"2025-07","frete":0.151,"preco":3.36,"preco_liq":3.21,"icbq_kg":207.1,"d_p":27.6,"sm_p":0.349},{"p":"2025-08","frete":0.139,"preco":3.88,"preco_liq":3.74,"icbq_kg":172.2,"d_p":23.0,"sm_p":0.407}],"Sul":[{"p":"2023-02","frete":0.23,"preco":2.53,"preco_liq":2.3,"icbq_kg":253.1,"d_p":33.7,"sm_p":0.291},{"p":"2023-03","frete":0.255,"preco":2.51,"preco_liq":2.25,"icbq_kg":259.7,"d_p":34.6,"sm_p":0.286},{"p":"2023-04","frete":0.255,"preco":2.51,"preco_liq":2.25,"icbq_kg":261.2,"d_p":34.8,"sm_p":0.286},{"p":"2023-05","frete":0.201,"preco":2.67,"preco_liq":2.47,"icbq_kg":239.9,"d_p":32.0,"sm_p":0.309},{"p":"2023-06","frete":0.235,"preco":2.62,"preco_liq":2.38,"icbq_kg":249.9,"d_p":33.3,"sm_p":0.298},{"p":"2023-07","frete":0.23,"preco":2.77,"preco_liq":2.54,"icbq_kg":236.0,"d_p":31.5,"sm_p":0.318},{"p":"2023-08","frete":0.271,"preco":2.78,"preco_liq":2.51,"icbq_kg":240.3,"d_p":32.0,"sm_p":0.314},{"p":"2023-09","frete":0.274,"preco":2.65,"preco_liq":2.38,"icbq_kg":255.1,"d_p":34.0,"sm_p":0.297},{"p":"2023-10","frete":0.25,"preco":2.75,"preco_liq":2.5,"icbq_kg":243.9,"d_p":32.5,"sm_p":null},{"p":"2023-11","frete":0.158,"preco":2.72,"preco_liq":2.56,"icbq_kg":239.4,"d_p":31.9,"sm_p":0.32},{"p":"2023-12","frete":0.14,"preco":2.76,"preco_liq":2.62,"icbq_kg":235.4,"d_p":31.4,"sm_p":0.327},{"p":"2024-02","frete":0.166,"preco":2.69,"preco_liq":2.52,"icbq_kg":247.0,"d_p":32.9,"sm_p":0.295},{"p":"2024-03","frete":0.189,"preco":2.76,"preco_liq":2.57,"icbq_kg":243.9,"d_p":32.5,"sm_p":0.3},{"p":"2024-04","frete":0.135,"preco":2.77,"preco_liq":2.63,"icbq_kg":239.2,"d_p":31.9,"sm_p":0.308},{"p":"2024-05","frete":0.164,"preco":2.62,"preco_liq":2.46,"icbq_kg":258.1,"d_p":34.4,"sm_p":0.287},{"p":"2024-06","frete":0.18,"preco":2.66,"preco_liq":2.48,"icbq_kg":257.0,"d_p":34.3,"sm_p":0.29},{"p":"2024-07","frete":0.236,"preco":2.59,"preco_liq":2.35,"icbq_kg":272.2,"d_p":36.3,"sm_p":0.275},{"p":"2024-09","frete":0.25,"preco":2.81,"preco_liq":2.56,"icbq_kg":253.0,"d_p":33.7,"sm_p":0.299},{"p":"2024-10","frete":0.187,"preco":2.84,"preco_liq":2.65,"icbq_kg":245.4,"d_p":32.7,"sm_p":null},{"p":"2024-12","frete":0.105,"preco":2.95,"preco_liq":2.85,"icbq_kg":231.3,"d_p":30.8,"sm_p":0.332},{"p":"2025-02","frete":0.289,"preco":3.14,"preco_liq":2.85,"icbq_kg":233.2,"d_p":31.1,"sm_p":0.31},{"p":"2025-03","frete":0.195,"preco":3.16,"preco_liq":2.97,"icbq_kg":225.4,"d_p":30.1,"sm_p":0.322},{"p":"2025-04","frete":0.122,"preco":3.12,"preco_liq":3.0,"icbq_kg":224.0,"d_p":29.9,"sm_p":0.326},{"p":"2025-05","frete":0.233,"preco":3.16,"preco_liq":2.93,"icbq_kg":228.2,"d_p":30.4,"sm_p":0.318},{"p":"2025-06","frete":0.22,"preco":3.39,"preco_liq":3.17,"icbq_kg":206.7,"d_p":27.6,"sm_p":0.345},{"p":"2025-07","frete":0.234,"preco":3.36,"preco_liq":3.13,"icbq_kg":212.6,"d_p":28.3,"sm_p":0.34},{"p":"2025-08","frete":0.231,"preco":3.88,"preco_liq":3.65,"icbq_kg":176.6,"d_p":23.5,"sm_p":0.397},{"p":"2025-09","frete":0.251,"preco":4.03,"preco_liq":3.78,"icbq_kg":165.1,"d_p":22.0,"sm_p":0.411},{"p":"2025-10","frete":0.23,"preco":4.31,"preco_liq":4.08,"icbq_kg":157.7,"d_p":21.0,"sm_p":null}]},"pm":{"CE":[{"vi":"2026-01","vf":"2026-12","p":7.0},{"vi":"2025-01","vf":"2025-12","p":6.35},{"vi":"2024-01","vf":"2024-12","p":6.35},{"vi":"2023-01","vf":"2023-12","p":5.34},{"vi":"2022-01","vf":"2022-12","p":4.28},{"vi":"2021-01","vf":"2021-12","p":3.82},{"vi":"2020-01","vf":"2020-12","p":3.82},{"vi":"2019-01","vf":"2019-12","p":3.04},{"vi":"2018-01","vf":"2018-12","p":3.04},{"vi":"2017-07","vf":"2017-12","p":2.87},{"vi":"2016-07","vf":"2017-06","p":2.87},{"vi":"2015-07","vf":"2016-06","p":2.49},{"vi":"2014-07","vf":"2015-06","p":2.49}],"MA":[{"vi":"2026-01","vf":"2026-12","p":7.0},{"vi":"2025-01","vf":"2025-12","p":6.35},{"vi":"2024-01","vf":"2024-12","p":6.35},{"vi":"2023-01","vf":"2023-12","p":5.34},{"vi":"2022-01","vf":"2022-12","p":4.28},{"vi":"2021-01","vf":"2021-12","p":3.82},{"vi":"2020-01","vf":"2020-12","p":3.82},{"vi":"2019-01","vf":"2019-12","p":3.04},{"vi":"2018-01","vf":"2018-12","p":3.04},{"vi":"2017-07","vf":"2017-12","p":2.87},{"vi":"2016-07","vf":"2017-06","p":2.87},{"vi":"2015-07","vf":"2016-06","p":2.49},{"vi":"2014-07","vf":"2015-06","p":2.49}],"PA":[{"vi":"2026-01","vf":"2026-12","p":7.0},{"vi":"2025-01","vf":"2025-12","p":6.35},{"vi":"2024-01","vf":"2024-12","p":6.35},{"vi":"2023-01","vf":"2023-12","p":5.34},{"vi":"2022-01","vf":"2022-12","p":4.28},{"vi":"2021-01","vf":"2021-12","p":3.82},{"vi":"2020-01","vf":"2020-12","p":3.82},{"vi":"2019-01","vf":"2019-12","p":3.04},{"vi":"2018-01","vf":"2018-12","p":3.04},{"vi":"2017-07","vf":"2017-12","p":2.87},{"vi":"2016-07","vf":"2017-06","p":2.87},{"vi":"2015-07","vf":"2016-06","p":2.49},{"vi":"2014-07","vf":"2015-06","p":2.49}],"PI":[{"vi":"2026-01","vf":"2026-12","p":7.0},{"vi":"2025-01","vf":"2025-12","p":6.35},{"vi":"2024-01","vf":"2024-12","p":6.35},{"vi":"2023-01","vf":"2023-12","p":5.34},{"vi":"2022-01","vf":"2022-12","p":4.28},{"vi":"2021-01","vf":"2021-12","p":3.82},{"vi":"2020-01","vf":"2020-12","p":3.82},{"vi":"2019-01","vf":"2019-12","p":3.04},{"vi":"2018-01","vf":"2018-12","p":3.04},{"vi":"2017-07","vf":"2017-12","p":2.87},{"vi":"2016-07","vf":"2017-06","p":2.87},{"vi":"2015-07","vf":"2016-06","p":2.49},{"vi":"2014-07","vf":"2015-06","p":2.49}],"TO":[{"vi":"2026-01","vf":"2026-12","p":7.0},{"vi":"2025-01","vf":"2025-12","p":6.35},{"vi":"2024-01","vf":"2024-12","p":6.35},{"vi":"2023-01","vf":"2023-12","p":5.34},{"vi":"2022-01","vf":"2022-12","p":4.28},{"vi":"2021-01","vf":"2021-12","p":3.82},{"vi":"2020-01","vf":"2020-12","p":3.82},{"vi":"2019-01","vf":"2019-12","p":3.04},{"vi":"2018-01","vf":"2018-12","p":3.04},{"vi":"2017-07","vf":"2017-12","p":2.87},{"vi":"2016-07","vf":"2017-06","p":2.87},{"vi":"2015-07","vf":"2016-06","p":2.49},{"vi":"2014-07","vf":"2015-06","p":2.49}]},"meta":{"base_def":"2026-03","scenarios":{"jovem":10,"padrao":7.5,"idosa":5},"days_month":22,"uf_capital":{"MA":"S\u00e3o Lu\u00eds","PA":"Bel\u00e9m","TO":"Palmas","PI":"Teresina","CE":"Fortaleza"},"uf_color":{"MA":"#b2182b","PA":"#762a83","TO":"#1b7837","PI":"#2166ac","CE":"#bf812d"}}};
+
+// ── helpers ──
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const fmt = (n,d=1) => n==null||isNaN(n)?'—':Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtBR = n => n==null||isNaN(n)?'—':Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtPct = n => n==null||isNaN(n)?'—':(n*100).toFixed(1)+'%';
+
+const tip = $('#tip');
+function showTip(html, e){
+  tip.innerHTML = html;
+  tip.style.opacity = 1;
+  const x = e.clientX + 14, y = e.clientY + 14;
+  tip.style.left = Math.min(x, window.innerWidth - 290) + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip(){ tip.style.opacity = 0 }
+
+// ── chart defaults ──
+Chart.defaults.font.family = "'Inter Tight',sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#1c2922';
+Chart.defaults.scale.grid.color = 'rgba(191,174,143,0.25)';
+Chart.defaults.plugins.legend.labels.font = {family:"'DM Mono',monospace",size:10};
+Chart.defaults.plugins.tooltip.backgroundColor = '#0e1b14';
+Chart.defaults.plugins.tooltip.titleFont = {family:"'DM Mono',monospace",size:11};
+Chart.defaults.plugins.tooltip.bodyFont = {family:"'DM Mono',monospace",size:11};
+Chart.defaults.plugins.tooltip.padding = 10;
+
+// ── state ──
+const state = {
+  scen: 'p', unit: 'dias',
+  ufs: new Set(['MA','PA','TO','PI','CE']),
+  smooth: 3,
+  decompUF: 'MA',
+};
+
+// ── tab switching ──
+$$('#nav button').forEach(b=>{
+  b.onclick = ()=>{
+    $$('#nav button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    $$('.panel').forEach(p=>p.classList.remove('on'));
+    $('#p-'+b.dataset.tab).classList.add('on');
+    rerender(b.dataset.tab);
+  };
+});
+
+// ── seg controls ──
+function setupSeg(sel, key, cb){
+  $$(sel+' button').forEach(b=>{
+    b.onclick = ()=>{
+      $$(sel+' button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      state[key] = b.dataset.v;
+      cb();
+    };
+  });
+}
+
+// ── data accessors ──
+function dColumn(scen, unit){
+  // returns key from row
+  if(unit==='kg') return 'icbq_kg';
+  if(unit==='dias') return 'd_'+scen;
+  if(unit==='sm') return 'sm_'+scen;
+  return 'd_'+scen;
+}
+function unitLabel(unit){
+  if(unit==='kg') return 'kg de amêndoa';
+  if(unit==='dias') return 'dias de trabalho';
+  if(unit==='sm') return 'fração do salário mínimo';
+  return '';
+}
+function unitFmt(unit, v){
+  if(v==null) return '—';
+  if(unit==='kg') return fmt(v,1)+' kg';
+  if(unit==='dias') return fmt(v,1)+' dias';
+  if(unit==='sm') return fmtPct(v);
+  return fmt(v,1);
+}
+function ufColor(uf){return getComputedStyle(document.documentElement).getPropertyValue('--c-'+uf).trim()}
+function ufName(uf){return DATA.meta.uf_capital[uf]}
+
+// rolling mean
+function rollAvg(arr, w){
+  if(w<=1) return arr.slice();
+  const out = arr.slice();
+  for(let i=0;i<arr.length;i++){
+    let sum=0,n=0;
+    for(let k=Math.max(0,i-w+1);k<=i;k++){
+      if(arr[k]!=null && !isNaN(arr[k])){ sum+=arr[k]; n++; }
+    }
+    out[i] = n>0 ? sum/n : null;
+  }
+  return out;
+}
+
+// ── AGORA TAB ──
+function renderAgora(){
+  // Pick last data point per UF
+  const snap = {};
+  for(const uf of ['MA','PA','TO','PI','CE']){
+    const arr = DATA.uf[uf];
+    snap[uf] = arr[arr.length-1];
+  }
+
+  const col = dColumn(state.scen, state.unit);
+  const sorted = Object.entries(snap).sort((a,b)=>{
+    const va = a[1][col]||0, vb = b[1][col]||0;
+    if(state.unit==='sm') return vb - va; // higher SM = better, so MA last
+    return vb - va; // higher dias/kg = worse
+  });
+
+  // KPI ROW: top, gap MA-CE, last update
+  const ma = snap.MA, ce = snap.CE;
+  const kpis = [
+    {l:'Maranhão', v: unitFmt(state.unit, ma[col]), u: ma.p, d:`P=R$${fmtBR(ma.preco)}/kg · Cesta=R$${fmtBR(ma.cesta)}`, alert: state.unit!=='sm'},
+    {l:'Ceará', v: unitFmt(state.unit, ce[col]), u: ce.p, d:`P=R$${fmtBR(ce.preco)}/kg · Cesta=R$${fmtBR(ce.cesta)}`},
+    {l:'Diferença MA−CE', v: unitFmt(state.unit, Math.abs((ma[col]||0)-(ce[col]||0))), u: state.unit==='sm'?'(MA recebe menos)':'(MA penalizada)', d:'Quanto a quebradeira maranhense trabalha a mais', alert: state.unit!=='sm'},
+    {l:'Salário mínimo', v: 'R$'+ma.sm, u:'vigente · '+ma.p, d:'Referência para fração SM'},
+  ];
+  $('#kpi-row').innerHTML = kpis.map(k=>`
+    <div class="kpi ${k.alert?'alert':''}">
+      <div class="kpi-l">${k.l}</div>
+      <div class="kpi-v">${k.v}</div>
+      <div class="kpi-u">${k.u}</div>
+      <div class="kpi-d">${k.d}</div>
+    </div>`).join('');
+
+  // RANK
+  $('#rank-list').innerHTML = sorted.map(([uf,r],i)=>`
+    <div class="rank-row" data-uf="${uf}">
+      <div class="rank-pos">${i+1}</div>
+      <div class="rank-info">
+        <div class="rank-uf">${uf} · ${ufName(uf)}</div>
+        <div class="rank-cap">${ufName(uf)}</div>
+      </div>
+      <div class="rank-val">${unitFmt(state.unit, r[col])}<small>R$${fmtBR(r.preco)}/kg · cesta R$${fmtBR(r.cesta)}</small></div>
+    </div>`).join('');
+
+  // TABLE
+  $('#snap-table').innerHTML = `
+    <thead><tr>
+      <th>UF</th><th>Mês</th><th>Preço (R$/kg)</th><th>Cesta (R$)</th><th>SM (R$)</th><th>ICBQ (kg)</th><th>Dias</th><th>% SM</th><th>P-Mín CONAB</th>
+    </tr></thead><tbody>
+    ${Object.entries(snap).map(([uf,r])=>`
+      <tr>
+        <td><span class="uf-tag" style="background:${ufColor(uf)}">${uf}</span> ${ufName(uf)}</td>
+        <td class="num">${r.p}</td>
+        <td class="num">${fmtBR(r.preco)}</td>
+        <td class="num">${fmtBR(r.cesta)}</td>
+        <td class="num">${r.sm||'—'}</td>
+        <td class="num">${fmt(r.icbq_kg,1)}</td>
+        <td class="num">${fmt(r['d_'+state.scen],1)}</td>
+        <td class="num">${fmtPct(r['sm_'+state.scen])}</td>
+        <td class="num">${r.pmin?fmtBR(r.pmin):'—'}</td>
+      </tr>`).join('')}
+    </tbody>`;
+
+  // INSIGHT TEXT
+  const maDias = snap.MA['d_'+state.scen];
+  const ceDias = snap.CE['d_'+state.scen];
+  const ratio = (maDias/ceDias).toFixed(1);
+  $('#reading-text').innerHTML = `
+    No mês <b>${snap.MA.p}</b>, a quebradeira maranhense — em um cenário de produtividade <b>${state.scen==='p'?'padrão (7,5 kg/dia)':state.scen==='j'?'jovem (10 kg/dia)':'idosa (5 kg/dia)'}</b> — precisa de
+    <b style="color:var(--terracotta)">${unitFmt(state.unit, snap.MA[col])}</b> para comprar a cesta básica de São Luís (R$${fmtBR(snap.MA.cesta)}). Em Fortaleza, no mesmo mês, a tarefa requer
+    <b style="color:var(--moss-d)">${unitFmt(state.unit, snap.CE[col])}</b> — uma diferença de <b>${ratio}×</b>.
+    <br><br>
+    Esse é o paradoxo central da economia maranhense: o estado que <b>mais produz babaçu do Brasil</b> (78% nacional, 21,5 mil toneladas em 2024) é o que <b>menos remunera</b> o esforço da quebradeira. O preço pago ao produtor no Maranhão (R$${fmtBR(snap.MA.preco)}/kg) é praticamente metade do pago no Ceará (R$${fmtBR(snap.CE.preco)}/kg) — um gradiente compatível com a hipótese de oligopsônio segmentado descrita no documento de Potencialidades de Mercado.
+  `;
+}
+
+// ── SÉRIE TAB ──
+let chSerie=null, chDecomp=null, chGap=null;
+function renderSerie(){
+  const col = dColumn(state.scen, state.unit);
+  // Gather all months across selected UFs (for x axis)
+  const allMonthsSet = new Set();
+  for(const uf of state.ufs) DATA.uf[uf].forEach(r=>allMonthsSet.add(r.p));
+  const months = Array.from(allMonthsSet).sort();
+
+  const datasets = [];
+  for(const uf of ['MA','PA','TO','PI','CE']){
+    if(!state.ufs.has(uf)) continue;
+    const lookup = {};
+    DATA.uf[uf].forEach(r=>{ lookup[r.p] = r[col]; });
+    const raw = months.map(m=> lookup[m]!=null ? lookup[m] : null);
+    const smooth = rollAvg(raw, state.smooth);
+    datasets.push({
+      label: uf+' · '+ufName(uf),
+      data: smooth,
+      borderColor: ufColor(uf),
+      backgroundColor: ufColor(uf)+'18',
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      tension: 0.25,
+      spanGaps: false,
+    });
+  }
+
+  if(chSerie) chSerie.destroy();
+  chSerie = new Chart($('#ch-serie'), {
+    type:'line',
+    data:{labels:months, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{ticks:{maxRotation:0, autoSkip:true, autoSkipPadding:30, font:{family:"'DM Mono',monospace",size:9}}},
+        y:{title:{display:true, text: unitLabel(state.unit), font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{
+        legend:{position:'top', align:'end'},
+        tooltip:{
+          callbacks:{
+            label: ctx => ctx.dataset.label+': '+unitFmt(state.unit, ctx.parsed.y)
+          }
+        }
+      }
+    }
+  });
+
+  renderDecomp();
+  renderGap();
+}
+
+function renderDecomp(){
+  const uf = state.decompUF;
+  const arr = DATA.uf[uf];
+  if(!arr.length) return;
+  const base = arr[0];
+  const months = arr.map(r=>r.p);
+  const precoIdx = arr.map(r=> r.preco/base.preco*100);
+  const cestaIdx = arr.map(r=> r.cesta/base.cesta*100);
+  if(chDecomp) chDecomp.destroy();
+  chDecomp = new Chart($('#ch-decomp'),{
+    type:'line',
+    data:{
+      labels: months,
+      datasets:[
+        {label:'Preço amêndoa', data: precoIdx, borderColor: ufColor(uf), borderWidth: 2.5, pointRadius:0, tension:0.25},
+        {label:'Cesta básica', data: cestaIdx, borderColor: '#7b3a52', borderWidth: 2, pointRadius:0, tension:0.25, borderDash:[4,3]},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{ticks:{maxRotation:0, autoSkip:true, autoSkipPadding:30, font:{family:"'DM Mono',monospace",size:9}}},
+        y:{title:{display:true, text:'Índice (jan/2014=100)', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{legend:{position:'top', align:'end'}}
+    }
+  });
+}
+
+function renderGap(){
+  // ICBQ_kg of MA - other UF
+  const maMap = {};
+  DATA.uf.MA.forEach(r=>{ maMap[r.p] = r.icbq_kg; });
+  const targets = ['PA','TO','PI','CE'];
+  const datasets = targets.map(uf=>{
+    const map = {};
+    DATA.uf[uf].forEach(r=>{ map[r.p] = r.icbq_kg; });
+    const months = Array.from(new Set([...Object.keys(maMap), ...Object.keys(map)])).sort();
+    return {
+      label: 'MA − '+uf,
+      data: months.map(m=> (maMap[m]!=null && map[m]!=null) ? maMap[m]-map[m] : null),
+      borderColor: ufColor(uf),
+      borderWidth: 1.8,
+      pointRadius: 0,
+      tension: 0.25,
+      spanGaps: false,
+      _months: months,
+    };
+  });
+  // Use union of all months
+  const monthsAll = Array.from(new Set(datasets.flatMap(d=>d._months))).sort();
+  // Re-align each dataset to monthsAll
+  datasets.forEach(d=>{
+    const lookup = {};
+    d._months.forEach((m,i)=>lookup[m]=d.data[i]);
+    d.data = monthsAll.map(m=> lookup[m]!=null ? lookup[m] : null);
+    delete d._months;
+  });
+
+  if(chGap) chGap.destroy();
+  chGap = new Chart($('#ch-gap'),{
+    type:'line',
+    data:{labels: monthsAll, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{ticks:{maxRotation:0, autoSkip:true, autoSkipPadding:30, font:{family:"'DM Mono',monospace",size:9}}},
+        y:{title:{display:true, text:'Gap em kg de amêndoa (MA − UF)', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{legend:{position:'top', align:'end'}}
+    }
+  });
+}
+
+// ── HEATMAP TAB ──
+function renderHeat(){
+  const col = dColumn(state.scen, state.unit);
+  // Build monthsAll
+  const monthsAll = new Set();
+  for(const uf of ['MA','PA','TO','PI','CE']) DATA.uf[uf].forEach(r=>monthsAll.add(r.p));
+  const months = Array.from(monthsAll).sort();
+  // collect all values for color scale
+  const allVals = [];
+  for(const uf of ['MA','PA','TO','PI','CE']) DATA.uf[uf].forEach(r=>{ if(r[col]!=null) allVals.push(r[col]); });
+  const min = Math.min(...allVals), max = Math.max(...allVals);
+
+  function color(v){
+    if(v==null) return null;
+    const t = (v-min)/(max-min);
+    // lower = lighter cream, higher = terracotta darker
+    const r = Math.round(246 - t*(246-179));
+    const g = Math.round(241 - t*(241-74));
+    const b = Math.round(230 - t*(230-42));
+    return `rgb(${r},${g},${b})`;
+  }
+  function textColor(v){
+    if(v==null) return 'transparent';
+    const t = (v-min)/(max-min);
+    return t > 0.55 ? '#fff' : '#1c2922';
+  }
+
+  const monthLabels = months.map(m=> {
+    const [y,mo] = m.split('-');
+    return mo === '01' ? y : '';
+  });
+
+  let html = '<table>';
+  html += '<thead><tr><th class="uf-h">UF</th>';
+  months.forEach((m,i) => {
+    html += `<th>${monthLabels[i]||''}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+  for(const uf of ['MA','PA','TO','PI','CE']){
+    const lookup = {};
+    DATA.uf[uf].forEach(r=>{ lookup[r.p] = r[col]; });
+    html += `<tr><td class="uf-h" style="border-left:3px solid ${ufColor(uf)}">${uf}</td>`;
+    months.forEach(m => {
+      const v = lookup[m];
+      const bg = color(v);
+      const tc = textColor(v);
+      const txt = v!=null ? unitFmt(state.unit,v).replace(' dias','').replace(' kg','').replace('%','') : '';
+      if(v==null){
+        html += `<td class="cell miss"></td>`;
+      } else {
+        html += `<td class="cell" style="background:${bg};color:${tc}" data-tip="${uf} · ${m} · ${unitFmt(state.unit,v)}">${txt}</td>`;
+      }
+    });
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  $('#heatmap').innerHTML = html;
+  // tooltip
+  $$('#heatmap td.cell').forEach(td=>{
+    td.onmouseenter = e=> showTip(td.dataset.tip, e);
+    td.onmousemove = e=> showTip(td.dataset.tip, e);
+    td.onmouseleave = hideTip;
+  });
+}
+
+// ── MA MACRO TAB ──
+let chMaIcbq=null, chMaBars=null;
+function renderMa(){
+  // KPIs from MA macro
+  const macros = ['Sul','Centro','Oeste','Leste'];
+  const stats = {};
+  macros.forEach(m=>{
+    const arr = DATA.liq[m]||[];
+    if(!arr.length) return;
+    const last = arr[arr.length-1];
+    const meanIcbq = arr.reduce((s,r)=> s+(r.d_p||0), 0) / arr.length;
+    const meanFrete = arr.reduce((s,r)=> s+(r.frete||0), 0) / arr.length;
+    const meanPLiq = arr.reduce((s,r)=> s+(r.preco_liq||0), 0) / arr.length;
+    const meanPBruto = arr.reduce((s,r)=> s+(r.preco||0), 0) / arr.length;
+    stats[m] = {last, meanIcbq, meanFrete, meanPLiq, meanPBruto, n: arr.length};
+  });
+
+  const kpis = [
+    {l:'Sul Maranhense', v:fmt(stats.Sul.meanIcbq,1)+' dias', u:`Frete médio R$${fmtBR(stats.Sul.meanFrete*1000)}/ton`, d:`Preço bruto R$${fmtBR(stats.Sul.meanPBruto)} → líquido R$${fmtBR(stats.Sul.meanPLiq)}`, alert:true},
+    {l:'Oeste Maranhense', v:fmt(stats.Oeste.meanIcbq,1)+' dias', u:`Frete R$${fmtBR(stats.Oeste.meanFrete*1000)}/ton`, d:`P líquido R$${fmtBR(stats.Oeste.meanPLiq)}/kg`},
+    {l:'Centro Maranhense', v:fmt(stats.Centro.meanIcbq,1)+' dias', u:`Frete R$${fmtBR(stats.Centro.meanFrete*1000)}/ton`, d:`P líquido R$${fmtBR(stats.Centro.meanPLiq)}/kg`},
+    {l:'Leste Maranhense', v:fmt(stats.Leste.meanIcbq,1)+' dias', u:`Frete R$${fmtBR(stats.Leste.meanFrete*1000)}/ton (menor)`, d:`P líquido R$${fmtBR(stats.Leste.meanPLiq)}/kg`},
+  ];
+  $('#kpi-ma-row').innerHTML = kpis.map(k=>`
+    <div class="kpi ${k.alert?'alert':''}">
+      <div class="kpi-l">${k.l}</div>
+      <div class="kpi-v">${k.v}</div>
+      <div class="kpi-u">${k.u}</div>
+      <div class="kpi-d">${k.d}</div>
+    </div>`).join('');
+
+  // Time series — ICBQ-Líquido por macro
+  const allMonths = new Set();
+  macros.forEach(m=> (DATA.liq[m]||[]).forEach(r=>allMonths.add(r.p)));
+  const months = Array.from(allMonths).sort();
+  const macroColors = {Sul:'#b34a2a', Oeste:'#c79a3a', Centro:'#52684a', Leste:'#2f4a72'};
+
+  const datasets = macros.map(m=>{
+    const lookup = {};
+    (DATA.liq[m]||[]).forEach(r=>{ lookup[r.p] = r.d_p; });
+    return {
+      label: m+' Maranhense',
+      data: months.map(mm=> lookup[mm]!=null?lookup[mm]:null),
+      borderColor: macroColors[m],
+      backgroundColor: macroColors[m]+'18',
+      borderWidth: 2,
+      pointRadius: 3,
+      pointHoverRadius: 5,
+      tension: 0.2,
+      spanGaps: true,
+    };
+  });
+  // Add MA bruto for reference
+  const maBrutoLookup = {};
+  DATA.uf.MA.filter(r=> r.p>='2023-01' && r.p<='2025-12').forEach(r=>{ maBrutoLookup[r.p] = r.d_p; });
+  datasets.push({
+    label: 'MA bruto (sem frete)',
+    data: months.map(mm=> maBrutoLookup[mm]!=null?maBrutoLookup[mm]:null),
+    borderColor: '#0e1b14',
+    borderWidth: 2.5,
+    pointRadius: 0,
+    tension: 0.2,
+    borderDash: [4,3],
+  });
+
+  if(chMaIcbq) chMaIcbq.destroy();
+  chMaIcbq = new Chart($('#ch-ma-icbq'),{
+    type:'line',
+    data:{labels: months, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{ticks:{maxRotation:0, autoSkip:true, autoSkipPadding:30, font:{family:"'DM Mono',monospace",size:9}}},
+        y:{title:{display:true, text:'ICBQ-Líquido (dias) · cenário padrão', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{legend:{position:'top', align:'end'}}
+    }
+  });
+
+  // Bars: preço-frete-líquido
+  const barLabels = macros.map(m=> m+' Maranhense');
+  const dataBruto = macros.map(m=> stats[m].meanPBruto);
+  const dataFrete = macros.map(m=> stats[m].meanFrete);
+  const dataLiq = macros.map(m=> stats[m].meanPLiq);
+
+  if(chMaBars) chMaBars.destroy();
+  chMaBars = new Chart($('#ch-ma-bars'),{
+    type:'bar',
+    data:{
+      labels: barLabels,
+      datasets:[
+        {label:'Preço CONAB-MA (R$/kg)', data: dataBruto, backgroundColor:'#52684a', borderRadius:0},
+        {label:'Frete imputado (R$/kg)', data: dataFrete, backgroundColor:'#b34a2a', borderRadius:0, stack:'frete'},
+        {label:'Preço líquido na origem (R$/kg)', data: dataLiq, backgroundColor:'#a47e23', borderRadius:0},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      indexAxis:'y',
+      scales:{
+        x:{title:{display:true, text:'R$/kg', font:{family:"'DM Mono',monospace",size:10}}},
+        y:{ticks:{font:{family:"'DM Mono',monospace",size:11}}},
+      },
+      plugins:{
+        legend:{position:'top'},
+        tooltip:{callbacks:{label: ctx=> ctx.dataset.label+': R$'+fmtBR(ctx.parsed.x)+'/kg'}}
+      }
+    }
+  });
+
+  // Table
+  let html = `<thead><tr>
+    <th>Macro</th><th>Mês</th><th>Frete (R$/ton)</th><th>Preço bruto (R$/kg)</th><th>Preço líquido (R$/kg)</th><th>ICBQ (kg)</th><th>Dias (padrão)</th>
+  </tr></thead><tbody>`;
+  for(const m of macros){
+    const arr = DATA.liq[m]||[];
+    arr.forEach(r=>{
+      html += `<tr>
+        <td>${m}</td><td>${r.p}</td>
+        <td class="num">${fmt(r.frete*1000,1)}</td>
+        <td class="num">${fmtBR(r.preco)}</td>
+        <td class="num">${fmtBR(r.preco_liq)}</td>
+        <td class="num">${fmt(r.icbq_kg,1)}</td>
+        <td class="num">${fmt(r.d_p,1)}</td>
+      </tr>`;
+    });
+  }
+  html += '</tbody>';
+  $('#ma-table').innerHTML = html;
+}
+
+// ── CONAB TAB ──
+let chConab=null, chConabHiato=null;
+function renderConab(){
+  // For each UF, plot price observed vs PMin
+  const months = new Set();
+  for(const uf of ['MA','PA','TO','PI','CE']) DATA.uf[uf].forEach(r=>months.add(r.p));
+  const monthsArr = Array.from(months).sort();
+
+  const datasets = [];
+  for(const uf of ['MA','PA','TO','PI','CE']){
+    const lookup = {}, lookupP = {};
+    DATA.uf[uf].forEach(r=>{ lookup[r.p] = r.preco; lookupP[r.p] = r.pmin; });
+    datasets.push({
+      label: uf+' observado',
+      data: monthsArr.map(m=> lookup[m]!=null?lookup[m]:null),
+      borderColor: ufColor(uf), borderWidth: 1.8,
+      pointRadius: 0, tension: 0.25, spanGaps: false,
+    });
+    datasets.push({
+      label: uf+' PMin CONAB',
+      data: monthsArr.map(m=> lookupP[m]!=null?lookupP[m]:null),
+      borderColor: ufColor(uf), borderWidth: 1.5,
+      pointRadius: 0, borderDash: [3,3], spanGaps: true,
+    });
+  }
+  if(chConab) chConab.destroy();
+  chConab = new Chart($('#ch-conab'),{
+    type:'line',
+    data:{labels: monthsArr, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{ticks:{maxRotation:0, autoSkip:true, autoSkipPadding:30, font:{family:"'DM Mono',monospace",size:9}}},
+        y:{title:{display:true, text:'Preço (R$/kg)', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{legend:{position:'top', align:'end'}}
+    }
+  });
+
+  // Hiato: ICBQ se PMin fosse pago vs ICBQ obs (em dias padrão)
+  const datasets2 = [];
+  for(const uf of ['MA','PA','TO','PI','CE']){
+    const obsMap={}, pminMap={};
+    DATA.uf[uf].forEach(r=>{
+      obsMap[r.p] = r.d_p;
+      if(r.pmin && r.cesta){ pminMap[r.p] = (r.cesta/r.pmin)/7.5; }
+    });
+    datasets2.push({
+      label: uf+' obs', data: monthsArr.map(m=> obsMap[m]!=null?obsMap[m]:null),
+      borderColor: ufColor(uf), borderWidth:1.8, pointRadius:0, tension:0.25, spanGaps:false,
+    });
+    datasets2.push({
+      label: uf+' PGPM', data: monthsArr.map(m=> pminMap[m]!=null?pminMap[m]:null),
+      borderColor: ufColor(uf), borderWidth:1.4, borderDash:[3,3], pointRadius:0, tension:0.25, spanGaps:true,
+    });
+  }
+  if(chConabHiato) chConabHiato.destroy();
+  chConabHiato = new Chart($('#ch-conab-hiato'),{
+    type:'line',
+    data:{labels: monthsArr, datasets: datasets2},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        x:{ticks:{maxRotation:0, autoSkip:true, autoSkipPadding:30, font:{family:"'DM Mono',monospace",size:9}}},
+        y:{title:{display:true, text:'Dias de trabalho · cenário padrão', font:{family:"'DM Mono',monospace",size:10}}}
+      },
+      plugins:{legend:{position:'top', align:'end'}}
+    }
+  });
+}
+
+// ── INIT ──
+function rerender(tab){
+  if(tab==='agora' || !tab) renderAgora();
+  if(tab==='serie' || !tab) renderSerie();
+  if(tab==='heat' || !tab) renderHeat();
+  if(tab==='ma' || !tab) renderMa();
+  if(tab==='conab' || !tab) renderConab();
+}
+
+// SEG bindings
+setupSeg('#seg-scen-agora', 'scen', renderAgora);
+setupSeg('#seg-unit-agora', 'unit', renderAgora);
+setupSeg('#seg-scen-serie', 'scen', ()=>renderSerie());
+setupSeg('#seg-unit-serie', 'unit', ()=>renderSerie());
+setupSeg('#seg-smooth', 'smooth', ()=>{ state.smooth = parseInt(state.smooth)||0; renderSerie(); });
+setupSeg('#seg-uf-decomp', 'decompUF', ()=>renderDecomp());
+setupSeg('#seg-scen-heat', 'scen', renderHeat);
+setupSeg('#seg-unit-heat', 'unit', renderHeat);
+
+$$('#uf-pills .uf-pill').forEach(p=>{
+  p.onclick = ()=>{
+    p.classList.toggle('on');
+    const uf = p.dataset.uf;
+    if(p.classList.contains('on')) state.ufs.add(uf); else state.ufs.delete(uf);
+    if(state.ufs.size===0){ p.classList.add('on'); state.ufs.add(uf); }
+    renderSerie();
+  };
+});
+
+// initial
+renderAgora();
+renderSerie();
+renderHeat();
+renderMa();
+renderConab();
+
+console.log('ICBQ Monitor loaded. UFs:', Object.keys(DATA.uf).map(u=>`${u}=${DATA.uf[u].length}`).join(' '));
+</script>
+</body>
+</html>

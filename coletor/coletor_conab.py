@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Coletor CITE-MA — Painel Roça Sustentável
+==========================================
+Atualiza portal/dados/roca-data.json com os dados mais recentes de:
+
+  1. CONAB · Preços Agropecuários Mensal UF (farinha de mandioca no MA:
+     produtor, atacado e varejo) — janela móvel de ~12 meses.
+  2. CONAB · Prohort via servidor Pentaho/CDA (preços diários da mandioca
+     no CEASA/MA - São Luiz, agregados em média mensal). O arquivo aberto
+     "ProhortMensal.txt" NÃO inclui o Maranhão, por isso a consulta CDA.
+  3. BCB/SGS série 433 (IPCA mensal) — para o deflacionamento.
+
+Os meses novos são mesclados sobre a base histórica (historico-base.json),
+que preserva o que os arquivos de janela móvel da CONAB não trazem mais.
+
+Uso:
+    python coletor_conab.py            # atualiza portal/dados/roca-data.json
+    python coletor_conab.py --debug    # também lista os produtos MA encontrados
+
+Sem dependências externas (somente biblioteca padrão).
+"""
+import csv
+import io
+import json
+import os
+import re
+import statistics
+import sys
+import urllib.parse
+import urllib.request
+from datetime import date, datetime, timezone
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+ARQ_HISTORICO = os.path.join(BASE, 'historico-base.json')
+ARQ_SAIDA = os.path.normpath(os.path.join(BASE, '..', 'portal', 'dados', 'roca-data.json'))
+
+URL_PRECOS = 'https://portaldeinformacoes.conab.gov.br/downloads/arquivos/PrecosMensalUF.txt'
+# CDA (Community Data Access) do Pentaho público da CONAB — preços diários Prohort
+URL_PROHORT = ('https://pentahoportaldeinformacoes.conab.gov.br/pentaho/plugin/cda/api/doQuery'
+               '?path=/home/PROHORT/precoDia.cda&dataAccessId=MDXprecoProdutoUnico'
+               '&paramceasaTodos=' + urllib.parse.quote('[Ceasa].[CEASA/MA - SAO LUIZ]')
+               + '&paramprodutoUnico=' + urllib.parse.quote('[Produto].[MANDIOCA]')
+               + '&userid=pentaho&password=password')
+URL_IPCA = ('https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados'
+            '?formato=json&dataInicial=01/12/2013')
+
+DEBUG = '--debug' in sys.argv
+
+# Séries CONAB Preços -> (nível de comercialização, trecho da classificação)
+MAPA_FARINHA = {
+    'FPROD': ('PRODUTOR', "GROSSA(O) D'"),        # preço recebido p/ produtor, grossa d'água
+    'FATAC': ('ATACADO',  "GROSSA(O) TIPO 1"),    # atacado, grossa tipo 1 d'água
+    'FVAR':  ('VAREJO',   "GROSSA(O) TIPO 1"),    # varejo, classificação antiga (até ago/2025)
+    'FVARN': ('VAREJO',   "D'"),                  # varejo, d'água amarela (set/2025+)
+}
+
+
+def log(*args):
+    print('[coletor]', *args, flush=True)
+
+
+def abrir_url(url):
+    req = urllib.request.Request(url, headers={'User-Agent': 'CITE-MA-coletor/1.0'})
+    return urllib.request.urlopen(req, timeout=600)
+
+
+def decodificar(b):
+    try:
+        return b.decode('utf-8')
+    except UnicodeDecodeError:
+        return b.decode('latin-1')
+
+
+def num_br(s):
+    """Converte '4,93' -> 4.93."""
+    s = s.strip().replace('.', '').replace(',', '.') if s.count(',') else s.strip()
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def periodo(ano, mes):
+    return f'{int(ano):04d}-{int(mes):02d}'
+
+
+# ──────────────────────────────────────────────────────────────────────
+# 1. CONAB Preços Agropecuários (farinha de mandioca, MA)
+# ──────────────────────────────────────────────────────────────────────
+def coletar_farinha():
+    log('baixando', URL_PRECOS)
+    with abrir_url(URL_PRECOS) as r:
+        txt = decodificar(r.read())
+    rows = list(csv.DictReader(io.StringIO(txt), delimiter=';'))
+    ma = [r for r in rows
+          if r.get('uf', '').strip() == 'MA'
+          and r.get('produto', '').strip() == 'FARINHA DE MANDIOCA']
+    log(f'{len(ma)} linhas de farinha de mandioca no MA')
+    if DEBUG:
+        vistos = sorted({(r['dsc_nivel_comercializacao'].strip(),
+                          r['classificao_produto'].strip()) for r in ma})
+        for nivel, cls in vistos:
+            log('  disponível:', nivel, '|', cls)
+
+    series = {k: {} for k in MAPA_FARINHA}
+    for r in ma:
+        nivel = r['dsc_nivel_comercializacao'].strip().upper()
+        cls = r['classificao_produto'].strip().upper()
+        p = periodo(r['ano'], r['mes'])
+        v = num_br(r['valor_produto_kg'])
+        if v is None:
+            continue
+        for chave, (niv_alvo, cls_alvo) in MAPA_FARINHA.items():
+            if niv_alvo not in nivel:
+                continue
+            if not cls.startswith(cls_alvo.upper()):
+                continue
+            # FVARN é a classificação nova de varejo ("D'ÁGUA AMARELA");
+            # FVAR é a antiga ("GROSSA(O) TIPO 1 ..."). Evita dupla captura:
+            if chave == 'FVARN' and cls.startswith("GROSSA"):
+                continue
+            if chave == 'FVAR' and 'AMARELA' in cls:
+                continue
+            series[chave][p] = v
+    return {k: [{'p': p, 'v': v} for p, v in sorted(d.items())] for k, d in series.items()}
+
+
+# ──────────────────────────────────────────────────────────────────────
+# 2. CONAB Prohort via Pentaho/CDA (mandioca in natura, CEASA/MA)
+# ──────────────────────────────────────────────────────────────────────
+def corrigir_unidade(valores_diarios):
+    """
+    Corrige erros de unidade na digitação do CEASA (ex.: em jun/2026 os
+    preços da mandioca foram lançados por embalagem de ~6 kg, ficando 6×
+    maiores). Se um valor diário for múltiplo aproximadamente inteiro
+    (2×–12×) da mediana dos valores plausíveis, divide pelo fator; caso
+    contrário, descarta o valor.
+    """
+    plausiveis = [v for v in valores_diarios if v <= 15]
+    if not plausiveis:
+        return valores_diarios
+    med = statistics.median(plausiveis)
+    corrigidos = []
+    for v in valores_diarios:
+        if v <= max(15, 2.5 * med):
+            corrigidos.append(v)
+            continue
+        k = round(v / med)
+        if 2 <= k <= 12 and abs(v / k - med) / med < 0.5:
+            corrigidos.append(v / k)
+        # senão: descarta (outlier inexplicável)
+    return corrigidos
+
+
+def coletar_ceasa():
+    log('consultando Prohort/CDA (preços diários CEASA/MA - São Luiz)')
+    with abrir_url(URL_PROHORT) as r:
+        dados = json.loads(decodificar(r.read()))
+    por_mes = {}
+    for dia, valor in dados.get('resultset', []):
+        if valor is None:
+            continue
+        try:
+            dd, mm, yy = dia.split('-')  # formato dd-MM-yyyy
+        except ValueError:
+            continue
+        por_mes.setdefault(f'{yy}-{mm}', []).append(float(valor))
+
+    serie = []
+    for p, vs in sorted(por_mes.items()):
+        vs_corr = corrigir_unidade(vs)
+        if not vs_corr:
+            continue
+        if DEBUG and len(vs_corr) != len(vs):
+            log(f'  {p}: correção de unidade aplicada '
+                f'({len(vs) - len(vs_corr)} descartados de {len(vs)})')
+        serie.append({'p': p, 'v': round(sum(vs_corr) / len(vs_corr), 2)})
+
+    # Descarta o mês corrente incompleto (média parcial distorce a série)
+    hoje = date.today()
+    p_corrente = f'{hoje.year:04d}-{hoje.month:02d}'
+    if serie and serie[-1]['p'] == p_corrente and hoje.day < 28:
+        serie.pop()
+
+    log(f'CEASA/MA mandioca: {len(serie)} meses',
+        f"({serie[0]['p']} -> {serie[-1]['p']})" if serie else '')
+    return serie
+
+
+# ──────────────────────────────────────────────────────────────────────
+# 3. IPCA (BCB/SGS 433) — número-índice acumulado, dez/2013 = 100
+# ──────────────────────────────────────────────────────────────────────
+def coletar_ipca():
+    log('baixando IPCA (BCB/SGS 433)')
+    with abrir_url(URL_IPCA) as r:
+        dados = json.loads(r.read().decode('utf-8'))
+    idx = 100.0
+    out = {}
+    for reg in dados:
+        _, mm, yy = reg['data'].split('/')
+        idx *= (1 + float(reg['valor']) / 100)
+        p = f'{yy}-{mm}'
+        if p >= '2014-01':
+            out[p] = round(idx, 2)
+    log(f'IPCA: {len(out)} meses (até {max(out)})')
+    return out
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Mesclagem e saída
+# ──────────────────────────────────────────────────────────────────────
+def mesclar(base, novos, apenas_apos_base=False):
+    """
+    Meses novos sobrepõem a base; a base preserva o histórico antigo.
+    Com apenas_apos_base=True, só acrescenta meses posteriores ao fim da
+    base (usado no CEASA, cuja agregação diária pode divergir ligeiramente
+    da metodologia dos valores históricos).
+    """
+    m = {d['p']: d['v'] for d in base}
+    corte = max(m) if (apenas_apos_base and m) else ''
+    for d in novos:
+        if d['p'] > corte:
+            m[d['p']] = d['v']
+    return [{'p': p, 'v': v} for p, v in sorted(m.items())]
+
+
+def main():
+    with open(ARQ_HISTORICO, encoding='utf-8') as f:
+        hist = json.load(f)
+
+    series = dict(hist)
+    erros = []
+
+    try:
+        farinha = coletar_farinha()
+        for k, nova in farinha.items():
+            if nova:
+                series[k] = mesclar(hist.get(k, []), nova)
+    except Exception as e:
+        erros.append(f'farinha: {e}')
+        log('ERRO farinha:', e)
+
+    try:
+        ceasa = coletar_ceasa()
+        if ceasa:
+            series['CEASA'] = mesclar(hist.get('CEASA', []), ceasa, apenas_apos_base=True)
+    except Exception as e:
+        erros.append(f'ceasa: {e}')
+        log('ERRO ceasa:', e)
+
+    ipca = {}
+    try:
+        ipca = coletar_ipca()
+    except Exception as e:
+        erros.append(f'ipca: {e}')
+        log('ERRO ipca:', e)
+
+    saida = {
+        'atualizado_em': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
+        'fontes': {
+            'farinha': URL_PRECOS,
+            'ceasa': URL_PROHORT,
+            'ipca': URL_IPCA,
+        },
+        'erros': erros,
+        'series': series,
+        'ipca': ipca,
+    }
+    os.makedirs(os.path.dirname(ARQ_SAIDA), exist_ok=True)
+    with open(ARQ_SAIDA, 'w', encoding='utf-8') as f:
+        json.dump(saida, f, ensure_ascii=False, separators=(',', ':'))
+    log('gravado', ARQ_SAIDA)
+    for k in ['CEASA', 'FPROD', 'FATAC', 'FVAR', 'FVARN', 'RAIZ']:
+        s = series.get(k, [])
+        log(f'  {k}: {len(s)} meses' + (f" (até {s[-1]['p']})" if s else ''))
+    if erros:
+        log('concluído com avisos:', '; '.join(erros))
+    else:
+        log('concluído sem erros')
+
+
+if __name__ == '__main__':
+    main()

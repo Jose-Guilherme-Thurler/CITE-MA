@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Mapas do Babaçu · Maranhão</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f0ede6;color:#1a1a14}
+header{background:#1a3a2a;padding:.85rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.ht{font-size:1.05rem;font-weight:700;color:#fff;font-style:italic}
+.hs{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.38)}
+#hstatus{font-size:.72rem;color:rgba(255,255,255,.75);display:flex;align-items:center;gap:.5rem}
+.dot{width:7px;height:7px;border-radius:50%;background:#6db870;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+#dbg{background:#1a2a1a;color:#7dd87a;font-family:monospace;font-size:.68rem;padding:.5rem 1rem;line-height:1.6;max-height:180px;overflow-y:auto;border-bottom:1px solid #2a4a2a;display:none}
+nav{background:#e8e4dc;border-bottom:1px solid rgba(26,58,42,.12);display:flex;overflow-x:auto;padding:0 .8rem;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{background:none;border:none;border-bottom:2px solid transparent;padding:.6rem .85rem;font-size:.67rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6a6a58;cursor:pointer;white-space:nowrap;transition:all .15s;opacity:.4;pointer-events:none}
+nav button.ready{opacity:1;pointer-events:auto}
+nav button.on{color:#1a3a2a;border-bottom-color:#2d5a3d}
+nav button.ready:hover{color:#2d5a3d}
+.wrap{max-width:1200px;margin:0 auto;padding:1.2rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+@media(max-width:860px){.grid,.grid3{grid-template-columns:1fr}}
+.panel{display:none}.panel.on{display:block}
+.card{background:#fff;border:1px solid rgba(26,58,42,.1);border-radius:10px;overflow:hidden;box-shadow:0 2px 6px rgba(26,58,42,.06)}
+.ch{padding:.75rem 1rem .25rem;display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.tag{font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:3px;flex-shrink:0}
+.tg{background:#e4f2e8;color:#1a5c32}.ta{background:#fdf0d4;color:#7a4c08}
+.tt{background:#fde4dc;color:#7a2c14}.tb{background:#e4eefc;color:#1a3a6a}
+.ct{font-size:.83rem;font-weight:600}.cs{font-size:.67rem;color:#8a8a78;margin-left:auto}
+.mw{background:#c4d4e8;padding:6px;min-height:100px;position:relative}
+svg.mapa{width:100%;display:block}
+.mwl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.78rem;color:#5a6878;background:#c4d4e8}
+.leg{padding:.35rem 1rem .65rem;display:flex;flex-wrap:wrap;gap:4px 10px}
+.li{display:flex;align-items:center;gap:4px;font-size:.65rem;color:#5a5a50}
+.ls{width:12px;height:12px;border-radius:2px;flex-shrink:0;border:.5px solid rgba(0,0,0,.1)}
+.note{margin:0 1rem .75rem;padding:5px 10px;background:rgba(26,58,42,.04);border-left:2.5px solid #4a8c5c;font-size:.68rem;color:#5a5a50;line-height:1.55;border-radius:0 5px 5px 0}
+.stats{display:flex;gap:.7rem;margin-bottom:1rem;flex-wrap:wrap}
+.sb{flex:1;min-width:110px;background:#e8e4dc;border-radius:8px;padding:.6rem .85rem;border:1px solid rgba(26,58,42,.1)}
+.sv{font-family:monospace;font-size:1rem;font-weight:700;color:#1a3a2a}
+.sl{font-size:.6rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#8a8a78;margin-top:2px}
+#tip{position:fixed;pointer-events:none;background:rgba(15,30,20,.93);color:#fff;padding:8px 12px;border-radius:8px;font-size:.74rem;line-height:1.55;box-shadow:0 4px 16px rgba(0,0,0,.35);z-index:9999;opacity:0;transition:opacity .12s;max-width:220px}
+#tip b{display:block;margin-bottom:3px;font-size:.8rem;border-bottom:1px solid rgba(255,255,255,.2);padding-bottom:2px}
+path.mun{cursor:pointer}
+path.mun:hover{opacity:.72;stroke:#1a3a2a !important;stroke-width:1.5px !important}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+<header>
+  <div>
+    <div class="ht">Mapas do Babaçu · Maranhão</div>
+    <div class="hs">217 municípios · malha municipal · econometria espacial 2013–2024</div>
+  </div>
+  <div id="hstatus"><div class="dot" id="dot"></div><span id="hmsg">Carregando malha municipal…</span></div>
+</header>
+<div id="dbg"></div>
+<nav id="nav">
+  <button onclick="go('p1',this)">Produção</button>
+  <button onclick="go('p2',this)">Clusters LISA</button>
+  <button onclick="go('p3',this)">Eficiência Técnica</button>
+  <button onclick="go('p4',this)">Gini Fundiário</button>
+  <button onclick="go('p5',this)">Cobertura Vegetal</button>
+  <button onclick="go('p6',this)">Distância · LJ</button>
+  <button onclick="go('p7',this)">Síntese Espacial</button>
+</nav>
+<div class="wrap">
+<div id="p1" class="panel">
+<div class="stats">
+  <div class="sb"><div class="sv">21,5k t</div><div class="sl">produção total 2024</div></div>
+  <div class="sb"><div class="sv">163</div><div class="sl">municípios produtores</div></div>
+  <div class="sb"><div class="sv">I=0,65***</div><div class="sl">I de Moran</div></div>
+  <div class="sb"><div class="sv">−75%</div><div class="sl">queda 1995–2024</div></div>
+</div>
+<div class="grid">
+  <div class="card"><div class="ch"><span class="tag tg">1a</span><span class="ct">Produção média — quintis</span><span class="cs">ton/ano · 2013–2024</span></div>
+    <div class="mw" id="w-qt"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-qt"></div>
+    <div class="note">Q5 (&gt;270 t/ano) concentra os grandes produtores do Médio Mearim, Cocais e Pindaré. Municípios sem produção em cinza claro.</div></div>
+  <div class="card"><div class="ch"><span class="tag ta">1b</span><span class="ct">Produção — escala logarítmica</span><span class="cs">ln(Qt+1)</span></div>
+    <div class="mw" id="w-qt2"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-qt2"></div>
+    <div class="note">Gradiente contínuo evidencia a transição entre subsistência (sul/litoral) e grandes produtores (eixo Mearim–Pindaré–Cocais).</div></div>
+</div></div>
+<div id="p2" class="panel">
+<div class="stats">
+  <div class="sb"><div class="sv" style="color:#b2182b">25</div><div class="sl">HH — hot spots</div></div>
+  <div class="sb"><div class="sv" style="color:#2166ac">29</div><div class="sl">LL — cold spots</div></div>
+  <div class="sb"><div class="sv">163</div><div class="sl">não significativos</div></div>
+  <div class="sb"><div class="sv">I=0,649***</div><div class="sl">Moran pooled z=9,63</div></div>
+</div>
+<div class="grid">
+  <div class="card"><div class="ch"><span class="tag tg">2a</span><span class="ct">Quadrantes LISA</span><span class="cs">knn5 · P75</span></div>
+    <div class="mw" id="w-lisa"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-lisa"></div>
+    <div class="note">HH (vermelho): cluster Médio Mearim/Cocais. LL (azul): cold spots no litoral norte e cerrado sul.</div></div>
+  <div class="card"><div class="ch"><span class="tag tb">2b</span><span class="ct">I de Moran local — escala divergente</span><span class="cs">z × Wz</span></div>
+    <div class="mw" id="w-lisa2"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-lisa2"></div>
+    <div class="note">Verde: municípios similares aos vizinhos. Roxo/azul: outliers espaciais. I=0,62–0,67 estável em 12 anos.</div></div>
+</div></div>
+<div id="p3" class="panel">
+<div class="stats">
+  <div class="sb"><div class="sv">65%</div><div class="sl">TE máxima (Paulo Ramos)</div></div>
+  <div class="sb"><div class="sv">22%</div><div class="sl">TE média estadual</div></div>
+  <div class="sb"><div class="sv">γ=0,92</div><div class="sl">ineficiência real</div></div>
+  <div class="sb"><div class="sv">LR=143***</div><div class="sl">ineficiência confirmada</div></div>
+</div>
+<div class="grid">
+  <div class="card"><div class="ch"><span class="tag tg">3a</span><span class="ct">Eficiência Técnica — quintis</span><span class="cs">MLE half-normal</span></div>
+    <div class="mw" id="w-te"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-te"></div>
+    <div class="note">Médio Mearim lidera. Baixada Ocidental (litoral): TE ≈ 0 — pesca substitui o babaçu.</div></div>
+  <div class="card"><div class="ch"><span class="tag ta">3b</span><span class="ct">Eficiência Técnica — gradiente contínuo</span><span class="cs">0–65%</span></div>
+    <div class="mw" id="w-te2"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-te2"></div>
+    <div class="note">Corredor: Paulo Ramos → Lago do Junco → Pedreiras → Trizidela do Vale.</div></div>
+</div></div>
+<div id="p4" class="panel">
+<div class="stats">
+  <div class="sb"><div class="sv">0,772</div><div class="sl">Gini médio 2017</div></div>
+  <div class="sb"><div class="sv">I=0,14**</div><div class="sl">Moran Gini</div></div>
+  <div class="sb"><div class="sv">r=+0,21***</div><div class="sl">Gini × VegPrim</div></div>
+  <div class="sb"><div class="sv">δ=−1,46***</div><div class="sl">Gini reduz ineficiência</div></div>
+</div>
+<div class="grid">
+  <div class="card"><div class="ch"><span class="tag tt">4a</span><span class="ct">Gini fundiário — quintis</span><span class="cs">Censo Agropecuário 2017</span></div>
+    <div class="mw" id="w-gini"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-gini"></div>
+    <div class="note">Concentração extrema: Cocais/Itapecuru (Gini ≈ 0,95). Paradoxo: alto Gini + floresta = mais babaçu via Lei do Babaçu Livre.</div></div>
+  <div class="card"><div class="ch"><span class="tag tb">4b</span><span class="ct">Tipologia: Gini × Vegetação</span><span class="cs">4 perfis · mediana como limiar</span></div>
+    <div class="mw" id="w-tipo"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-tipo"></div>
+    <div class="note">Verde: latifúndio florestal (δ_Gini=−0,317***). Laranja: latifúndio pecuário. Vermelho: minifúndio c/ pastagem.</div></div>
+</div></div>
+<div id="p5" class="panel">
+<div class="stats">
+  <div class="sb"><div class="sv">I=0,41***</div><div class="sl">Moran VegPrim</div></div>
+  <div class="sb"><div class="sv">I=0,46***</div><div class="sl">Moran Antrópico</div></div>
+  <div class="sb"><div class="sv">β=−1,19***</div><div class="sl">VegSec reduz prod.</div></div>
+  <div class="sb"><div class="sv">β=+1,09***</div><div class="sl">Antrópico aumenta prod.</div></div>
+</div>
+<div class="grid">
+  <div class="card"><div class="ch"><span class="tag tg">5a</span><span class="ct">% Vegetação Primária</span><span class="cs">Forest+Savanna+Grassland · MapBiomas</span></div>
+    <div class="mw" id="w-vp"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-vp"></div>
+    <div class="note">Q5 (&gt;84% VP): Gini médio 0,83 — latifúndio florestal agrupado espacialmente.</div></div>
+  <div class="card"><div class="ch"><span class="tag ta">5b</span><span class="ct">% Uso Antrópico</span><span class="cs">Pastagem + Mosaico · MapBiomas</span></div>
+    <div class="mw" id="w-ua"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-ua"></div>
+    <div class="note">Expansão agropecuária no leste/sul. β_Antrop=+1,09***: pastagem cria acesso para quebradeiras.</div></div>
+</div></div>
+<div id="p6" class="panel">
+<div class="stats">
+  <div class="sb"><div class="sv">β=−0,24**</div><div class="sl">dist → produção</div></div>
+  <div class="sb"><div class="sv">I≈0 n.s.</div><div class="sl">Moran Preço</div></div>
+  <div class="sb"><div class="sv">+0,38 R$/km</div><div class="sl">100km → preço maior</div></div>
+  <div class="sb"><div class="sv">ρ=0,46***</div><div class="sl">spillover SDM</div></div>
+</div>
+<div class="grid">
+  <div class="card"><div class="ch"><span class="tag tb">6a</span><span class="ct">Distância a Lago do Junco</span><span class="cs">km · Haversine · anéis 100km</span></div>
+    <div class="mw" id="w-dist"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-dist"></div>
+    <div class="note">★ = Lago do Junco, único exportador direto. Municípios mais próximos lideram em produção e eficiência.</div></div>
+  <div class="card"><div class="ch"><span class="tag tt">6b</span><span class="ct">Produção proporcional × Distância</span><span class="cs">área ∝ produção · cor = distância</span></div>
+    <div class="mw" id="w-bubble"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-bubble"></div>
+    <div class="note">Círculos maiores = maior produção. Cor escura = mais longe de LJ. Concentração perto de LJ evidencia spillover ρ=0,46***.</div></div>
+</div></div>
+<div id="p7" class="panel">
+<div class="stats">
+  <div class="sb"><div class="sv">ρ=0,46***</div><div class="sl">spillover produção</div></div>
+  <div class="sb"><div class="sv">λ=0,50***</div><div class="sl">erro espacial</div></div>
+  <div class="sb"><div class="sv">W·Gini***</div><div class="sl">paradoxo regional</div></div>
+  <div class="sb"><div class="sv">I≈0 n.s.</div><div class="sl">preço sem autocorr.</div></div>
+</div>
+<div class="grid3">
+  <div class="card"><div class="ch"><span class="tag tg">7a</span><span class="ct">Clusters × Eficiência Técnica</span></div>
+    <div class="mw" id="w-s1"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-s1"></div>
+    <div class="note">HH + alta TE = âncora. LL + baixa TE = intervenção prioritária.</div></div>
+  <div class="card"><div class="ch"><span class="tag ta">7b</span><span class="ct">Mecanismo do Paradoxo Fundiário</span></div>
+    <div class="mw" id="w-s2"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-s2"></div>
+    <div class="note">W·Gini*** no SDM: paradoxo com dimensão regional além das fronteiras municipais.</div></div>
+  <div class="card"><div class="ch"><span class="tag tt">7c</span><span class="ct">Risco de Transição Florestal</span></div>
+    <div class="mw" id="w-s3"><div class="mwl">Carregando…</div></div>
+    <div class="leg" id="l-s3"></div>
+    <div class="note">Vermelho: alto risco (alto Gini + VegPrim 38–72% em conversão). δ_Gini positivo = crowding-out ativo.</div></div>
+</div></div>
+</div>
+
+<script>
+// ── ANALYSIS DATA (embedded) ───────────────────────────────────────────
+var ADATA = [{"mun": "Afonso Cunha","lat": -5.534,"lon": -43.143,"qt": 48.7,"preco": 1.867,"gini": 0.9716,"te": 0.7107,"dist_lj": 297.6,"sh_vp": 0.9355,"sh_ua": 0.054,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q4","te_q": "Q3","vp_q": "Q5","ua_q": "Q1","pop": 2981,"assoc": 0.0,"norm": "afonso cunha"},{"mun": "Alc\u00e2ntara","lat": -2.408,"lon": -44.421,"qt": 0.0,"preco": 1.867,"gini": 0.7834,"te": 0.6848,"dist_lj": 287.5,"sh_vp": 0.9655,"sh_ua": 0.0177,"lisa": "NS","qt_q": "Q1","gini_q": "Q3","dist_q": "Q4","te_q": "Q1","vp_q": "Q5","ua_q": "Q1","pop": 14055,"assoc": 12.3,"norm": "alcantara"},{"mun": "Aldeias Altas","lat": -4.628,"lon": -43.872,"qt": 293.7,"preco": 1.867,"gini": 0.9286,"te": 0.7252,"dist_lj": 200.9,"sh_vp": 0.8992,"sh_ua": 0.09,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q3","te_q": "Q4","vp_q": "Q5","ua_q": "Q1","pop": 8372,"assoc": 0.8,"norm": "aldeias altas"},{"mun": "Altamira do Maranh\u00e3o","lat": -4.089,"lon": -45.474,"qt": 59.1,"preco": 1.867,"gini": 0.7612,"te": 0.7311,"dist_lj": 68.1,"sh_vp": 0.0668,"sh_ua": 0.7566,"lisa": "NS","qt_q": "Q3","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 4772,"assoc": 0.0,"norm": "altamira do maranhao"},{"mun": "Alto Alegre do Maranh\u00e3o","lat": -4.189,"lon": -44.491,"qt": 684.4,"preco": 1.867,"gini": 0.8854,"te": 0.7188,"dist_lj": 142.5,"sh_vp": 0.5327,"sh_ua": 0.4454,"lisa": "HH","qt_q": "Q5","gini_q": "Q5","dist_q": "Q2","te_q": "Q4","vp_q": "Q2","ua_q": "Q4","pop": 4852,"assoc": 6.8,"norm": "alto alegre do maranhao"},{"mun": "Alto Alegre do Pindar\u00e9","lat": -3.875,"lon": -46.063,"qt": 406.1,"preco": 1.867,"gini": 0.546,"te": 0.757,"dist_lj": 97.4,"sh_vp": 0.1814,"sh_ua": 0.6431,"lisa": "NS","qt_q": "Q5","gini_q": "Q1","dist_q": "Q1","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 14430,"assoc": 8.7,"norm": "alto alegre do pindare"},{"mun": "Alto Parna\u00edba","lat": -9.103,"lon": -45.934,"qt": 0.0,"preco": 1.867,"gini": 0.8285,"te": 0.7017,"dist_lj": 494.3,"sh_vp": 0.9649,"sh_ua": 0.0246,"lisa": "NS","qt_q": "Q1","gini_q": "Q4","dist_q": "Q5","te_q": "Q2","vp_q": "Q5","ua_q": "Q1","pop": 3036,"assoc": 0.2,"norm": "alto parnaiba"},{"mun": "Amap\u00e1 do Maranh\u00e3o","lat": -1.682,"lon": -45.456,"qt": 0.0,"preco": 1.867,"gini": 0.5386,"te": 0.6837,"dist_lj": 332.7,"sh_vp": 0.3251,"sh_ua": 0.6321,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q5","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 1696,"assoc": 0.5,"norm": "amapa do maranhao"},{"mun": "Amarante do Maranh\u00e3o","lat": -5.571,"lon": -46.749,"qt": 23.7,"preco": 1.867,"gini": 0.6884,"te": 0.7096,"dist_lj": 155.1,"sh_vp": 0.6913,"sh_ua": 0.2812,"lisa": "NS","qt_q": "Q3","gini_q": "Q2","dist_q": "Q2","te_q": "Q3","vp_q": "Q3","ua_q": "Q3","pop": 21763,"assoc": 2.6,"norm": "amarante do maranhao"},{"mun": "Anajatuba","lat": -3.265,"lon": -44.619,"qt": 76.2,"preco": 1.867,"gini": 0.8374,"te": 0.6934,"dist_lj": 195.4,"sh_vp": 0.4795,"sh_ua": 0.4921,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q3","te_q": "Q2","vp_q": "Q2","ua_q": "Q4","pop": 17398,"assoc": 0.7,"norm": "anajatuba"},{"mun": "Anapurus","lat": -3.672,"lon": -43.108,"qt": 30.3,"preco": 1.867,"gini": 0.9214,"te": 0.7048,"dist_lj": 306.3,"sh_vp": 0.8758,"sh_ua": 0.1049,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q5","te_q": "Q3","vp_q": "Q5","ua_q": "Q2","pop": 6281,"assoc": 0.0,"norm": "anapurus"},{"mun": "Apicum-A\u00e7u","lat": -1.503,"lon": -44.884,"qt": 2.8,"preco": 1.867,"gini": 0.7248,"te": 0.6945,"dist_lj": 362.6,"sh_vp": 0.8803,"sh_ua": 0.0853,"lisa": "NS","qt_q": "Q2","gini_q": "Q2","dist_q": "Q5","te_q": "Q2","vp_q": "Q5","ua_q": "Q1","pop": 5888,"assoc": 5.1,"norm": "apicum-acu"},{"mun": "Araguan\u00e3","lat": -3.109,"lon": -46.126,"qt": 129.8,"preco": 1.867,"gini": 0.483,"te": 0.7378,"dist_lj": 179.8,"sh_vp": 0.0894,"sh_ua": 0.8292,"lisa": "NS","qt_q": "Q4","gini_q": "Q1","dist_q": "Q2","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 6799,"assoc": 10.2,"norm": "araguana"},{"mun": "Araioses","lat": -2.87,"lon": -41.902,"qt": 0.0,"preco": 1.867,"gini": 0.9118,"te": 0.6908,"dist_lj": 464.7,"sh_vp": 0.8104,"sh_ua": 0.0841,"lisa": "NS","qt_q": "Q1","gini_q": "Q5","dist_q": "Q5","te_q": "Q2","vp_q": "Q4","ua_q": "Q1","pop": 28622,"assoc": 1.0,"norm": "araioses"},{"mun": "Arame","lat": -4.895,"lon": -46.549,"qt": 1.3,"preco": 1.867,"gini": 0.7082,"te": 0.6817,"dist_lj": 99.2,"sh_vp": 0.6222,"sh_ua": 0.328,"lisa": "NS","qt_q": "Q2","gini_q": "Q2","dist_q": "Q1","te_q": "Q1","vp_q": "Q3","ua_q": "Q3","pop": 16182,"assoc": 1.0,"norm": "arame"},{"mun": "Arari","lat": -3.453,"lon": -44.788,"qt": 50.8,"preco": 1.867,"gini": 0.8879,"te": 0.6916,"dist_lj": 167.4,"sh_vp": 0.5085,"sh_ua": 0.4519,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q2","te_q": "Q2","vp_q": "Q2","ua_q": "Q4","pop": 11694,"assoc": 19.9,"norm": "arari"},{"mun": "Axix\u00e1","lat": -2.845,"lon": -44.06,"qt": 0.0,"preco": 1.867,"gini": 0.8947,"te": 0.6886,"dist_lj": 271.0,"sh_vp": 0.6523,"sh_ua": 0.1773,"lisa": "NS","qt_q": "Q1","gini_q": "Q5","dist_q": "Q4","te_q": "Q2","vp_q": "Q3","ua_q": "Q2","pop": 6857,"assoc": 0.3,"norm": "axixa"},{"mun": "A\u00e7ail\u00e2ndia","lat": -4.948,"lon": -47.503,"qt": 0.0,"preco": 1.867,"gini": 0.7903,"te": 0.6811,"dist_lj": 204.0,"sh_vp": 0.179,"sh_ua": 0.67,"lisa": "NS","qt_q": "Q1","gini_q": "Q3","dist_q": "Q3","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 16007,"assoc": 32.8,"norm": "acailandia"},{"mun": "Bacabal","lat": -4.229,"lon": -44.794,"qt": 1928.2,"preco": 1.867,"gini": 0.8605,"te": 0.7251,"dist_lj": 109.9,"sh_vp": 0.1797,"sh_ua": 0.7782,"lisa": "HH","qt_q": "Q5","gini_q": "Q4","dist_q": "Q1","te_q": "Q4","vp_q": "Q1","ua_q": "Q5","pop": 21110,"assoc": 32.6,"norm": "bacabal"},{"mun": "Bacabeira","lat": -2.965,"lon": -44.319,"qt": 21.7,"preco": 1.867,"gini": 0.9083,"te": 0.7089,"dist_lj": 242.2,"sh_vp": 0.3338,"sh_ua": 0.5183,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q3","te_q": "Q3","vp_q": "Q1","ua_q": "Q4","pop": 7032,"assoc": 2.5,"norm": "bacabeira"},{"mun": "Bacuri","lat": -2.845,"lon": -44.989,"qt": 1.2,"preco": 1.867,"gini": 0.8547,"te": 0.6968,"dist_lj": 216.6,"sh_vp": 0.9487,"sh_ua": 0.0245,"lisa": "NS","qt_q": "Q2","gini_q": "Q4","dist_q": "Q3","te_q": "Q2","vp_q": "Q5","ua_q": "Q1","pop": 7938,"assoc": 2.5,"norm": "bacuri"},{"mun": "Bacurituba","lat": -2.801,"lon": -44.885,"qt": 22.5,"preco": 1.867,"gini": 0.8764,"te": 0.6934,"dist_lj": 225.4,"sh_vp": 0.5854,"sh_ua": 0.3724,"lisa": "NS","qt_q": "Q3","gini_q": "Q4","dist_q": "Q3","te_q": "Q2","vp_q": "Q3","ua_q": "Q3","pop": 3831,"assoc": 0.0,"norm": "bacurituba"},{"mun": "Balsas","lat": -7.533,"lon": -46.044,"qt": 7.8,"preco": 1.867,"gini": 0.875,"te": 0.7069,"dist_lj": 321.4,"sh_vp": 0.8743,"sh_ua": 0.092,"lisa": "NS","qt_q": "Q3","gini_q": "Q4","dist_q": "Q5","te_q": "Q3","vp_q": "Q4","ua_q": "Q1","pop": 11825,"assoc": 9.7,"norm": "balsas"},{"mun": "Barra do Corda","lat": -5.501,"lon": -45.243,"qt": 0.0,"preco": 1.867,"gini": 0.7384,"te": 0.6648,"dist_lj": 105.0,"sh_vp": 0.7554,"sh_ua": 0.2174,"lisa": "NS","qt_q": "Q1","gini_q": "Q2","dist_q": "Q1","te_q": "Q1","vp_q": "Q4","ua_q": "Q2","pop": 27698,"assoc": 12.3,"norm": "barra do corda"},{"mun": "Barreirinhas","lat": -2.75,"lon": -42.82,"qt": 0.0,"preco": 1.867,"gini": 0.6146,"te": 0.6745,"dist_lj": 382.5,"sh_vp": 0.9399,"sh_ua": 0.0479,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q5","te_q": "Q1","vp_q": "Q5","ua_q": "Q1","pop": 35711,"assoc": 33.3,"norm": "barreirinhas"},{"mun": "Bar\u00e3o de Graja\u00fa","lat": -6.745,"lon": -43.022,"qt": 6.3,"preco": 1.867,"gini": 0.7968,"te": 0.7156,"dist_lj": 374.5,"sh_vp": 0.8945,"sh_ua": 0.0755,"lisa": "NS","qt_q": "Q3","gini_q": "Q3","dist_q": "Q5","te_q": "Q4","vp_q": "Q5","ua_q": "Q1","pop": 6784,"assoc": 0.0,"norm": "barao de grajau"},{"mun": "Bela Vista do Maranh\u00e3o","lat": -3.976,"lon": -45.297,"qt": 108.5,"preco": 1.867,"gini": 0.8788,"te": 0.7151,"dist_lj": 87.8,"sh_vp": 0.1717,"sh_ua": 0.7174,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q1","te_q": "Q3","vp_q": "Q1","ua_q": "Q5","pop": 5351,"assoc": 4.6,"norm": "bela vista do maranhao"},{"mun": "Bel\u00e1gua","lat": -2.573,"lon": -43.649,"qt": 0.4,"preco": 1.867,"gini": 0.2822,"te": 0.7111,"dist_lj": 324.2,"sh_vp": 0.9326,"sh_ua": 0.0577,"lisa": "LL","qt_q": "Q2","gini_q": "Q1","dist_q": "Q5","te_q": "Q3","vp_q": "Q5","ua_q": "Q1","pop": 3793,"assoc": 0.3,"norm": "belagua"},{"mun": "Benedito Leite","lat": -7.432,"lon": -44.567,"qt": 3.2,"preco": 1.867,"gini": 0.822,"te": 0.7161,"dist_lj": 331.5,"sh_vp": 0.9051,"sh_ua": 0.0659,"lisa": "NS","qt_q": "Q2","gini_q": "Q4","dist_q": "Q5","te_q": "Q4","vp_q": "Q5","ua_q": "Q1","pop": 2256,"assoc": 0.0,"norm": "benedito leite"},{"mun": "Bequim\u00e3o","lat": -2.437,"lon": -44.774,"qt": 39.1,"preco": 1.867,"gini": 0.8802,"te": 0.7143,"dist_lj": 267.5,"sh_vp": 0.8198,"sh_ua": 0.1379,"lisa": "NS","qt_q": "Q3","gini_q": "Q4","dist_q": "Q4","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 13625,"assoc": 0.0,"norm": "bequimao"},{"mun": "Bernardo do Mearim","lat": -4.982,"lon": -45.295,"qt": 989.2,"preco": 1.867,"gini": 0.6279,"te": 0.7358,"dist_lj": 55.7,"sh_vp": 0.4726,"sh_ua": 0.5029,"lisa": "HH","qt_q": "Q5","gini_q": "Q1","dist_q": "Q1","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 3378,"assoc": 0.0,"norm": "bernardo do mearim"},{"mun": "Boa Vista do Gurupi","lat": -1.824,"lon": -46.115,"qt": 0.0,"preco": 1.867,"gini": 0.8103,"te": 0.6638,"dist_lj": 319.5,"sh_vp": 0.2814,"sh_ua": 0.6765,"lisa": "LL","qt_q": "Q1","gini_q": "Q3","dist_q": "Q5","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 1690,"assoc": 0.0,"norm": "boa vista do gurupi"},{"mun": "Bom Jardim","lat": -3.498,"lon": -45.602,"qt": 494.1,"preco": 1.867,"gini": 0.7657,"te": 0.7488,"dist_lj": 130.1,"sh_vp": 0.566,"sh_ua": 0.3396,"lisa": "NS","qt_q": "Q5","gini_q": "Q3","dist_q": "Q1","te_q": "Q5","vp_q": "Q3","ua_q": "Q3","pop": 18548,"assoc": 35.7,"norm": "bom jardim"},{"mun": "Bom Jesus das Selvas","lat": -4.194,"lon": -46.872,"qt": 0.0,"preco": 1.867,"gini": 0.6974,"te": 0.6856,"dist_lj": 141.7,"sh_vp": 0.2909,"sh_ua": 0.572,"lisa": "NS","qt_q": "Q1","gini_q": "Q2","dist_q": "Q2","te_q": "Q1","vp_q": "Q1","ua_q": "Q4","pop": 11825,"assoc": 33.4,"norm": "bom jesus das selvas"},{"mun": "Bom Lugar","lat": -4.338,"lon": -45.166,"qt": 1194.6,"preco": 1.867,"gini": 0.7899,"te": 0.7246,"dist_lj": 68.0,"sh_vp": 0.037,"sh_ua": 0.9111,"lisa": "HH","qt_q": "Q5","gini_q": "Q3","dist_q": "Q1","te_q": "Q4","vp_q": "Q1","ua_q": "Q5","pop": 9007,"assoc": 2.3,"norm": "bom lugar"},{"mun": "Brejo","lat": -3.685,"lon": -42.75,"qt": 87.2,"preco": 1.867,"gini": 0.9353,"te": 0.7076,"dist_lj": 343.1,"sh_vp": 0.8438,"sh_ua": 0.1313,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q5","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 18971,"assoc": 16.5,"norm": "brejo"},{"mun": "Brejo de Areia","lat": -4.137,"lon": -45.708,"qt": 143.3,"preco": 1.867,"gini": 0.6734,"te": 0.7459,"dist_lj": 58.8,"sh_vp": 0.4218,"sh_ua": 0.4613,"lisa": "NS","qt_q": "Q4","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 5206,"assoc": 0.0,"norm": "brejo de areia"},{"mun": "Buriti","lat": -3.942,"lon": -42.928,"qt": 68.2,"preco": 1.867,"gini": 0.9327,"te": 0.7088,"dist_lj": 316.0,"sh_vp": 0.8695,"sh_ua": 0.1085,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q5","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 19451,"assoc": 5.1,"norm": "buriti"},{"mun": "Buriti Bravo","lat": -5.84,"lon": -43.834,"qt": 80.6,"preco": 1.867,"gini": 0.8741,"te": 0.7228,"dist_lj": 243.0,"sh_vp": 0.7691,"sh_ua": 0.1945,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q4","te_q": "Q4","vp_q": "Q4","ua_q": "Q2","pop": 5552,"assoc": 5.0,"norm": "buriti bravo"},{"mun": "Buriticupu","lat": -4.328,"lon": -46.432,"qt": 0.0,"preco": 1.867,"gini": 0.6577,"te": 0.6786,"dist_lj": 91.0,"sh_vp": 0.3996,"sh_ua": 0.4953,"lisa": "NS","qt_q": "Q1","gini_q": "Q1","dist_q": "Q1","te_q": "Q1","vp_q": "Q2","ua_q": "Q4","pop": 19622,"assoc": 103.4,"norm": "buriticupu"},{"mun": "Buritirana","lat": -5.602,"lon": -47.03,"qt": 2.6,"preco": 1.867,"gini": 0.7757,"te": 0.6753,"dist_lj": 181.9,"sh_vp": 0.3934,"sh_ua": 0.5613,"lisa": "NS","qt_q": "Q2","gini_q": "Q3","dist_q": "Q2","te_q": "Q1","vp_q": "Q2","ua_q": "Q4","pop": 9427,"assoc": 0.0,"norm": "buritirana"},{"mun": "Cachoeira Grande","lat": -3.457,"lon": -43.921,"qt": 0.0,"preco": 1.867,"gini": 0.7489,"te": 0.6815,"dist_lj": 237.2,"sh_vp": 0.8,"sh_ua": 0.1554,"lisa": "NS","qt_q": "Q1","gini_q": "Q2","dist_q": "Q3","te_q": "Q1","vp_q": "Q4","ua_q": "Q2","pop": 5177,"assoc": 2.8,"norm": "cachoeira grande"},{"mun": "Cajapi\u00f3","lat": -2.889,"lon": -44.703,"qt": 3.2,"preco": 1.867,"gini": 0.9467,"te": 0.6823,"dist_lj": 225.5,"sh_vp": 0.4589,"sh_ua": 0.4279,"lisa": "NS","qt_q": "Q2","gini_q": "Q5","dist_q": "Q3","te_q": "Q1","vp_q": "Q2","ua_q": "Q4","pop": 6560,"assoc": 2.5,"norm": "cajapio"},{"mun": "Cajari","lat": -3.131,"lon": -45.015,"qt": 286.0,"preco": 1.867,"gini": 0.8546,"te": 0.7006,"dist_lj": 186.0,"sh_vp": 0.6211,"sh_ua": 0.3586,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q3","te_q": "Q2","vp_q": "Q3","ua_q": "Q3","pop": 13081,"assoc": 1.5,"norm": "cajari"},{"mun": "Campestre do Maranh\u00e3o","lat": -6.611,"lon": -46.033,"qt": 4.2,"preco": 1.867,"gini": 0.7929,"te": 0.6888,"dist_lj": 219.8,"sh_vp": 0.3134,"sh_ua": 0.6297,"lisa": "NS","qt_q": "Q2","gini_q": "Q3","dist_q": "Q3","te_q": "Q2","vp_q": "Q1","ua_q": "Q5","pop": 2600,"assoc": 0.8,"norm": "campestre do maranhao"},{"mun": "Cantanhede","lat": -3.641,"lon": -44.366,"qt": 63.7,"preco": 1.867,"gini": 0.9485,"te": 0.707,"dist_lj": 185.3,"sh_vp": 0.8087,"sh_ua": 0.1714,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q3","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 7695,"assoc": 3.3,"norm": "cantanhede"},{"mun": "Capinzal do Norte","lat": -4.445,"lon": -44.283,"qt": 697.6,"preco": 1.867,"gini": 0.7947,"te": 0.7246,"dist_lj": 157.2,"sh_vp": 0.6843,"sh_ua": 0.2998,"lisa": "HH","qt_q": "Q5","gini_q": "Q3","dist_q": "Q2","te_q": "Q4","vp_q": "Q3","ua_q": "Q3","pop": 5300,"assoc": 0.3,"norm": "capinzal do norte"},{"mun": "Carolina","lat": -7.331,"lon": -47.462,"qt": 0.0,"preco": 1.867,"gini": 0.7561,"te": 0.6848,"dist_lj": 355.7,"sh_vp": 0.719,"sh_ua": 0.2348,"lisa": "LL","qt_q": "Q1","gini_q": "Q2","dist_q": "Q5","te_q": "Q1","vp_q": "Q4","ua_q": "Q2","pop": 7458,"assoc": 7.6,"norm": "carolina"},{"mun": "Carutapera","lat": -1.189,"lon": -46.015,"qt": 0.0,"preco": 1.867,"gini": 0.6736,"te": 0.675,"dist_lj": 388.3,"sh_vp": 0.6956,"sh_ua": 0.267,"lisa": "LL","qt_q": "Q1","gini_q": "Q2","dist_q": "Q5","te_q": "Q1","vp_q": "Q4","ua_q": "Q3","pop": 6194,"assoc": 3.0,"norm": "carutapera"},{"mun": "Caxias","lat": -4.862,"lon": -43.356,"qt": 552.2,"preco": 1.867,"gini": 0.9317,"te": 0.7303,"dist_lj": 258.9,"sh_vp": 0.8846,"sh_ua": 0.0934,"lisa": "NS","qt_q": "Q5","gini_q": "Q5","dist_q": "Q4","te_q": "Q5","vp_q": "Q5","ua_q": "Q1","pop": 35960,"assoc": 61.2,"norm": "caxias"},{"mun": "Cedral","lat": -3.152,"lon": -43.823,"qt": 5.5,"preco": 1.867,"gini": 0.8755,"te": 0.7066,"dist_lj": 266.3,"sh_vp": 0.9869,"sh_ua": 0.0049,"lisa": "NS","qt_q": "Q2","gini_q": "Q4","dist_q": "Q4","te_q": "Q3","vp_q": "Q5","ua_q": "Q1","pop": 7819,"assoc": 7.4,"norm": "cedral"},{"mun": "Central do Maranh\u00e3o","lat": -2.132,"lon": -45.03,"qt": 5.4,"preco": 1.867,"gini": 0.4194,"te": 0.7293,"dist_lj": 290.9,"sh_vp": 0.8963,"sh_ua": 0.0726,"lisa": "NS","qt_q": "Q2","gini_q": "Q1","dist_q": "Q4","te_q": "Q5","vp_q": "Q5","ua_q": "Q1","pop": 3221,"assoc": 4.6,"norm": "central do maranhao"},{"mun": "Centro Novo do Maranh\u00e3o","lat": -2.397,"lon": -46.023,"qt": 0.0,"preco": 1.867,"gini": 0.687,"te": 0.6938,"dist_lj": 255.0,"sh_vp": 0.7598,"sh_ua": 0.1907,"lisa": "LL","qt_q": "Q1","gini_q": "Q2","dist_q": "Q4","te_q": "Q2","vp_q": "Q4","ua_q": "Q2","pop": 9835,"assoc": 3.8,"norm": "centro novo do maranhao"},{"mun": "Centro do Guilherme","lat": -1.831,"lon": -45.884,"qt": 0.0,"preco": 1.867,"gini": 0.4615,"te": 0.689,"dist_lj": 315.9,"sh_vp": 0.4103,"sh_ua": 0.5402,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q5","te_q": "Q2","vp_q": "Q2","ua_q": "Q4","pop": 5285,"assoc": 2.8,"norm": "centro do guilherme"},{"mun": "Chapadinha","lat": -3.743,"lon": -43.359,"qt": 801.4,"preco": 1.867,"gini": 0.8796,"te": 0.7227,"dist_lj": 277.5,"sh_vp": 0.9254,"sh_ua": 0.0665,"lisa": "NS","qt_q": "Q5","gini_q": "Q4","dist_q": "Q4","te_q": "Q4","vp_q": "Q5","ua_q": "Q1","pop": 20146,"assoc": 68.0,"norm": "chapadinha"},{"mun": "Cidel\u00e2ndia","lat": -5.133,"lon": -47.274,"qt": 6.6,"preco": 1.867,"gini": 0.7469,"te": 0.7104,"dist_lj": 183.7,"sh_vp": 0.2203,"sh_ua": 0.638,"lisa": "NS","qt_q": "Q3","gini_q": "Q2","dist_q": "Q2","te_q": "Q3","vp_q": "Q1","ua_q": "Q5","pop": 6349,"assoc": 0.8,"norm": "cidelandia"},{"mun": "Cod\u00f3","lat": -4.456,"lon": -43.888,"qt": 1104.0,"preco": 1.867,"gini": 0.9021,"te": 0.7239,"dist_lj": 200.4,"sh_vp": 0.7428,"sh_ua": 0.2384,"lisa": "HH","qt_q": "Q5","gini_q": "Q5","dist_q": "Q3","te_q": "Q4","vp_q": "Q4","ua_q": "Q2","pop": 32799,"assoc": 29.0,"norm": "codo"},{"mun": "Coelho Neto","lat": -4.255,"lon": -43.008,"qt": 132.2,"preco": 1.867,"gini": 0.9626,"te": 0.7242,"dist_lj": 300.1,"sh_vp": 0.8968,"sh_ua": 0.0801,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q5","te_q": "Q4","vp_q": "Q5","ua_q": "Q1","pop": 7414,"assoc": 4.9,"norm": "coelho neto"},{"mun": "Colinas","lat": -6.023,"lon": -44.256,"qt": 356.2,"preco": 1.867,"gini": 0.7524,"te": 0.7359,"dist_lj": 218.6,"sh_vp": 0.7712,"sh_ua": 0.1982,"lisa": "NS","qt_q": "Q4","gini_q": "Q2","dist_q": "Q3","te_q": "Q5","vp_q": "Q4","ua_q": "Q2","pop": 12902,"assoc": 2.6,"norm": "colinas"},{"mun": "Concei\u00e7\u00e3o do Lago-A\u00e7u","lat": -3.854,"lon": -45.104,"qt": 522.5,"preco": 1.867,"gini": 0.7116,"te": 0.7276,"dist_lj": 110.8,"sh_vp": 0.4837,"sh_ua": 0.4749,"lisa": "NS","qt_q": "Q5","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 7755,"assoc": 7.9,"norm": "conceicao do lago-acu"},{"mun": "Coroat\u00e1","lat": -4.134,"lon": -44.127,"qt": 914.5,"preco": 1.867,"gini": 0.8712,"te": 0.7204,"dist_lj": 182.4,"sh_vp": 0.591,"sh_ua": 0.3911,"lisa": "HH","qt_q": "Q5","gini_q": "Q4","dist_q": "Q2","te_q": "Q4","vp_q": "Q3","ua_q": "Q3","pop": 17751,"assoc": 5.6,"norm": "coroata"},{"mun": "Cururupu","lat": -1.826,"lon": -44.864,"qt": 1.0,"preco": 1.867,"gini": 0.636,"te": 0.6995,"dist_lj": 328.5,"sh_vp": 0.9449,"sh_ua": 0.0344,"lisa": "NS","qt_q": "Q2","gini_q": "Q1","dist_q": "Q5","te_q": "Q2","vp_q": "Q5","ua_q": "Q1","pop": 9428,"assoc": 0.0,"norm": "cururupu"},{"mun": "C\u00e2ndido Mendes","lat": -1.443,"lon": -45.718,"qt": 0.0,"preco": 1.867,"gini": 0.5592,"te": 0.6946,"dist_lj": 358.3,"sh_vp": 0.6557,"sh_ua": 0.2833,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q5","te_q": "Q2","vp_q": "Q3","ua_q": "Q3","pop": 6503,"assoc": 1.0,"norm": "candido mendes"},{"mun": "Davin\u00f3polis","lat": -5.697,"lon": -47.04,"qt": 0.0,"preco": 1.867,"gini": 0.8572,"te": 0.6647,"dist_lj": 189.0,"sh_vp": 0.3191,"sh_ua": 0.6305,"lisa": "LL","qt_q": "Q1","gini_q": "Q4","dist_q": "Q3","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 1804,"assoc": 0.3,"norm": "davinopolis"},{"mun": "Dom Pedro","lat": -5.016,"lon": -44.349,"qt": 322.8,"preco": 1.867,"gini": 0.8052,"te": 0.7166,"dist_lj": 153.0,"sh_vp": 0.5701,"sh_ua": 0.4059,"lisa": "NS","qt_q": "Q4","gini_q": "Q3","dist_q": "Q2","te_q": "Q4","vp_q": "Q3","ua_q": "Q4","pop": 6853,"assoc": 2.6,"norm": "dom pedro"},{"mun": "Duque Bacelar","lat": -4.325,"lon": -43.527,"qt": 52.5,"preco": 1.867,"gini": 0.808,"te": 0.7253,"dist_lj": 242.1,"sh_vp": 0.8025,"sh_ua": 0.151,"lisa": "NS","qt_q": "Q3","gini_q": "Q3","dist_q": "Q3","te_q": "Q4","vp_q": "Q4","ua_q": "Q2","pop": 4812,"assoc": 0.0,"norm": "duque bacelar"},{"mun": "Esperantin\u00f3polis","lat": -4.878,"lon": -44.877,"qt": 548.4,"preco": 1.867,"gini": 0.6743,"te": 0.7271,"dist_lj": 92.5,"sh_vp": 0.6453,"sh_ua": 0.331,"lisa": "HH","qt_q": "Q5","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q3","ua_q": "Q3","pop": 8332,"assoc": 7.4,"norm": "esperantinopolis"},{"mun": "Estreito","lat": -6.549,"lon": -47.439,"qt": 0.0,"preco": 1.867,"gini": 0.6796,"te": 0.6879,"dist_lj": 285.7,"sh_vp": 0.5407,"sh_ua": 0.3778,"lisa": "LL","qt_q": "Q1","gini_q": "Q2","dist_q": "Q4","te_q": "Q1","vp_q": "Q2","ua_q": "Q3","pop": 8273,"assoc": 7.1,"norm": "estreito"},{"mun": "Feira Nova do Maranh\u00e3o","lat": -7.174,"lon": -44.956,"qt": 0.6,"preco": 1.867,"gini": 0.6108,"te": 0.6981,"dist_lj": 290.4,"sh_vp": 0.5742,"sh_ua": 0.3567,"lisa": "NS","qt_q": "Q2","gini_q": "Q1","dist_q": "Q4","te_q": "Q2","vp_q": "Q3","ua_q": "Q3","pop": 5503,"assoc": 0.0,"norm": "feira nova do maranhao"},{"mun": "Fernando Falc\u00e3o","lat": -6.889,"lon": -46.253,"qt": 77.2,"preco": 1.867,"gini": 0.7803,"te": 0.732,"dist_lj": 255.2,"sh_vp": 0.9627,"sh_ua": 0.0295,"lisa": "NS","qt_q": "Q4","gini_q": "Q3","dist_q": "Q4","te_q": "Q5","vp_q": "Q5","ua_q": "Q1","pop": 8462,"assoc": 0.0,"norm": "fernando falcao"},{"mun": "Formosa da Serra Negra","lat": -7.234,"lon": -46.649,"qt": 0.0,"preco": 1.867,"gini": 0.5971,"te": 0.6846,"dist_lj": 304.9,"sh_vp": 0.6158,"sh_ua": 0.3426,"lisa": "NS","qt_q": "Q1","gini_q": "Q1","dist_q": "Q5","te_q": "Q1","vp_q": "Q3","ua_q": "Q3","pop": 11382,"assoc": 0.3,"norm": "formosa da serra negra"},{"mun": "Fortaleza dos Nogueiras","lat": -7.076,"lon": -46.131,"qt": 0.0,"preco": 1.867,"gini": 0.7326,"te": 0.6889,"dist_lj": 272.6,"sh_vp": 0.6909,"sh_ua": 0.2548,"lisa": "NS","qt_q": "Q1","gini_q": "Q2","dist_q": "Q4","te_q": "Q2","vp_q": "Q3","ua_q": "Q2","pop": 4546,"assoc": 0.0,"norm": "fortaleza dos nogueiras"},{"mun": "Fortuna","lat": -5.528,"lon": -43.697,"qt": 220.6,"preco": 1.867,"gini": 0.7744,"te": 0.7235,"dist_lj": 240.1,"sh_vp": 0.6858,"sh_ua": 0.2897,"lisa": "NS","qt_q": "Q4","gini_q": "Q3","dist_q": "Q3","te_q": "Q4","vp_q": "Q3","ua_q": "Q3","pop": 6520,"assoc": 2.6,"norm": "fortuna"},{"mun": "Godofredo Viana","lat": -1.416,"lon": -45.817,"qt": 0.0,"preco": 1.867,"gini": 0.5788,"te": 0.6954,"dist_lj": 361.6,"sh_vp": 0.7114,"sh_ua": 0.236,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q5","te_q": "Q2","vp_q": "Q4","ua_q": "Q2","pop": 2108,"assoc": 0.2,"norm": "godofredo viana"},{"mun": "Gon\u00e7alves Dias","lat": -4.556,"lon": -44.116,"qt": 277.9,"preco": 1.867,"gini": 0.6025,"te": 0.7274,"dist_lj": 174.2,"sh_vp": 0.6427,"sh_ua": 0.3374,"lisa": "NS","qt_q": "Q4","gini_q": "Q1","dist_q": "Q2","te_q": "Q5","vp_q": "Q3","ua_q": "Q3","pop": 9199,"assoc": 3.0,"norm": "goncalves dias"},{"mun": "Governador Archer","lat": -4.98,"lon": -44.381,"qt": 180.8,"preco": 1.867,"gini": 0.765,"te": 0.7236,"dist_lj": 148.6,"sh_vp": 0.6096,"sh_ua": 0.3593,"lisa": "NS","qt_q": "Q4","gini_q": "Q3","dist_q": "Q2","te_q": "Q4","vp_q": "Q3","ua_q": "Q3","pop": 3047,"assoc": 0.0,"norm": "governador archer"},{"mun": "Governador Edison Lob\u00e3o","lat": -5.558,"lon": -47.325,"qt": 0.0,"preco": 1.867,"gini": 0.751,"te": 0.6775,"dist_lj": 207.1,"sh_vp": 0.3207,"sh_ua": 0.5951,"lisa": "NS","qt_q": "Q1","gini_q": "Q2","dist_q": "Q3","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 4728,"assoc": 0.3,"norm": "governador edison lobao"},{"mun": "Governador Eug\u00eanio Barros","lat": -5.156,"lon": -44.111,"qt": 270.2,"preco": 1.867,"gini": 0.8876,"te": 0.7122,"dist_lj": 182.6,"sh_vp": 0.6861,"sh_ua": 0.2939,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q2","te_q": "Q3","vp_q": "Q3","ua_q": "Q3","pop": 9642,"assoc": 4.9,"norm": "governador eugenio barros"},{"mun": "Governador Luiz Rocha","lat": -5.298,"lon": -44.185,"qt": 45.5,"preco": 1.867,"gini": 0.7331,"te": 0.7145,"dist_lj": 180.4,"sh_vp": 0.7227,"sh_ua": 0.2578,"lisa": "NS","qt_q": "Q3","gini_q": "Q2","dist_q": "Q2","te_q": "Q3","vp_q": "Q4","ua_q": "Q3","pop": 2157,"assoc": 0.0,"norm": "governador luiz rocha"},{"mun": "Governador Newton Bello","lat": -3.341,"lon": -45.664,"qt": 158.6,"preco": 1.867,"gini": 0.6144,"te": 0.7393,"dist_lj": 147.2,"sh_vp": 0.1146,"sh_ua": 0.7885,"lisa": "NS","qt_q": "Q4","gini_q": "Q1","dist_q": "Q2","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 5722,"assoc": 2.6,"norm": "governador newton bello"},{"mun": "Governador Nunes Freire","lat": -3.55,"lon": -46.209,"qt": 0.0,"preco": 1.867,"gini": 0.6168,"te": 0.6773,"dist_lj": 137.0,"sh_vp": 0.1353,"sh_ua": 0.7813,"lisa": "NS","qt_q": "Q1","gini_q": "Q1","dist_q": "Q2","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 8004,"assoc": 4.0,"norm": "governador nunes freire"},{"mun": "Graja\u00fa","lat": -5.822,"lon": -46.138,"qt": 0.0,"preco": 1.867,"gini": 0.807,"te": 0.668,"dist_lj": 138.1,"sh_vp": 0.7407,"sh_ua": 0.2293,"lisa": "NS","qt_q": "Q1","gini_q": "Q3","dist_q": "Q2","te_q": "Q1","vp_q": "Q4","ua_q": "Q2","pop": 25730,"assoc": 2.6,"norm": "grajau"},{"mun": "Gra\u00e7a Aranha","lat": -4.046,"lon": -44.386,"qt": 409.5,"preco": 1.867,"gini": 0.6863,"te": 0.7315,"dist_lj": 159.5,"sh_vp": 0.6187,"sh_ua": 0.357,"lisa": "HH","qt_q": "Q5","gini_q": "Q2","dist_q": "Q2","te_q": "Q5","vp_q": "Q3","ua_q": "Q3","pop": 3194,"assoc": 0.2,"norm": "graca aranha"},{"mun": "Guimar\u00e3es","lat": -2.133,"lon": -44.598,"qt": 4.0,"preco": 1.867,"gini": 0.6224,"te": 0.7257,"dist_lj": 306.3,"sh_vp": 0.9918,"sh_ua": 0.0028,"lisa": "NS","qt_q": "Q2","gini_q": "Q1","dist_q": "Q5","te_q": "Q5","vp_q": "Q5","ua_q": "Q1","pop": 4847,"assoc": 0.2,"norm": "guimaraes"},{"mun": "Humberto de Campos","lat": -2.598,"lon": -43.453,"qt": 0.0,"preco": 1.867,"gini": 0.9647,"te": 0.6539,"dist_lj": 337.8,"sh_vp": 0.8731,"sh_ua": 0.1089,"lisa": "LL","qt_q": "Q1","gini_q": "Q5","dist_q": "Q5","te_q": "Q1","vp_q": "Q4","ua_q": "Q2","pop": 14580,"assoc": 0.3,"norm": "humberto de campos"},{"mun": "Icatu","lat": -2.776,"lon": -44.058,"qt": 0.0,"preco": 1.867,"gini": 0.8574,"te": 0.6975,"dist_lj": 276.9,"sh_vp": 0.5545,"sh_ua": 0.1962,"lisa": "NS","qt_q": "Q1","gini_q": "Q4","dist_q": "Q4","te_q": "Q2","vp_q": "Q2","ua_q": "Q2","pop": 15824,"assoc": 2.6,"norm": "icatu"},{"mun": "Igarap\u00e9 Grande","lat": -4.68,"lon": -44.944,"qt": 794.5,"preco": 1.867,"gini": 0.8628,"te": 0.7188,"dist_lj": 82.0,"sh_vp": 0.3094,"sh_ua": 0.6673,"lisa": "HH","qt_q": "Q5","gini_q": "Q4","dist_q": "Q1","te_q": "Q4","vp_q": "Q1","ua_q": "Q5","pop": 3805,"assoc": 2.3,"norm": "igarape grande"},{"mun": "Igarap\u00e9 do Meio","lat": -3.715,"lon": -45.226,"qt": 278.7,"preco": 1.867,"gini": 0.8555,"te": 0.7216,"dist_lj": 117.2,"sh_vp": 0.254,"sh_ua": 0.6661,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q1","te_q": "Q4","vp_q": "Q1","ua_q": "Q5","pop": 6706,"assoc": 4.1,"norm": "igarape do meio"},{"mun": "Imperatriz","lat": -5.527,"lon": -47.486,"qt": 6.4,"preco": 1.867,"gini": 0.8817,"te": 0.694,"dist_lj": 221.4,"sh_vp": 0.2578,"sh_ua": 0.6288,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q3","te_q": "Q2","vp_q": "Q1","ua_q": "Q5","pop": 11649,"assoc": 8.2,"norm": "imperatriz"},{"mun": "Itaipava do Graja\u00fa","lat": -5.964,"lon": -46.78,"qt": 3.1,"preco": 1.867,"gini": 0.5171,"te": 0.6798,"dist_lj": 188.6,"sh_vp": 0.6415,"sh_ua": 0.3373,"lisa": "NS","qt_q": "Q2","gini_q": "Q1","dist_q": "Q3","te_q": "Q1","vp_q": "Q3","ua_q": "Q3","pop": 8487,"assoc": 0.3,"norm": "itaipava do grajau"},{"mun": "Itapecuru Mirim","lat": -3.402,"lon": -44.36,"qt": 448.6,"preco": 1.867,"gini": 0.955,"te": 0.7169,"dist_lj": 203.2,"sh_vp": 0.7087,"sh_ua": 0.2613,"lisa": "NS","qt_q": "Q5","gini_q": "Q5","dist_q": "Q3","te_q": "Q4","vp_q": "Q4","ua_q": "Q3","pop": 24801,"assoc": 57.0,"norm": "itapecuru mirim"},{"mun": "Itinga do Maranh\u00e3o","lat": -4.437,"lon": -47.443,"qt": 0.0,"preco": 1.867,"gini": 0.8496,"te": 0.6815,"dist_lj": 196.6,"sh_vp": 0.3438,"sh_ua": 0.542,"lisa": "NS","qt_q": "Q1","gini_q": "Q4","dist_q": "Q3","te_q": "Q1","vp_q": "Q2","ua_q": "Q4","pop": 6066,"assoc": 24.0,"norm": "itinga do maranhao"},{"mun": "Jatob\u00e1","lat": -4.798,"lon": -43.672,"qt": 5.1,"preco": 1.867,"gini": 0.7417,"te": 0.6984,"dist_lj": 223.5,"sh_vp": 0.6802,"sh_ua": 0.2832,"lisa": "NS","qt_q": "Q2","gini_q": "Q2","dist_q": "Q3","te_q": "Q2","vp_q": "Q3","ua_q": "Q3","pop": 4194,"assoc": 0.0,"norm": "jatoba"},{"mun": "Jenipapo dos Vieiras","lat": -5.616,"lon": -45.524,"qt": 2.7,"preco": 1.867,"gini": 0.7299,"te": 0.6709,"dist_lj": 107.2,"sh_vp": 0.6901,"sh_ua": 0.2936,"lisa": "NS","qt_q": "Q2","gini_q": "Q2","dist_q": "Q1","te_q": "Q1","vp_q": "Q3","ua_q": "Q3","pop": 13872,"assoc": 0.0,"norm": "jenipapo dos vieiras"},{"mun": "Josel\u00e2ndia","lat": -4.77,"lon": -44.679,"qt": 1103.0,"preco": 1.867,"gini": 0.5276,"te": 0.7466,"dist_lj": 112.0,"sh_vp": 0.6859,"sh_ua": 0.2915,"lisa": "HH","qt_q": "Q5","gini_q": "Q1","dist_q": "Q1","te_q": "Q5","vp_q": "Q3","ua_q": "Q3","pop": 8232,"assoc": 0.7,"norm": "joselandia"},{"mun": "Jo\u00e3o Lisboa","lat": -5.446,"lon": -47.401,"qt": 1.8,"preco": 1.867,"gini": 0.744,"te": 0.6812,"dist_lj": 209.1,"sh_vp": 0.1508,"sh_ua": 0.7793,"lisa": "NS","qt_q": "Q2","gini_q": "Q2","dist_q": "Q3","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 6950,"assoc": 0.7,"norm": "joao lisboa"},{"mun": "Junco do Maranh\u00e3o","lat": -1.547,"lon": -45.726,"qt": 0.0,"preco": 1.867,"gini": 0.5447,"te": 0.6835,"dist_lj": 346.7,"sh_vp": 0.0953,"sh_ua": 0.8429,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q5","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 1859,"assoc": 3.5,"norm": "junco do maranhao"},{"mun": "Lago Verde","lat": -4.039,"lon": -45.431,"qt": 841.4,"preco": 1.867,"gini": 0.7942,"te": 0.7242,"dist_lj": 75.0,"sh_vp": 0.1197,"sh_ua": 0.8268,"lisa": "NS","qt_q": "Q5","gini_q": "Q3","dist_q": "Q1","te_q": "Q4","vp_q": "Q1","ua_q": "Q5","pop": 9753,"assoc": 11.7,"norm": "lago verde"},{"mun": "Lago da Pedra","lat": -4.609,"lon": -45.72,"qt": 1316.5,"preco": 1.867,"gini": 0.7426,"te": 0.7425,"dist_lj": 7.4,"sh_vp": 0.3822,"sh_ua": 0.56,"lisa": "HH","qt_q": "Q5","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 14183,"assoc": 0.2,"norm": "lago da pedra"},{"mun": "Lago do Junco","lat": -4.665,"lon": -45.684,"qt": 857.8,"preco": 1.867,"gini": 0.8029,"te": 0.7374,"dist_lj": 0.0,"sh_vp": 0.2834,"sh_ua": 0.6441,"lisa": "HH","qt_q": "Q5","gini_q": "Q3","dist_q": "Q1","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 5746,"assoc": 2.6,"norm": "lago do junco"},{"mun": "Lago dos Rodrigues","lat": -4.756,"lon": -45.54,"qt": 1268.8,"preco": 1.867,"gini": 0.8049,"te": 0.7318,"dist_lj": 18.9,"sh_vp": 0.3673,"sh_ua": 0.5998,"lisa": "HH","qt_q": "Q5","gini_q": "Q3","dist_q": "Q1","te_q": "Q5","vp_q": "Q2","ua_q": "Q5","pop": 3534,"assoc": 0.5,"norm": "lago dos rodrigues"},{"mun": "Lagoa Grande do Maranh\u00e3o","lat": -5.419,"lon": -45.571,"qt": 1.8,"preco": 1.867,"gini": 0.5227,"te": 0.687,"dist_lj": 84.8,"sh_vp": 0.4422,"sh_ua": 0.5326,"lisa": "NS","qt_q": "Q2","gini_q": "Q1","dist_q": "Q1","te_q": "Q1","vp_q": "Q2","ua_q": "Q4","pop": 4176,"assoc": 0.3,"norm": "lagoa grande do maranhao"},{"mun": "Lagoa do Mato","lat": -6.098,"lon": -43.913,"qt": 18.9,"preco": 1.867,"gini": 0.8591,"te": 0.7047,"dist_lj": 252.6,"sh_vp": 0.8583,"sh_ua": 0.1242,"lisa": "NS","qt_q": "Q3","gini_q": "Q4","dist_q": "Q4","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 5847,"assoc": 2.6,"norm": "lagoa do mato"},{"mun": "Lajeado Novo","lat": -5.819,"lon": -47.217,"qt": 0.0,"preco": 1.867,"gini": 0.5938,"te": 0.6861,"dist_lj": 212.8,"sh_vp": 0.4769,"sh_ua": 0.4653,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q3","te_q": "Q1","vp_q": "Q2","ua_q": "Q4","pop": 3532,"assoc": 5.3,"norm": "lajeado novo"},{"mun": "Lima Campos","lat": -4.756,"lon": -44.437,"qt": 322.8,"preco": 1.867,"gini": 0.5098,"te": 0.7314,"dist_lj": 138.6,"sh_vp": 0.6019,"sh_ua": 0.3769,"lisa": "HH","qt_q": "Q4","gini_q": "Q1","dist_q": "Q2","te_q": "Q5","vp_q": "Q3","ua_q": "Q3","pop": 4442,"assoc": 8.1,"norm": "lima campos"},{"mun": "Loreto","lat": -7.076,"lon": -45.137,"qt": 2.6,"preco": 1.867,"gini": 0.8478,"te": 0.7022,"dist_lj": 274.8,"sh_vp": 0.7983,"sh_ua": 0.1555,"lisa": "NS","qt_q": "Q2","gini_q": "Q4","dist_q": "Q4","te_q": "Q2","vp_q": "Q4","ua_q": "Q2","pop": 4764,"assoc": 0.2,"norm": "loreto"},{"mun": "Lu\u00eds Domingues","lat": -1.231,"lon": -45.779,"qt": 0.0,"preco": 1.867,"gini": 0.5164,"te": 0.7011,"dist_lj": 382.0,"sh_vp": 0.6836,"sh_ua": 0.2716,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q5","te_q": "Q2","vp_q": "Q3","ua_q": "Q3","pop": 974,"assoc": 0.0,"norm": "luis domingues"},{"mun": "Magalh\u00e3es de Almeida","lat": -3.401,"lon": -42.21,"qt": 6.2,"preco": 1.867,"gini": 0.9197,"te": 0.7063,"dist_lj": 410.2,"sh_vp": 0.705,"sh_ua": 0.1821,"lisa": "NS","qt_q": "Q2","gini_q": "Q5","dist_q": "Q5","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 6906,"assoc": 32.6,"norm": "magalhaes de almeida"},{"mun": "Maraca\u00e7um\u00e9","lat": -2.057,"lon": -45.954,"qt": 0.0,"preco": 1.867,"gini": 0.7898,"te": 0.6662,"dist_lj": 291.5,"sh_vp": 0.2009,"sh_ua": 0.7309,"lisa": "LL","qt_q": "Q1","gini_q": "Q3","dist_q": "Q4","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 3470,"assoc": 10.2,"norm": "maracacume"},{"mun": "Maraj\u00e1 do Sena","lat": -3.606,"lon": -45.287,"qt": 15.4,"preco": 1.867,"gini": 0.6624,"te": 0.7167,"dist_lj": 125.7,"sh_vp": 0.5386,"sh_ua": 0.4031,"lisa": "NS","qt_q": "Q3","gini_q": "Q1","dist_q": "Q1","te_q": "Q4","vp_q": "Q2","ua_q": "Q4","pop": 5927,"assoc": 0.5,"norm": "maraja do sena"},{"mun": "Maranh\u00e3ozinho","lat": -2.004,"lon": -45.722,"qt": 0.0,"preco": 1.867,"gini": 0.666,"te": 0.678,"dist_lj": 295.9,"sh_vp": 0.0749,"sh_ua": 0.8217,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q4","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 5666,"assoc": 2.8,"norm": "maranhaozinho"},{"mun": "Mata Roma","lat": -3.622,"lon": -43.114,"qt": 77.4,"preco": 1.867,"gini": 0.881,"te": 0.7055,"dist_lj": 307.7,"sh_vp": 0.9479,"sh_ua": 0.0456,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q5","te_q": "Q3","vp_q": "Q5","ua_q": "Q1","pop": 8204,"assoc": 5.1,"norm": "mata roma"},{"mun": "Matinha","lat": -3.094,"lon": -45.019,"qt": 60.0,"preco": 1.867,"gini": 0.7597,"te": 0.706,"dist_lj": 189.6,"sh_vp": 0.3684,"sh_ua": 0.5747,"lisa": "NS","qt_q": "Q3","gini_q": "Q2","dist_q": "Q3","te_q": "Q3","vp_q": "Q2","ua_q": "Q4","pop": 13380,"assoc": 2.3,"norm": "matinha"},{"mun": "Mat\u00f5es","lat": -6.116,"lon": -43.269,"qt": 105.2,"preco": 1.867,"gini": 0.9316,"te": 0.7166,"dist_lj": 312.3,"sh_vp": 0.8894,"sh_ua": 0.0944,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q5","te_q": "Q4","vp_q": "Q5","ua_q": "Q2","pop": 16348,"assoc": 0.2,"norm": "matoes"},{"mun": "Mat\u00f5es do Norte","lat": -3.898,"lon": -43.659,"qt": 63.6,"preco": 1.867,"gini": 0.896,"te": 0.7092,"dist_lj": 240.2,"sh_vp": 0.5142,"sh_ua": 0.4424,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q3","te_q": "Q3","vp_q": "Q2","ua_q": "Q4","pop": 9097,"assoc": 1.5,"norm": "matoes do norte"},{"mun": "Milagres do Maranh\u00e3o","lat": -5.039,"lon": -44.603,"qt": 58.5,"preco": 1.867,"gini": 0.9079,"te": 0.7082,"dist_lj": 126.8,"sh_vp": 0.929,"sh_ua": 0.0613,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q1","te_q": "Q3","vp_q": "Q5","ua_q": "Q1","pop": 6985,"assoc": 2.3,"norm": "milagres do maranhao"},{"mun": "Mirador","lat": -6.38,"lon": -44.361,"qt": 387.2,"preco": 1.867,"gini": 0.7792,"te": 0.7446,"dist_lj": 240.4,"sh_vp": 0.9551,"sh_ua": 0.0369,"lisa": "NS","qt_q": "Q5","gini_q": "Q3","dist_q": "Q3","te_q": "Q5","vp_q": "Q5","ua_q": "Q1","pop": 10376,"assoc": 0.2,"norm": "mirador"},{"mun": "Miranda do Norte","lat": -3.48,"lon": -44.57,"qt": 27.3,"preco": 1.867,"gini": 0.818,"te": 0.7,"dist_lj": 180.6,"sh_vp": 0.4848,"sh_ua": 0.476,"lisa": "NS","qt_q": "Q3","gini_q": "Q3","dist_q": "Q2","te_q": "Q2","vp_q": "Q2","ua_q": "Q4","pop": 4279,"assoc": 5.3,"norm": "miranda do norte"},{"mun": "Mirinzal","lat": -2.291,"lon": -45.046,"qt": 0.1,"preco": 1.867,"gini": 0.7598,"te": 0.6922,"dist_lj": 273.3,"sh_vp": 0.9795,"sh_ua": 0.0096,"lisa": "NS","qt_q": "Q2","gini_q": "Q2","dist_q": "Q4","te_q": "Q2","vp_q": "Q5","ua_q": "Q1","pop": 5067,"assoc": 24.2,"norm": "mirinzal"},{"mun": "Montes Altos","lat": -5.838,"lon": -47.06,"qt": 0.0,"preco": 1.867,"gini": 0.6127,"te": 0.6963,"dist_lj": 200.6,"sh_vp": 0.538,"sh_ua": 0.3739,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q3","te_q": "Q2","vp_q": "Q2","ua_q": "Q3","pop": 4257,"assoc": 4.9,"norm": "montes altos"},{"mun": "Mon\u00e7\u00e3o","lat": -3.476,"lon": -45.255,"qt": 429.5,"preco": 1.867,"gini": 0.8669,"te": 0.7265,"dist_lj": 140.5,"sh_vp": 0.2888,"sh_ua": 0.6303,"lisa": "NS","qt_q": "Q5","gini_q": "Q4","dist_q": "Q2","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 16509,"assoc": 11.0,"norm": "moncao"},{"mun": "Morros","lat": -2.868,"lon": -44.036,"qt": 0.0,"preco": 1.867,"gini": 0.3684,"te": 0.7097,"dist_lj": 270.8,"sh_vp": 0.7692,"sh_ua": 0.1671,"lisa": "NS","qt_q": "Q1","gini_q": "Q1","dist_q": "Q4","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 11025,"assoc": 19.4,"norm": "morros"},{"mun": "Nina Rodrigues","lat": -3.463,"lon": -43.944,"qt": 782.9,"preco": 1.867,"gini": 0.9178,"te": 0.7291,"dist_lj": 234.8,"sh_vp": 0.9158,"sh_ua": 0.0731,"lisa": "NS","qt_q": "Q5","gini_q": "Q5","dist_q": "Q3","te_q": "Q5","vp_q": "Q5","ua_q": "Q1","pop": 8328,"assoc": 4.0,"norm": "nina rodrigues"},{"mun": "Nova Colinas","lat": -6.883,"lon": -45.933,"qt": 5.3,"preco": 1.867,"gini": 0.6284,"te": 0.711,"dist_lj": 248.2,"sh_vp": 0.6485,"sh_ua": 0.2891,"lisa": "NS","qt_q": "Q2","gini_q": "Q1","dist_q": "Q4","te_q": "Q3","vp_q": "Q3","ua_q": "Q3","pop": 2698,"assoc": 0.2,"norm": "nova colinas"},{"mun": "Nova Iorque","lat": -6.759,"lon": -44.051,"qt": 5.6,"preco": 1.867,"gini": 0.8592,"te": 0.7167,"dist_lj": 294.7,"sh_vp": 0.9072,"sh_ua": 0.0681,"lisa": "NS","qt_q": "Q2","gini_q": "Q4","dist_q": "Q4","te_q": "Q4","vp_q": "Q5","ua_q": "Q1","pop": 1500,"assoc": 0.0,"norm": "nova iorque"},{"mun": "Nova Olinda do Maranh\u00e3o","lat": -2.924,"lon": -45.64,"qt": 0.0,"preco": 1.867,"gini": 0.6002,"te": 0.6889,"dist_lj": 193.7,"sh_vp": 0.5608,"sh_ua": 0.3838,"lisa": "NS","qt_q": "Q1","gini_q": "Q1","dist_q": "Q3","te_q": "Q2","vp_q": "Q2","ua_q": "Q3","pop": 5515,"assoc": 5.1,"norm": "nova olinda do maranhao"},{"mun": "Olho d'\u00c1gua das Cunh\u00e3s","lat": -4.15,"lon": -45.124,"qt": 648.0,"preco": 1.867,"gini": 0.8482,"te": 0.7194,"dist_lj": 84.5,"sh_vp": 0.0296,"sh_ua": 0.9313,"lisa": "HH","qt_q": "Q5","gini_q": "Q4","dist_q": "Q1","te_q": "Q4","vp_q": "Q1","ua_q": "Q5","pop": 8112,"assoc": 0.2,"norm": "olho d'agua das cunhas"},{"mun": "Olinda Nova do Maranh\u00e3o","lat": -3.236,"lon": -45.143,"qt": 43.8,"preco": 1.867,"gini": 0.7951,"te": 0.7077,"dist_lj": 169.9,"sh_vp": 0.5927,"sh_ua": 0.3562,"lisa": "NS","qt_q": "Q3","gini_q": "Q3","dist_q": "Q2","te_q": "Q3","vp_q": "Q3","ua_q": "Q3","pop": 7226,"assoc": 2.6,"norm": "olinda nova do maranhao"},{"mun": "Palmeir\u00e2ndia","lat": -2.951,"lon": -44.938,"qt": 256.5,"preco": 1.867,"gini": 0.8419,"te": 0.7294,"dist_lj": 207.8,"sh_vp": 0.7665,"sh_ua": 0.1825,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q3","te_q": "Q5","vp_q": "Q4","ua_q": "Q2","pop": 16502,"assoc": 2.5,"norm": "palmeirandia"},{"mun": "Paraibano","lat": -6.454,"lon": -43.979,"qt": 9.5,"preco": 1.867,"gini": 0.7888,"te": 0.7128,"dist_lj": 274.2,"sh_vp": 0.7733,"sh_ua": 0.1789,"lisa": "NS","qt_q": "Q3","gini_q": "Q3","dist_q": "Q4","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 4090,"assoc": 0.0,"norm": "paraibano"},{"mun": "Parnarama","lat": -5.677,"lon": -43.087,"qt": 129.2,"preco": 1.867,"gini": 0.9497,"te": 0.7131,"dist_lj": 308.8,"sh_vp": 0.7875,"sh_ua": 0.1904,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q5","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 18872,"assoc": 2.6,"norm": "parnarama"},{"mun": "Passagem Franca","lat": -6.171,"lon": -43.788,"qt": 34.7,"preco": 1.867,"gini": 0.8549,"te": 0.7188,"dist_lj": 268.5,"sh_vp": 0.8498,"sh_ua": 0.1236,"lisa": "NS","qt_q": "Q3","gini_q": "Q4","dist_q": "Q4","te_q": "Q4","vp_q": "Q4","ua_q": "Q2","pop": 6202,"assoc": 0.2,"norm": "passagem franca"},{"mun": "Pastos Bons","lat": -6.603,"lon": -44.073,"qt": 9.8,"preco": 1.867,"gini": 0.7364,"te": 0.7249,"dist_lj": 279.7,"sh_vp": 0.849,"sh_ua": 0.1025,"lisa": "NS","qt_q": "Q3","gini_q": "Q2","dist_q": "Q4","te_q": "Q4","vp_q": "Q4","ua_q": "Q2","pop": 5393,"assoc": 2.5,"norm": "pastos bons"},{"mun": "Paulino Neves","lat": -2.682,"lon": -42.56,"qt": 0.0,"preco": 1.867,"gini": 0.7198,"te": 0.6906,"dist_lj": 410.8,"sh_vp": 0.942,"sh_ua": 0.0353,"lisa": "NS","qt_q": "Q1","gini_q": "Q2","dist_q": "Q5","te_q": "Q2","vp_q": "Q5","ua_q": "Q1","pop": 10398,"assoc": 2.8,"norm": "paulino neves"},{"mun": "Paulo Ramos","lat": -4.494,"lon": -45.551,"qt": 1398.4,"preco": 1.867,"gini": 0.7394,"te": 0.7528,"dist_lj": 24.1,"sh_vp": 0.42,"sh_ua": 0.4974,"lisa": "HH","qt_q": "Q5","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 8957,"assoc": 0.3,"norm": "paulo ramos"},{"mun": "Pa\u00e7o do Lumiar","lat": -2.522,"lon": -44.101,"qt": 0.0,"preco": 1.867,"gini": 0.7993,"te": 0.6758,"dist_lj": 296.0,"sh_vp": 0.2131,"sh_ua": 0.6337,"lisa": "LL","qt_q": "Q1","gini_q": "Q3","dist_q": "Q4","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 8644,"assoc": 7.2,"norm": "paco do lumiar"},{"mun": "Pedreiras","lat": -4.567,"lon": -44.582,"qt": 2675.6,"preco": 1.867,"gini": 0.8129,"te": 0.7319,"dist_lj": 122.6,"sh_vp": 0.4441,"sh_ua": 0.5218,"lisa": "HH","qt_q": "Q5","gini_q": "Q3","dist_q": "Q1","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 6316,"assoc": 2.5,"norm": "pedreiras"},{"mun": "Pedro do Ros\u00e1rio","lat": -3.029,"lon": -45.364,"qt": 66.8,"preco": 1.867,"gini": 0.8009,"te": 0.7198,"dist_lj": 185.3,"sh_vp": 0.4347,"sh_ua": 0.4955,"lisa": "NS","qt_q": "Q4","gini_q": "Q3","dist_q": "Q3","te_q": "Q4","vp_q": "Q2","ua_q": "Q4","pop": 16574,"assoc": 0.7,"norm": "pedro do rosario"},{"mun": "Penalva","lat": -3.322,"lon": -45.178,"qt": 755.0,"preco": 1.867,"gini": 0.8248,"te": 0.7274,"dist_lj": 159.5,"sh_vp": 0.4854,"sh_ua": 0.4636,"lisa": "NS","qt_q": "Q5","gini_q": "Q4","dist_q": "Q2","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 17383,"assoc": 17.1,"norm": "penalva"},{"mun": "Peri Mirim","lat": -3.545,"lon": -44.845,"qt": 41.5,"preco": 1.867,"gini": 0.8126,"te": 0.7212,"dist_lj": 155.5,"sh_vp": 0.8323,"sh_ua": 0.1215,"lisa": "NS","qt_q": "Q3","gini_q": "Q3","dist_q": "Q2","te_q": "Q4","vp_q": "Q4","ua_q": "Q2","pop": 8510,"assoc": 0.0,"norm": "peri mirim"},{"mun": "Peritor\u00f3","lat": -4.38,"lon": -44.403,"qt": 343.2,"preco": 1.867,"gini": 0.9449,"te": 0.7141,"dist_lj": 145.5,"sh_vp": 0.68,"sh_ua": 0.2958,"lisa": "HH","qt_q": "Q4","gini_q": "Q5","dist_q": "Q2","te_q": "Q3","vp_q": "Q3","ua_q": "Q3","pop": 9487,"assoc": 26.7,"norm": "peritoro"},{"mun": "Pindar\u00e9-Mirim","lat": -3.612,"lon": -45.348,"qt": 217.2,"preco": 1.867,"gini": 0.8845,"te": 0.7217,"dist_lj": 122.9,"sh_vp": 0.0926,"sh_ua": 0.782,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q1","te_q": "Q4","vp_q": "Q1","ua_q": "Q5","pop": 9112,"assoc": 2.6,"norm": "pindare-mirim"},{"mun": "Pinheiro","lat": -2.523,"lon": -45.082,"qt": 199.8,"preco": 1.867,"gini": 0.8584,"te": 0.7191,"dist_lj": 247.4,"sh_vp": 0.6921,"sh_ua": 0.2593,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q4","te_q": "Q4","vp_q": "Q3","ua_q": "Q3","pop": 29044,"assoc": 43.4,"norm": "pinheiro"},{"mun": "Pio XII","lat": -3.893,"lon": -45.179,"qt": 585.8,"preco": 1.867,"gini": 0.7118,"te": 0.7421,"dist_lj": 102.5,"sh_vp": 0.4606,"sh_ua": 0.4554,"lisa": "HH","qt_q": "Q5","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 9485,"assoc": 3.5,"norm": "pio xii"},{"mun": "Pirapemas","lat": -3.671,"lon": -44.227,"qt": 725.7,"preco": 1.867,"gini": 0.8502,"te": 0.7269,"dist_lj": 195.8,"sh_vp": 0.6887,"sh_ua": 0.2909,"lisa": "HH","qt_q": "Q5","gini_q": "Q4","dist_q": "Q3","te_q": "Q5","vp_q": "Q3","ua_q": "Q3","pop": 5906,"assoc": 5.8,"norm": "pirapemas"},{"mun": "Porto Franco","lat": -6.337,"lon": -47.398,"qt": 0.0,"preco": 1.867,"gini": 0.7161,"te": 0.6773,"dist_lj": 265.6,"sh_vp": 0.3617,"sh_ua": 0.5731,"lisa": "LL","qt_q": "Q1","gini_q": "Q2","dist_q": "Q4","te_q": "Q1","vp_q": "Q2","ua_q": "Q4","pop": 4634,"assoc": 4.6,"norm": "porto franco"},{"mun": "Porto Rico do Maranh\u00e3o","lat": -3.393,"lon": -44.699,"qt": 0.0,"preco": 1.867,"gini": 0.4998,"te": 0.7032,"dist_lj": 178.7,"sh_vp": 0.9449,"sh_ua": 0.0298,"lisa": "NS","qt_q": "Q1","gini_q": "Q1","dist_q": "Q2","te_q": "Q3","vp_q": "Q5","ua_q": "Q1","pop": 3520,"assoc": 4.8,"norm": "porto rico do maranhao"},{"mun": "Po\u00e7\u00e3o de Pedras","lat": -5.104,"lon": -44.953,"qt": 2191.8,"preco": 1.867,"gini": 0.757,"te": 0.7346,"dist_lj": 94.6,"sh_vp": 0.5008,"sh_ua": 0.4736,"lisa": "HH","qt_q": "Q5","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 9697,"assoc": 2.5,"norm": "pocao de pedras"},{"mun": "Presidente Dutra","lat": -5.291,"lon": -44.487,"qt": 227.8,"preco": 1.867,"gini": 0.7726,"te": 0.6995,"dist_lj": 149.8,"sh_vp": 0.3404,"sh_ua": 0.6439,"lisa": "NS","qt_q": "Q4","gini_q": "Q3","dist_q": "Q2","te_q": "Q2","vp_q": "Q2","ua_q": "Q5","pop": 12560,"assoc": 7.4,"norm": "presidente dutra"},{"mun": "Presidente Juscelino","lat": -3.259,"lon": -44.058,"qt": 0.0,"preco": 1.867,"gini": 0.4906,"te": 0.7172,"dist_lj": 238.7,"sh_vp": 0.6159,"sh_ua": 0.1952,"lisa": "NS","qt_q": "Q1","gini_q": "Q1","dist_q": "Q3","te_q": "Q4","vp_q": "Q3","ua_q": "Q2","pop": 7075,"assoc": 0.3,"norm": "presidente juscelino"},{"mun": "Presidente M\u00e9dici","lat": -3.876,"lon": -45.895,"qt": 59.0,"preco": 1.867,"gini": 0.5545,"te": 0.733,"dist_lj": 90.8,"sh_vp": 0.1938,"sh_ua": 0.7175,"lisa": "NS","qt_q": "Q3","gini_q": "Q1","dist_q": "Q1","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 1454,"assoc": 12.5,"norm": "presidente medici"},{"mun": "Presidente Sarney","lat": -3.736,"lon": -45.432,"qt": 114.8,"preco": 1.867,"gini": 0.6908,"te": 0.7305,"dist_lj": 107.0,"sh_vp": 0.6863,"sh_ua": 0.2611,"lisa": "NS","qt_q": "Q4","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q3","ua_q": "Q3","pop": 9803,"assoc": 2.6,"norm": "presidente sarney"},{"mun": "Presidente Vargas","lat": -3.416,"lon": -44.088,"qt": 357.2,"preco": 1.867,"gini": 0.8287,"te": 0.7279,"dist_lj": 225.0,"sh_vp": 0.8914,"sh_ua": 0.0929,"lisa": "NS","qt_q": "Q5","gini_q": "Q4","dist_q": "Q3","te_q": "Q5","vp_q": "Q5","ua_q": "Q1","pop": 5828,"assoc": 7.7,"norm": "presidente vargas"},{"mun": "Primeira Cruz","lat": -2.509,"lon": -43.433,"qt": 0.0,"preco": 1.867,"gini": 0.802,"te": 0.6706,"dist_lj": 346.2,"sh_vp": 0.9619,"sh_ua": 0.0286,"lisa": "LL","qt_q": "Q1","gini_q": "Q3","dist_q": "Q5","te_q": "Q1","vp_q": "Q5","ua_q": "Q1","pop": 9625,"assoc": 0.5,"norm": "primeira cruz"},{"mun": "Raposa","lat": -2.424,"lon": -44.099,"qt": 0.0,"preco": 1.867,"gini": 0.6545,"te": 0.6893,"dist_lj": 305.0,"sh_vp": 0.4179,"sh_ua": 0.4718,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q5","te_q": "Q2","vp_q": "Q2","ua_q": "Q4","pop": 3138,"assoc": 0.5,"norm": "raposa"},{"mun": "Riach\u00e3o","lat": -7.36,"lon": -46.617,"qt": 1.8,"preco": 1.867,"gini": 0.7724,"te": 0.6902,"dist_lj": 316.9,"sh_vp": 0.6445,"sh_ua": 0.3075,"lisa": "NS","qt_q": "Q2","gini_q": "Q3","dist_q": "Q5","te_q": "Q2","vp_q": "Q3","ua_q": "Q3","pop": 10336,"assoc": 5.3,"norm": "riachao"},{"mun": "Ribamar Fiquene","lat": -5.977,"lon": -47.39,"qt": 0.0,"preco": 1.867,"gini": 0.7933,"te": 0.6774,"dist_lj": 238.7,"sh_vp": 0.2821,"sh_ua": 0.6324,"lisa": "LL","qt_q": "Q1","gini_q": "Q3","dist_q": "Q3","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 3631,"assoc": 0.2,"norm": "ribamar fiquene"},{"mun": "Ros\u00e1rio","lat": -2.939,"lon": -44.253,"qt": 27.0,"preco": 1.867,"gini": 0.8098,"te": 0.7095,"dist_lj": 249.1,"sh_vp": 0.7738,"sh_ua": 0.1623,"lisa": "NS","qt_q": "Q3","gini_q": "Q3","dist_q": "Q4","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 13897,"assoc": 10.2,"norm": "rosario"},{"mun": "Samba\u00edba","lat": -7.14,"lon": -45.345,"qt": 0.6,"preco": 1.867,"gini": 0.8048,"te": 0.7022,"dist_lj": 277.7,"sh_vp": 0.8307,"sh_ua": 0.121,"lisa": "NS","qt_q": "Q2","gini_q": "Q3","dist_q": "Q4","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 2646,"assoc": 0.2,"norm": "sambaiba"},{"mun": "Santa Filomena do Maranh\u00e3o","lat": -7.076,"lon": -45.915,"qt": 11.5,"preco": 1.867,"gini": 0.6441,"te": 0.6923,"dist_lj": 269.3,"sh_vp": 0.4949,"sh_ua": 0.4862,"lisa": "NS","qt_q": "Q3","gini_q": "Q1","dist_q": "Q4","te_q": "Q2","vp_q": "Q2","ua_q": "Q4","pop": 4531,"assoc": 0.2,"norm": "santa filomena do maranhao"},{"mun": "Santa Helena","lat": -2.229,"lon": -45.3,"qt": 41.0,"preco": 1.867,"gini": 0.9274,"te": 0.7002,"dist_lj": 274.2,"sh_vp": 0.531,"sh_ua": 0.424,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q4","te_q": "Q2","vp_q": "Q2","ua_q": "Q4","pop": 20315,"assoc": 2.6,"norm": "santa helena"},{"mun": "Santa In\u00eas","lat": -3.668,"lon": -45.38,"qt": 129.8,"preco": 1.867,"gini": 0.8754,"te": 0.7248,"dist_lj": 115.9,"sh_vp": 0.0763,"sh_ua": 0.8097,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q1","te_q": "Q4","vp_q": "Q1","ua_q": "Q5","pop": 7474,"assoc": 1.2,"norm": "santa ines"},{"mun": "Santa Luzia","lat": -4.04,"lon": -45.81,"qt": 415.7,"preco": 1.867,"gini": 0.7238,"te": 0.7414,"dist_lj": 70.9,"sh_vp": 0.2364,"sh_ua": 0.6316,"lisa": "NS","qt_q": "Q5","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 35687,"assoc": 40.7,"norm": "santa luzia"},{"mun": "Santa Luzia do Paru\u00e1","lat": -3.029,"lon": -45.796,"qt": 5.3,"preco": 1.867,"gini": 0.718,"te": 0.6927,"dist_lj": 182.3,"sh_vp": 0.1272,"sh_ua": 0.769,"lisa": "NS","qt_q": "Q2","gini_q": "Q2","dist_q": "Q2","te_q": "Q2","vp_q": "Q1","ua_q": "Q5","pop": 7072,"assoc": 7.6,"norm": "santa luzia do parua"},{"mun": "Santa Quit\u00e9ria do Maranh\u00e3o","lat": -4.072,"lon": -44.678,"qt": 648.9,"preco": 1.867,"gini": 0.9697,"te": 0.7319,"dist_lj": 129.6,"sh_vp": 0.9194,"sh_ua": 0.068,"lisa": "HH","qt_q": "Q5","gini_q": "Q5","dist_q": "Q1","te_q": "Q5","vp_q": "Q5","ua_q": "Q1","pop": 11848,"assoc": 0.0,"norm": "santa quiteria do maranhao"},{"mun": "Santa Rita","lat": -3.162,"lon": -44.328,"qt": 8.3,"preco": 1.867,"gini": 0.9476,"te": 0.6885,"dist_lj": 224.9,"sh_vp": 0.4818,"sh_ua": 0.4291,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q3","te_q": "Q2","vp_q": "Q2","ua_q": "Q4","pop": 18909,"assoc": 5.6,"norm": "santa rita"},{"mun": "Santana do Maranh\u00e3o","lat": -3.06,"lon": -43.361,"qt": 0.0,"preco": 1.867,"gini": 0.5343,"te": 0.6959,"dist_lj": 313.5,"sh_vp": 0.9103,"sh_ua": 0.0667,"lisa": "NS","qt_q": "Q1","gini_q": "Q1","dist_q": "Q5","te_q": "Q2","vp_q": "Q5","ua_q": "Q1","pop": 8672,"assoc": 1.5,"norm": "santana do maranhao"},{"mun": "Santo Amaro do Maranh\u00e3o","lat": -2.529,"lon": -43.308,"qt": 0.0,"preco": 1.867,"gini": 0.9659,"te": 0.6689,"dist_lj": 354.9,"sh_vp": 0.9709,"sh_ua": 0.0178,"lisa": "LL","qt_q": "Q1","gini_q": "Q5","dist_q": "Q5","te_q": "Q1","vp_q": "Q5","ua_q": "Q1","pop": 8924,"assoc": 4.8,"norm": "santo amaro do maranhao"},{"mun": "Santo Ant\u00f4nio dos Lopes","lat": -4.884,"lon": -44.357,"qt": 814.7,"preco": 1.867,"gini": 0.7988,"te": 0.7238,"dist_lj": 149.0,"sh_vp": 0.7001,"sh_ua": 0.2842,"lisa": "NS","qt_q": "Q5","gini_q": "Q3","dist_q": "Q2","te_q": "Q4","vp_q": "Q4","ua_q": "Q3","pop": 7648,"assoc": 0.2,"norm": "santo antonio dos lopes"},{"mun": "Satubinha","lat": -4.37,"lon": -45.52,"qt": 528.2,"preco": 1.867,"gini": 0.7072,"te": 0.7415,"dist_lj": 37.5,"sh_vp": 0.1269,"sh_ua": 0.7668,"lisa": "NS","qt_q": "Q5","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 5944,"assoc": 0.2,"norm": "satubinha"},{"mun": "Senador Alexandre Costa","lat": -5.561,"lon": -44.741,"qt": 97.5,"preco": 1.867,"gini": 0.8898,"te": 0.7079,"dist_lj": 144.3,"sh_vp": 0.7339,"sh_ua": 0.25,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q2","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 4013,"assoc": 0.0,"norm": "senador alexandre costa"},{"mun": "Senador La Rocque","lat": -5.515,"lon": -47.233,"qt": 0.0,"preco": 1.867,"gini": 0.8257,"te": 0.6646,"dist_lj": 195.9,"sh_vp": 0.2134,"sh_ua": 0.7137,"lisa": "NS","qt_q": "Q1","gini_q": "Q4","dist_q": "Q3","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 5957,"assoc": 3.0,"norm": "senador la rocque"},{"mun": "Serrano do Maranh\u00e3o","lat": -1.935,"lon": -45.703,"qt": 1.0,"preco": 1.867,"gini": 0.8403,"te": 0.6842,"dist_lj": 303.6,"sh_vp": 0.9738,"sh_ua": 0.018,"lisa": "LL","qt_q": "Q2","gini_q": "Q4","dist_q": "Q5","te_q": "Q1","vp_q": "Q5","ua_q": "Q1","pop": 6048,"assoc": 3.5,"norm": "serrano do maranhao"},{"mun": "Sucupira do Norte","lat": -6.473,"lon": -44.175,"qt": 16.8,"preco": 1.867,"gini": 0.819,"te": 0.723,"dist_lj": 261.4,"sh_vp": 0.8904,"sh_ua": 0.0793,"lisa": "NS","qt_q": "Q3","gini_q": "Q4","dist_q": "Q4","te_q": "Q4","vp_q": "Q5","ua_q": "Q1","pop": 4819,"assoc": 0.0,"norm": "sucupira do norte"},{"mun": "Sucupira do Riach\u00e3o","lat": -7.034,"lon": -46.112,"qt": 11.4,"preco": 1.867,"gini": 0.7888,"te": 0.7231,"dist_lj": 267.6,"sh_vp": 0.9325,"sh_ua": 0.0483,"lisa": "NS","qt_q": "Q3","gini_q": "Q3","dist_q": "Q4","te_q": "Q4","vp_q": "Q5","ua_q": "Q1","pop": 2136,"assoc": 0.2,"norm": "sucupira do riachao"},{"mun": "S\u00e3o Benedito do Rio Preto","lat": -3.324,"lon": -43.518,"qt": 178.4,"preco": 1.867,"gini": 0.9589,"te": 0.7154,"dist_lj": 282.8,"sh_vp": 0.9601,"sh_ua": 0.035,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q4","te_q": "Q4","vp_q": "Q5","ua_q": "Q1","pop": 6488,"assoc": 27.8,"norm": "sao benedito do rio preto"},{"mun": "S\u00e3o Bento","lat": -2.7,"lon": -44.823,"qt": 6.4,"preco": 1.867,"gini": 0.8821,"te": 0.6873,"dist_lj": 238.5,"sh_vp": 0.828,"sh_ua": 0.1366,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q3","te_q": "Q1","vp_q": "Q4","ua_q": "Q2","pop": 18311,"assoc": 2.8,"norm": "sao bento"},{"mun": "S\u00e3o Bernardo","lat": -3.358,"lon": -42.425,"qt": 30.2,"preco": 1.867,"gini": 0.9457,"te": 0.7102,"dist_lj": 389.6,"sh_vp": 0.8954,"sh_ua": 0.0785,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q5","te_q": "Q3","vp_q": "Q5","ua_q": "Q1","pop": 13932,"assoc": 2.3,"norm": "sao bernardo"},{"mun": "S\u00e3o Domingos do Azeit\u00e3o","lat": -6.765,"lon": -44.654,"qt": 1.0,"preco": 1.867,"gini": 0.8957,"te": 0.6969,"dist_lj": 259.8,"sh_vp": 0.9065,"sh_ua": 0.0651,"lisa": "NS","qt_q": "Q2","gini_q": "Q5","dist_q": "Q4","te_q": "Q2","vp_q": "Q5","ua_q": "Q1","pop": 2281,"assoc": 0.0,"norm": "sao domingos do azeitao"},{"mun": "S\u00e3o Domingos do Maranh\u00e3o","lat": -5.583,"lon": -44.378,"qt": 84.8,"preco": 1.867,"gini": 0.7899,"te": 0.7036,"dist_lj": 177.0,"sh_vp": 0.4896,"sh_ua": 0.4864,"lisa": "NS","qt_q": "Q4","gini_q": "Q3","dist_q": "Q2","te_q": "Q3","vp_q": "Q2","ua_q": "Q4","pop": 15781,"assoc": 0.0,"norm": "sao domingos do maranhao"},{"mun": "S\u00e3o Francisco do Brej\u00e3o","lat": -5.112,"lon": -47.143,"qt": 0.0,"preco": 1.867,"gini": 0.7617,"te": 0.6782,"dist_lj": 169.1,"sh_vp": 0.1061,"sh_ua": 0.7819,"lisa": "NS","qt_q": "Q1","gini_q": "Q3","dist_q": "Q2","te_q": "Q1","vp_q": "Q1","ua_q": "Q5","pop": 4651,"assoc": 0.2,"norm": "sao francisco do brejao"},{"mun": "S\u00e3o Francisco do Maranh\u00e3o","lat": -6.261,"lon": -42.902,"qt": 13.6,"preco": 1.867,"gini": 0.8105,"te": 0.7129,"dist_lj": 355.4,"sh_vp": 0.9352,"sh_ua": 0.0508,"lisa": "NS","qt_q": "Q3","gini_q": "Q3","dist_q": "Q5","te_q": "Q3","vp_q": "Q5","ua_q": "Q1","pop": 7818,"assoc": 0.0,"norm": "sao francisco do maranhao"},{"mun": "S\u00e3o F\u00e9lix de Balsas","lat": -7.529,"lon": -44.773,"qt": 4.2,"preco": 1.867,"gini": 0.791,"te": 0.7127,"dist_lj": 334.0,"sh_vp": 0.8387,"sh_ua": 0.1294,"lisa": "NS","qt_q": "Q2","gini_q": "Q3","dist_q": "Q5","te_q": "Q3","vp_q": "Q4","ua_q": "Q2","pop": 2803,"assoc": 0.0,"norm": "sao felix de balsas"},{"mun": "S\u00e3o Jos\u00e9 de Ribamar","lat": -2.559,"lon": -44.058,"qt": 0.0,"preco": 1.867,"gini": 0.73,"te": 0.6727,"dist_lj": 295.6,"sh_vp": 0.482,"sh_ua": 0.4064,"lisa": "LL","qt_q": "Q1","gini_q": "Q2","dist_q": "Q4","te_q": "Q1","vp_q": "Q2","ua_q": "Q4","pop": 41115,"assoc": 2.8,"norm": "sao jose de ribamar"},{"mun": "S\u00e3o Jos\u00e9 dos Bas\u00edlios","lat": -5.124,"lon": -44.133,"qt": 316.2,"preco": 1.867,"gini": 0.6154,"te": 0.7254,"dist_lj": 179.3,"sh_vp": 0.5855,"sh_ua": 0.3978,"lisa": "NS","qt_q": "Q4","gini_q": "Q1","dist_q": "Q2","te_q": "Q4","vp_q": "Q3","ua_q": "Q4","pop": 4257,"assoc": 0.0,"norm": "sao jose dos basilios"},{"mun": "S\u00e3o Jo\u00e3o Batista","lat": -2.954,"lon": -44.798,"qt": 29.6,"preco": 1.867,"gini": 0.832,"te": 0.7085,"dist_lj": 214.1,"sh_vp": 0.5378,"sh_ua": 0.3774,"lisa": "NS","qt_q": "Q3","gini_q": "Q4","dist_q": "Q3","te_q": "Q3","vp_q": "Q2","ua_q": "Q3","pop": 13093,"assoc": 0.2,"norm": "sao joao batista"},{"mun": "S\u00e3o Jo\u00e3o do Car\u00fa","lat": -3.867,"lon": -46.217,"qt": 122.2,"preco": 1.867,"gini": 0.615,"te": 0.749,"dist_lj": 106.6,"sh_vp": 0.3712,"sh_ua": 0.4733,"lisa": "NS","qt_q": "Q4","gini_q": "Q1","dist_q": "Q1","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 5683,"assoc": 4.6,"norm": "sao joao do caru"},{"mun": "S\u00e3o Jo\u00e3o do Para\u00edso","lat": -6.399,"lon": -47.261,"qt": 0.0,"preco": 1.867,"gini": 0.6092,"te": 0.689,"dist_lj": 260.1,"sh_vp": 0.4936,"sh_ua": 0.4498,"lisa": "LL","qt_q": "Q1","gini_q": "Q1","dist_q": "Q4","te_q": "Q2","vp_q": "Q2","ua_q": "Q4","pop": 4682,"assoc": 0.8,"norm": "sao joao do paraiso"},{"mun": "S\u00e3o Jo\u00e3o do Soter","lat": -4.775,"lon": -44.065,"qt": 380.0,"preco": 1.867,"gini": 0.9375,"te": 0.7175,"dist_lj": 179.8,"sh_vp": 0.8526,"sh_ua": 0.1353,"lisa": "NS","qt_q": "Q5","gini_q": "Q5","dist_q": "Q2","te_q": "Q4","vp_q": "Q4","ua_q": "Q2","pop": 9826,"assoc": 16.6,"norm": "sao joao do soter"},{"mun": "S\u00e3o Jo\u00e3o dos Patos","lat": -6.495,"lon": -43.707,"qt": 7.4,"preco": 1.867,"gini": 0.7581,"te": 0.7181,"dist_lj": 298.8,"sh_vp": 0.8656,"sh_ua": 0.0974,"lisa": "NS","qt_q": "Q3","gini_q": "Q2","dist_q": "Q4","te_q": "Q4","vp_q": "Q4","ua_q": "Q2","pop": 3674,"assoc": 9.2,"norm": "sao joao dos patos"},{"mun": "S\u00e3o Lu\u00eds","lat": -2.529,"lon": -44.303,"qt": 0.0,"preco": 1.867,"gini": 0.8111,"te": 0.673,"dist_lj": 282.7,"sh_vp": 0.579,"sh_ua": 0.3107,"lisa": "LL","qt_q": "Q1","gini_q": "Q3","dist_q": "Q4","te_q": "Q1","vp_q": "Q3","ua_q": "Q3","pop": 21996,"assoc": 23.9,"norm": "sao luis"},{"mun": "S\u00e3o Lu\u00eds Gonzaga do Maranh\u00e3o","lat": -4.703,"lon": -43.94,"qt": 1372.3,"preco": 1.867,"gini": 0.7279,"te": 0.7313,"dist_lj": 193.3,"sh_vp": 0.4508,"sh_ua": 0.5204,"lisa": "NS","qt_q": "Q5","gini_q": "Q2","dist_q": "Q3","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 10888,"assoc": 10.0,"norm": "sao luis gonzaga do maranhao"},{"mun": "S\u00e3o Mateus do Maranh\u00e3o","lat": -4.024,"lon": -44.458,"qt": 324.6,"preco": 1.867,"gini": 0.8452,"te": 0.7137,"dist_lj": 153.5,"sh_vp": 0.3223,"sh_ua": 0.644,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q2","te_q": "Q3","vp_q": "Q1","ua_q": "Q5","pop": 10150,"assoc": 0.0,"norm": "sao mateus do maranhao"},{"mun": "S\u00e3o Pedro da \u00c1gua Branca","lat": -5.08,"lon": -47.079,"qt": 7.9,"preco": 1.867,"gini": 0.8036,"te": 0.7113,"dist_lj": 161.3,"sh_vp": 0.2037,"sh_ua": 0.6653,"lisa": "NS","qt_q": "Q3","gini_q": "Q3","dist_q": "Q2","te_q": "Q3","vp_q": "Q1","ua_q": "Q5","pop": 2102,"assoc": 0.0,"norm": "sao pedro da agua branca"},{"mun": "S\u00e3o Pedro dos Crentes","lat": -7.274,"lon": -46.006,"qt": 0.0,"preco": 1.867,"gini": 0.6388,"te": 0.6879,"dist_lj": 292.3,"sh_vp": 0.6002,"sh_ua": 0.3531,"lisa": "NS","qt_q": "Q1","gini_q": "Q1","dist_q": "Q4","te_q": "Q2","vp_q": "Q3","ua_q": "Q3","pop": 2447,"assoc": 0.3,"norm": "sao pedro dos crentes"},{"mun": "S\u00e3o Raimundo das Mangabeiras","lat": -7.016,"lon": -45.487,"qt": 9.7,"preco": 1.867,"gini": 0.7983,"te": 0.7162,"dist_lj": 262.3,"sh_vp": 0.8607,"sh_ua": 0.0975,"lisa": "NS","qt_q": "Q3","gini_q": "Q3","dist_q": "Q4","te_q": "Q4","vp_q": "Q4","ua_q": "Q2","pop": 4916,"assoc": 0.7,"norm": "sao raimundo das mangabeiras"},{"mun": "S\u00e3o Raimundo do Doca Bezerra","lat": -3.76,"lon": -45.818,"qt": 1.5,"preco": 1.867,"gini": 0.5158,"te": 0.6821,"dist_lj": 101.7,"sh_vp": 0.5646,"sh_ua": 0.4123,"lisa": "NS","qt_q": "Q2","gini_q": "Q1","dist_q": "Q1","te_q": "Q1","vp_q": "Q3","ua_q": "Q4","pop": 3916,"assoc": 2.8,"norm": "sao raimundo do doca bezerra"},{"mun": "S\u00e3o Roberto","lat": -4.436,"lon": -44.928,"qt": 11.9,"preco": 1.867,"gini": 0.6137,"te": 0.6986,"dist_lj": 87.6,"sh_vp": 0.5841,"sh_ua": 0.3949,"lisa": "NS","qt_q": "Q3","gini_q": "Q1","dist_q": "Q1","te_q": "Q2","vp_q": "Q3","ua_q": "Q4","pop": 2377,"assoc": 0.0,"norm": "sao roberto"},{"mun": "S\u00e3o Vicente Ferrer","lat": -3.567,"lon": -44.888,"qt": 7.2,"preco": 1.867,"gini": 0.8261,"te": 0.6941,"dist_lj": 150.7,"sh_vp": 0.6761,"sh_ua": 0.256,"lisa": "NS","qt_q": "Q3","gini_q": "Q4","dist_q": "Q2","te_q": "Q2","vp_q": "Q3","ua_q": "Q3","pop": 14390,"assoc": 0.3,"norm": "sao vicente ferrer"},{"mun": "S\u00edtio Novo","lat": -5.849,"lon": -46.597,"qt": 7.5,"preco": 1.867,"gini": 0.6282,"te": 0.7089,"dist_lj": 166.0,"sh_vp": 0.573,"sh_ua": 0.3731,"lisa": "NS","qt_q": "Q3","gini_q": "Q1","dist_q": "Q2","te_q": "Q3","vp_q": "Q3","ua_q": "Q3","pop": 11391,"assoc": 16.5,"norm": "sitio novo"},{"mun": "Tasso Fragoso","lat": -8.468,"lon": -45.759,"qt": 0.0,"preco": 1.867,"gini": 0.8622,"te": 0.6918,"dist_lj": 423.0,"sh_vp": 0.934,"sh_ua": 0.0512,"lisa": "NS","qt_q": "Q1","gini_q": "Q4","dist_q": "Q5","te_q": "Q2","vp_q": "Q5","ua_q": "Q1","pop": 2826,"assoc": 0.0,"norm": "tasso fragoso"},{"mun": "Timbiras","lat": -4.253,"lon": -43.942,"qt": 530.3,"preco": 1.867,"gini": 0.9041,"te": 0.7189,"dist_lj": 198.5,"sh_vp": 0.8839,"sh_ua": 0.1085,"lisa": "HH","qt_q": "Q5","gini_q": "Q5","dist_q": "Q3","te_q": "Q4","vp_q": "Q5","ua_q": "Q2","pop": 8577,"assoc": 6.3,"norm": "timbiras"},{"mun": "Timon","lat": -5.094,"lon": -42.837,"qt": 94.8,"preco": 1.867,"gini": 0.9062,"te": 0.7224,"dist_lj": 319.0,"sh_vp": 0.8678,"sh_ua": 0.1002,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q5","te_q": "Q4","vp_q": "Q4","ua_q": "Q2","pop": 19237,"assoc": 4.1,"norm": "timon"},{"mun": "Trizidela do Vale","lat": -5.113,"lon": -44.74,"qt": 600.6,"preco": 1.867,"gini": 0.7347,"te": 0.7354,"dist_lj": 115.8,"sh_vp": 0.5088,"sh_ua": 0.4552,"lisa": "NS","qt_q": "Q5","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q2","ua_q": "Q4","pop": 3229,"assoc": 0.2,"norm": "trizidela do vale"},{"mun": "Tufil\u00e2ndia","lat": -4.062,"lon": -45.615,"qt": 140.8,"preco": 1.867,"gini": 0.8553,"te": 0.7271,"dist_lj": 67.5,"sh_vp": 0.0936,"sh_ua": 0.8008,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q1","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 2616,"assoc": 0.2,"norm": "tufilandia"},{"mun": "Tuntum","lat": -5.251,"lon": -44.642,"qt": 61.1,"preco": 1.867,"gini": 0.7219,"te": 0.7066,"dist_lj": 132.6,"sh_vp": 0.5809,"sh_ua": 0.3995,"lisa": "NS","qt_q": "Q3","gini_q": "Q2","dist_q": "Q1","te_q": "Q3","vp_q": "Q3","ua_q": "Q4","pop": 19606,"assoc": 0.3,"norm": "tuntum"},{"mun": "Turia\u00e7u","lat": -1.66,"lon": -45.369,"qt": 3.4,"preco": 1.867,"gini": 0.8549,"te": 0.6854,"dist_lj": 336.0,"sh_vp": 0.8564,"sh_ua": 0.1157,"lisa": "NS","qt_q": "Q2","gini_q": "Q4","dist_q": "Q5","te_q": "Q1","vp_q": "Q4","ua_q": "Q2","pop": 24123,"assoc": 14.1,"norm": "turiacu"},{"mun": "Turil\u00e2ndia","lat": -3.233,"lon": -45.697,"qt": 1.4,"preco": 1.867,"gini": 0.8772,"te": 0.6737,"dist_lj": 159.2,"sh_vp": 0.5942,"sh_ua": 0.3483,"lisa": "NS","qt_q": "Q2","gini_q": "Q4","dist_q": "Q2","te_q": "Q1","vp_q": "Q3","ua_q": "Q3","pop": 16421,"assoc": 2.3,"norm": "turilandia"},{"mun": "Tut\u00f3ia","lat": -2.762,"lon": -42.274,"qt": 6.4,"preco": 1.867,"gini": 0.8867,"te": 0.7126,"dist_lj": 433.5,"sh_vp": 0.9437,"sh_ua": 0.0272,"lisa": "NS","qt_q": "Q3","gini_q": "Q5","dist_q": "Q5","te_q": "Q3","vp_q": "Q5","ua_q": "Q1","pop": 27022,"assoc": 0.5,"norm": "tutoia"},{"mun": "Urbano Santos","lat": -3.213,"lon": -43.404,"qt": 153.0,"preco": 1.867,"gini": 0.9403,"te": 0.7145,"dist_lj": 300.1,"sh_vp": 0.9358,"sh_ua": 0.0553,"lisa": "NS","qt_q": "Q4","gini_q": "Q5","dist_q": "Q5","te_q": "Q3","vp_q": "Q5","ua_q": "Q1","pop": 11385,"assoc": 6.6,"norm": "urbano santos"},{"mun": "Vargem Grande","lat": -3.548,"lon": -44.012,"qt": 3393.2,"preco": 1.867,"gini": 0.9269,"te": 0.7411,"dist_lj": 223.2,"sh_vp": 0.8044,"sh_ua": 0.1726,"lisa": "NS","qt_q": "Q5","gini_q": "Q5","dist_q": "Q3","te_q": "Q5","vp_q": "Q4","ua_q": "Q2","pop": 16899,"assoc": 10.9,"norm": "vargem grande"},{"mun": "Viana","lat": -3.213,"lon": -45.006,"qt": 255.8,"preco": 1.867,"gini": 0.8711,"te": 0.717,"dist_lj": 178.1,"sh_vp": 0.632,"sh_ua": 0.3265,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q2","te_q": "Q4","vp_q": "Q3","ua_q": "Q3","pop": 22051,"assoc": 2.8,"norm": "viana"},{"mun": "Vila Nova dos Mart\u00edrios","lat": -5.384,"lon": -47.046,"qt": 3.0,"preco": 1.867,"gini": 0.798,"te": 0.6942,"dist_lj": 170.7,"sh_vp": 0.1872,"sh_ua": 0.7082,"lisa": "NS","qt_q": "Q2","gini_q": "Q3","dist_q": "Q2","te_q": "Q2","vp_q": "Q1","ua_q": "Q5","pop": 4041,"assoc": 2.5,"norm": "vila nova dos martirios"},{"mun": "Vitorino Freire","lat": -4.157,"lon": -45.241,"qt": 929.4,"preco": 1.867,"gini": 0.7367,"te": 0.7412,"dist_lj": 74.9,"sh_vp": 0.1035,"sh_ua": 0.7993,"lisa": "HH","qt_q": "Q5","gini_q": "Q2","dist_q": "Q1","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 13980,"assoc": 2.8,"norm": "vitorino freire"},{"mun": "Vit\u00f3ria do Mearim","lat": -3.47,"lon": -44.869,"qt": 166.1,"preco": 1.867,"gini": 0.8513,"te": 0.7086,"dist_lj": 160.7,"sh_vp": 0.4636,"sh_ua": 0.4868,"lisa": "NS","qt_q": "Q4","gini_q": "Q4","dist_q": "Q2","te_q": "Q3","vp_q": "Q2","ua_q": "Q4","pop": 13775,"assoc": 5.9,"norm": "vitoria do mearim"},{"mun": "Z\u00e9 Doca","lat": -3.267,"lon": -45.664,"qt": 358.1,"preco": 1.867,"gini": 0.7157,"te": 0.7368,"dist_lj": 155.5,"sh_vp": 0.2288,"sh_ua": 0.6816,"lisa": "NS","qt_q": "Q5","gini_q": "Q2","dist_q": "Q2","te_q": "Q5","vp_q": "Q1","ua_q": "Q5","pop": 15083,"assoc": 21.5,"norm": "ze doca"},{"mun": "\u00c1gua Doce do Maranh\u00e3o","lat": -3.516,"lon": -45.887,"qt": 0.0,"preco": 1.867,"gini": 0.8813,"te": 0.698,"dist_lj": 129.7,"sh_vp": 0.816,"sh_ua": 0.0739,"lisa": "NS","qt_q": "Q1","gini_q": "Q5","dist_q": "Q1","te_q": "Q2","vp_q": "Q4","ua_q": "Q1","pop": 8935,"assoc": 0.3,"norm": "agua doce do maranhao"}];
+var AMAP = {};
+ADATA.forEach(function(d){ AMAP[d.mun] = d; });
+
+// ── STATE ─────────────────────────────────────────────────────────────
+var GEO = null;
+var geoReady = false;
+var rendered = {};
+
+// ── NORMALIZE (strips diacritics — identical logic to IBGE matching) ──
+function nn(s){
+  if(!s) return '';
+  return String(s).toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'')
+    .replace(/\s+/g,' ')
+    .trim();
+}
+
+// ── PRE-BUILD NAME INDEX from our data ────────────────────────────────
+// Keys: normalized name, normalized name without state suffix, and original
+var NIDX = {};  // normalized → data
+ADATA.forEach(function(d){
+  var full = nn(d.mun);
+  NIDX[full] = d;
+  // Also index without "do/de/dos maranhao" suffix
+  var short = full
+    .replace(/ do maranhao$/,'').replace(/ de maranhao$/,'')
+    .replace(/ dos maranhao$/,'').replace(/ da maranhao$/,'').trim();
+  if(!NIDX[short]) NIDX[short] = d;
+  // Index without any " do/de " suffix at all
+  var bare = full.replace(/ d[oae]s? .+$/,'').trim();
+  if(!NIDX[bare]) NIDX[bare] = d;
+});
+
+function findData(name){
+  if(!name) return null;
+  var k = nn(name);
+  if(NIDX[k]) return NIDX[k];
+  // Remove state suffix and retry
+  var k2 = k.replace(/ do maranhao$/,'').replace(/ de maranhao$/,'')
+             .replace(/ dos maranhao$/,'').replace(/ da maranhao$/,'').trim();
+  if(NIDX[k2]) return NIDX[k2];
+  // Try removing hyphens
+  var k3 = k.replace(/-/g,' ');
+  if(NIDX[k3]) return NIDX[k3];
+  // Substring match: if IBGE name starts with one of our names
+  var keys = Object.keys(NIDX);
+  for(var j=0;j<keys.length;j++){
+    if(k.indexOf(keys[j])===0 || keys[j].indexOf(k)===0) return NIDX[keys[j]];
+  }
+  // Direct scan as last resort
+  for(var i=0;i<ADATA.length;i++){
+    if(nn(ADATA[i].mun)===k) return ADATA[i];
+  }
+  return null;
+}
+
+// ── DBG HELPER ────────────────────────────────────────────────────────
+function dbg(msg){
+  var el=document.getElementById('dbg');
+  if(!el) return;
+  el.style.display='block';
+  el.innerHTML += msg + '<br>';
+  el.scrollTop = el.scrollHeight;
+}
+
+// ── LOAD IBGE ─────────────────────────────────────────────────────────
+async function loadIBGE(){
+  var hmsg = document.getElementById('hmsg');
+
+  try {
+    // ── STEP 1: Try geodata-br GeoJSON (has 'name' property per municipality) ──
+    hmsg.textContent = 'Baixando malha municipal…';
+    var geoOk = false;
+
+    // Source 1: geodata-br (GitHub) — reliable, each feature has id + name
+    try {
+      dbg('Tentando geodata-br (GitHub)…');
+      var r1 = await fetch(
+        'https://raw.githubusercontent.com/tbrugz/geodata-br/master/geojson/geojs-21-mun.json'
+      );
+      if(r1.ok){
+        GEO = await r1.json();
+        if(GEO.features && GEO.features.length > 100){
+          geoOk = true;
+          dbg('✓ geodata-br: '+GEO.features.length+' features');
+        }
+      }
+    } catch(e){ dbg('✗ geodata-br falhou: '+e.message); }
+
+    // Source 2: IBGE API v3 with intrarregiao=municipio
+    if(!geoOk){
+      try {
+        dbg('Tentando IBGE API v3 (intrarregiao=municipio)…');
+        var r2 = await fetch(
+          'https://servicodados.ibge.gov.br/api/v3/malhas/estados/21' +
+          '?intrarregiao=municipio&formato=application/vnd.geo%2Bjson'
+        );
+        if(r2.ok){
+          GEO = await r2.json();
+          if(GEO.features && GEO.features.length > 100){
+            geoOk = true;
+            dbg('✓ IBGE v3 intrarregiao: '+GEO.features.length+' features');
+          } else {
+            dbg('✗ IBGE v3 retornou apenas '+(GEO.features?GEO.features.length:0)+' features');
+          }
+        }
+      } catch(e){ dbg('✗ IBGE v3 falhou: '+e.message); }
+    }
+
+    // Source 3: IBGE API v2 with resolucao=5
+    if(!geoOk){
+      try {
+        dbg('Tentando IBGE API v2…');
+        var r3 = await fetch(
+          'https://servicodados.ibge.gov.br/api/v2/malhas/21' +
+          '?resolucao=5&formato=application/vnd.geo%2Bjson'
+        );
+        if(r3.ok){
+          GEO = await r3.json();
+          if(GEO.features && GEO.features.length > 100){
+            geoOk = true;
+            dbg('✓ IBGE v2: '+GEO.features.length+' features');
+          }
+        }
+      } catch(e){ dbg('✗ IBGE v2 falhou: '+e.message); }
+    }
+
+    if(!geoOk) throw new Error('Nenhuma fonte de GeoJSON retornou municípios individuais');
+
+    // Debug: show first feature's raw properties
+    var fp = GEO.features[0].properties;
+    dbg('  Feature[0] props: '+JSON.stringify(fp));
+
+    // ── STEP 2: Fetch official municipality list for code→name mapping ──
+    var codeToName = {};
+    try {
+      hmsg.textContent = 'Vinculando municípios…';
+      var rMun = await fetch(
+        'https://servicodados.ibge.gov.br/api/v1/localidades/estados/21/municipios'
+      );
+      if(rMun.ok){
+        var munList = await rMun.json();
+        munList.forEach(function(m){ codeToName[String(m.id)] = m.nome; });
+        dbg('✓ Lista IBGE: '+munList.length+' municípios');
+      }
+    } catch(e){ dbg('⚠ Lista IBGE indisponível: '+e.message); }
+
+    // ── STEP 3: Match features to analysis data ──
+    var matched=0, unmatched=[];
+    GEO.features.forEach(function(f){
+      var p = f.properties;
+      var nome = '';
+
+      // geodata-br uses 'name' and 'id' (IBGE code)
+      // IBGE API uses 'codarea'
+      var code = String(p.id || p.codarea || p.CD_MUN || p.codigo || '');
+
+      // Try: name directly from GeoJSON (geodata-br has 'name')
+      nome = p.name || p.nome || p.NOME || p.NM_MUN || p.NM_MUNICIP || '';
+
+      // If no name but have code, look up in municipality list
+      if(!nome && code && codeToName[code]){
+        nome = codeToName[code];
+      }
+      // Try code with/without prefix
+      if(!nome && code){
+        nome = codeToName['21'+code] || codeToName[code.replace(/^21/,'')] || '';
+      }
+
+      f.properties._nome = nome;
+      f.properties._code = code;
+
+      // Match to our data
+      var d = findData(nome);
+      f.properties._data = d;
+      if(d) matched++;
+      else if(nome) unmatched.push(nome);
+    });
+
+    dbg('✓ Vinculados: '+matched+'/'+GEO.features.length);
+    if(unmatched.length > 0){
+      dbg('✗ Sem vínculo (primeiros 10): '+unmatched.slice(0,10).join(', '));
+    }
+
+    if(matched < GEO.features.length){
+      // Fallback: match remaining features by geographic proximity
+      dbg('⚠ Tentando vínculo geográfico para '+(GEO.features.length-matched)+' restantes…');
+      var usedData = {};
+      GEO.features.forEach(function(f){ if(f.properties._data) usedData[f.properties._data.mun]=true; });
+      GEO.features.forEach(function(f){
+        if(f.properties._data) return;
+        var coords = [];
+        function collectCoords(geom){
+          if(geom.type==='Polygon'){
+            geom.coordinates[0].forEach(function(c){ coords.push(c); });
+          } else if(geom.type==='MultiPolygon'){
+            geom.coordinates.forEach(function(poly){ poly[0].forEach(function(c){ coords.push(c); }); });
+          }
+        }
+        collectCoords(f.geometry);
+        if(coords.length===0) return;
+        var cLon=0,cLat=0;
+        coords.forEach(function(c){ cLon+=c[0]; cLat+=c[1]; });
+        cLon/=coords.length; cLat/=coords.length;
+        var best=null, bestD=1e9;
+        ADATA.forEach(function(d){
+          if(usedData[d.mun]) return; // don't reuse already-matched data
+          var dx=d.lon-cLon, dy=d.lat-cLat, dist=dx*dx+dy*dy;
+          if(dist<bestD){ bestD=dist; best=d; }
+        });
+        if(best && bestD < 0.25){
+          f.properties._data = best;
+          f.properties._nome = best.mun;
+          usedData[best.mun] = true;
+          matched++;
+        }
+      });
+      dbg('✓ Após vínculo geográfico: '+matched+'/'+GEO.features.length+' total');
+    }
+
+    // ── STEP 4: Compute stats and activate UI ──
+    computeStats();
+    geoReady = true;
+    hmsg.textContent = matched+'/'+GEO.features.length+' municípios vinculados';
+    document.getElementById('dot').style.animation='none';
+    document.getElementById('dot').style.background = matched > 200 ? '#6db870' : '#f0c040';
+    document.querySelectorAll('#nav button').forEach(function(b){ b.classList.add('ready'); });
+    var btn = document.querySelector('#nav button');
+    btn.classList.add('on');
+    document.getElementById('p1').classList.add('on');
+    renderPanel('p1');
+
+  } catch(e){
+    hmsg.textContent = 'Erro: '+e.message;
+    document.getElementById('dot').style.background='#c82818';
+    document.getElementById('dot').style.animation='none';
+    dbg('✗ ERRO: '+e.message);
+    document.querySelectorAll('.mwl').forEach(function(el){
+      el.textContent='Erro ao carregar dados. Verifique a conexão com a internet.';
+      el.style.color='#c82818';
+    });
+  }
+}
+
+// ── GLOBAL STATS ──────────────────────────────────────────────────────
+var qtMax=1,teMax=1,teMin=0,distMax=1,giniMed=0.77,vpMed=0.65,teMed=0.22,yMu=0,ySd=1;
+function computeStats(){
+  teMin=1;
+  ADATA.forEach(function(d){
+    if((d.qt||0)>qtMax) qtMax=d.qt;
+    if(d.te!=null&&d.te>teMax) teMax=d.te;
+    if(d.te!=null&&d.te<teMin) teMin=d.te;
+    if((d.dist_lj||0)>distMax) distMax=d.dist_lj;
+  });
+  var ga=ADATA.filter(function(d){return d.gini!=null;}).map(function(d){return d.gini;}).sort(function(a,b){return a-b;});
+  giniMed=ga[Math.floor(ga.length/2)]||0.77;
+  var va=ADATA.filter(function(d){return d.sh_vp!=null;}).map(function(d){return d.sh_vp;}).sort(function(a,b){return a-b;});
+  vpMed=va[Math.floor(va.length/2)]||0.65;
+  var ta=ADATA.filter(function(d){return d.te!=null;}).map(function(d){return d.te;}).sort(function(a,b){return a-b;});
+  teMed=ta[Math.floor(ta.length/2)]||0.22;
+  var ys=ADATA.map(function(d){return Math.log((d.qt||0)+1);});
+  yMu=ys.reduce(function(a,b){return a+b;},0)/ys.length;
+  var ss=ys.reduce(function(a,b){return a+(b-yMu)*(b-yMu);},0);
+  ySd=Math.sqrt(ss/ys.length)||1;
+}
+function zQt(d){return(Math.log((d.qt||0)+1)-yMu)/ySd;}
+
+// ── COLOR HELPERS ─────────────────────────────────────────────────────
+function lerp(a,b,t){return a+(b-a)*Math.max(0,Math.min(1,t));}
+function lerpHex(c1,c2,t){
+  if(!c1||!c2||c1.length<7||c2.length<7) return '#d0ccbc';
+  var r1=parseInt(c1.slice(1,3),16),g1=parseInt(c1.slice(3,5),16),b1=parseInt(c1.slice(5,7),16);
+  var r2=parseInt(c2.slice(1,3),16),g2=parseInt(c2.slice(3,5),16),b2=parseInt(c2.slice(5,7),16);
+  return'#'+[lerp(r1,r2,t),lerp(g1,g2,t),lerp(b1,b2,t)].map(function(v){return Math.round(v).toString(16).padStart(2,'0');}).join('');
+}
+function seqCol(val,lo,hi,stops){
+  if(val==null||isNaN(val)) return '#d0ccbc';
+  var t=Math.max(0,Math.min(1,(val-lo)/(hi-lo+1e-10)));
+  var seg=t*(stops.length-2),i=Math.min(Math.floor(seg),stops.length-2);
+  return lerpHex(stops[i],stops[i+1],seg-i);
+}
+function qCol(q,pal){return({Q1:pal[0],Q2:pal[1],Q3:pal[2],Q4:pal[3],Q5:pal[4]})[q]||'#d0ccbc';}
+var VERDE=['#e8f5ec','#a8d8b2','#55a870','#2a6840','#122e1a'];
+var AMBAR=['#fef8ec','#f5d070','#d49018','#a06010','#5a3400'];
+var TERRA=['#fde8e0','#f0a888','#c86040','#9a2010','#501008'];
+var AZUL =['#deeefa','#90beed','#3878c8','#103898','#040e68'];
+var DIV9 =['#053061','#2166ac','#74add1','#abd9e9','#f7f7f7','#fddbc7','#f4a582','#d6604d','#67001f'];
+var MISS ='#d4d0be';
+
+// ── TOOLTIP ───────────────────────────────────────────────────────────
+var tip=document.getElementById('tip');
+function showTip(e,h){tip.innerHTML=h;tip.style.opacity='1';moveTip(e);}
+function hideTip(){tip.style.opacity='0';}
+function moveTip(e){tip.style.left=(e.clientX+16)+'px';tip.style.top=(e.clientY-10)+'px';}
+document.addEventListener('mousemove',moveTip);
+
+// ── LEGEND ────────────────────────────────────────────────────────────
+function legend(id,items){
+  var el=document.getElementById(id);if(!el)return;
+  el.innerHTML=items.map(function(it){
+    return '<span class="li"><span class="ls" style="background:'+it[0]+'"></span>'+it[1]+'</span>';
+  }).join('');
+}
+
+// ── DRAW CHOROPLETH ───────────────────────────────────────────────────
+function drawChoro(wrapId,colorFn,tipFn,legFn,overlayFn){
+  var wrap=document.getElementById(wrapId);if(!wrap)return;
+  wrap.innerHTML='';
+  var W=wrap.offsetWidth||380, H=Math.round(W*1.25);
+  var svgEl=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svgEl.setAttribute('class','mapa');
+  svgEl.setAttribute('width',W); svgEl.setAttribute('height',H);
+  svgEl.setAttribute('viewBox','0 0 '+W+' '+H);
+  wrap.appendChild(svgEl);
+  var svg=d3.select(svgEl);
+  var proj=d3.geoMercator().fitSize([W,H],GEO);
+  var path=d3.geoPath().projection(proj);
+  // Ocean background
+  svg.append('rect').attr('width',W).attr('height',H).attr('fill','#b4c8e0').attr('rx',4);
+  // Municipality fills
+  svg.selectAll('path.mun')
+    .data(GEO.features).join('path')
+    .attr('class','mun')
+    .attr('d',path)
+    .attr('fill',function(f){return colorFn(f.properties._data);})
+    .attr('stroke','#ffffff').attr('stroke-width',0.4)
+    .on('mouseover',function(e,f){
+      d3.select(this).raise().attr('stroke','#1a3a2a').attr('stroke-width','1.5px');
+      showTip(e,tipFn(f.properties._data, f.properties._nome||'?'));
+    })
+    .on('mouseout',function(){
+      d3.select(this).attr('stroke','#ffffff').attr('stroke-width','0.4px');
+      hideTip();
+    });
+  // State border on top
+  svg.append('path')
+    .datum({type:'FeatureCollection',features:GEO.features})
+    .attr('d',path).attr('fill','none')
+    .attr('stroke','rgba(18,46,28,0.5)').attr('stroke-width',1.0);
+  // Scale bar
+  var c0=proj([-44.9,-5.15]),c1=proj([-43.99,-5.15]);
+  var barPx=Math.abs(c1[0]-c0[0]);
+  var sg=svg.append('g').attr('transform','translate('+(W-barPx-12)+','+(H-18)+')');
+  sg.append('rect').attr('width',barPx).attr('height',3).attr('fill','rgba(26,58,42,0.55)').attr('rx',1);
+  sg.append('text').attr('x',barPx/2).attr('y',-5).attr('text-anchor','middle')
+    .attr('font-size',9).attr('fill','rgba(26,58,42,0.65)').attr('font-family','system-ui').text('100km');
+  if(overlayFn) overlayFn(svg,proj);
+  if(legFn) legFn();
+}
+
+// ── BUBBLE MAP (6b) ───────────────────────────────────────────────────
+function drawBubble(){
+  var wrap=document.getElementById('w-bubble');if(!wrap)return;
+  wrap.innerHTML='';
+  var W=wrap.offsetWidth||380, H=Math.round(W*1.25);
+  var svgEl=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svgEl.setAttribute('class','mapa'); svgEl.setAttribute('width',W); svgEl.setAttribute('height',H);
+  svgEl.setAttribute('viewBox','0 0 '+W+' '+H);
+  wrap.appendChild(svgEl);
+  var svg=d3.select(svgEl);
+  var proj=d3.geoMercator().fitSize([W,H],GEO);
+  var path=d3.geoPath().projection(proj);
+  svg.append('rect').attr('width',W).attr('height',H).attr('fill','#b4c8e0').attr('rx',4);
+  svg.selectAll('path.bg').data(GEO.features).join('path').attr('class','bg')
+    .attr('d',path).attr('fill','#d8d4cc').attr('stroke','#fff').attr('stroke-width',0.3);
+  svg.append('path').datum({type:'FeatureCollection',features:GEO.features}).attr('d',path)
+    .attr('fill','none').attr('stroke','rgba(18,46,28,0.4)').attr('stroke-width',0.8);
+  // Build centroid lookup from GeoJSON features
+  var centroids={};
+  GEO.features.forEach(function(f){
+    if(f.properties._data){
+      var c=path.centroid(f);
+      if(c&&!isNaN(c[0])&&!isNaN(c[1])){
+        centroids[f.properties._data.mun]=c;
+      }
+    }
+  });
+  var rScale=d3.scaleSqrt().domain([0,qtMax]).range([3,25]);
+  var cScale=d3.scaleSequential(d3.interpolateBlues).domain([0,distMax]);
+  ADATA.filter(function(d){return d.qt>0;}).sort(function(a,b){return b.qt-a.qt;}).forEach(function(d){
+    // Use GeoJSON centroid if available, otherwise fall back to ADATA coords
+    var xy=centroids[d.mun]||proj([d.lon,d.lat]);
+    if(!xy||isNaN(xy[0]))return;
+    svg.append('circle').attr('cx',xy[0]).attr('cy',xy[1]).attr('r',rScale(d.qt))
+      .attr('fill',cScale(d.dist_lj||0)).attr('fill-opacity',0.8).attr('stroke','rgba(255,255,255,0.8)').attr('stroke-width',0.6)
+      .style('cursor','pointer')
+      .on('mouseover',function(e){showTip(e,'<b>'+d.mun+'</b>Qt: '+d.qt.toFixed(0)+' t/ano<br>Dist. LJ: '+(d.dist_lj||0).toFixed(0)+' km');})
+      .on('mouseout',hideTip);
+  });
+  var lj=ADATA.find(function(d){return d.mun==='Lago do Junco';});
+  if(lj){var ljxy=centroids['Lago do Junco']||proj([lj.lon,lj.lat]);svg.append('text').attr('x',ljxy[0]).attr('y',ljxy[1]+5).attr('text-anchor','middle').attr('font-size',15).attr('fill','#b81818').style('text-shadow','0 1px 3px rgba(255,255,255,.9)').text('\u2605');}
+  legend('l-bubble',[['#deebf7','Perto de LJ'],[d3.interpolateBlues(0.5),'100–200km'],[d3.interpolateBlues(0.92),'>300km'],['transparent','Raio \u221d\u221aProd. \u00b7 \u2605 = Lago do Junco']]);
+}
+
+// ── COLOR FNS per panel ───────────────────────────────────────────────
+function tipoC(d){
+  if(!d||d.gini==null||d.sh_vp==null) return MISS;
+  var hg=d.gini>giniMed,hv=d.sh_vp>vpMed,hu=d.sh_ua>0.27;
+  if(hg&&hv&&!hu) return '#1a5c3a';
+  if(hg&&hu) return '#c86418';
+  if(!hg&&hv) return '#4a82b8';
+  return '#a83018';
+}
+function tipoL(d){
+  if(!d||d.gini==null) return '—';
+  var hg=d.gini>giniMed,hv=d.sh_vp>vpMed,hu=d.sh_ua>0.27;
+  if(hg&&hv&&!hu) return 'Latif\u00fandio florestal';
+  if(hg&&hu) return 'Latif\u00fandio pecu\u00e1rio';
+  if(!hg&&hv) return 'Minif\u00fandio florestal';
+  return 'Minif\u00fandio c/ pastagem';
+}
+
+// ── RENDER PANELS ─────────────────────────────────────────────────────
+function renderPanel(id){
+  if(rendered[id]) return;
+  rendered[id]=true;
+
+  var LC={HH:'#b2182b',LL:'#2166ac',HL:'#f4a542',LH:'#8bd4e8',NS:'#d4d0c2'};
+
+  function T(d,n){ return '<b>'+(d?d.mun:n)+'</b>'; }
+  function V(val,unit,dec){ return val!=null?val.toFixed(dec||0)+unit:'n/d'; }
+
+  if(id==='p1'){
+    drawChoro('w-qt',function(d){return qCol(d?d.qt_q:'Q1',VERDE);},
+      function(d,n){return T(d,n)+'Qt: '+V(d?d.qt:0,'&nbsp;t/ano',0)+'<br>Quintil: '+(d?d.qt_q:'—');},
+      function(){legend('l-qt',[[VERDE[0],'Q1 (0 t)'],[VERDE[1],'Q2 (1–6 t)'],[VERDE[2],'Q3 (7–64 t)'],[VERDE[3],'Q4 (64–356 t)'],[VERDE[4],'Q5 (>356 t)'],[MISS,'Sem prod. registrada']]);});
+    drawChoro('w-qt2',function(d){return seqCol(Math.log((d?d.qt||0:0)+1),0,Math.log(qtMax+1),['#f2f7f0','#b8ddb8','#50a060','#1a5828','#082010']);},
+      function(d,n){return T(d,n)+'Qt: '+V(d?d.qt:0,'&nbsp;t',0)+'<br>ln(Qt+1): '+Math.log((d?d.qt||0:0)+1).toFixed(2);},
+      function(){legend('l-qt2',[['#f2f7f0','0 t'],['#b8ddb8','1–20 t'],['#50a060','20–200 t'],['#082010','>200 t']]);});
+  }
+  if(id==='p2'){
+    drawChoro('w-lisa',function(d){return d?(LC[d.lisa]||LC.NS):MISS;},
+      function(d,n){return T(d,n)+'LISA: '+(d?d.lisa:'—')+'<br>Qt: '+V(d?d.qt:0,'&nbsp;t/ano',0);},
+      function(){legend('l-lisa',[[LC.HH,'HH hot spot'],[LC.LL,'LL cold spot'],[LC.HL,'HL outlier alto'],[LC.LH,'LH outlier baixo'],[LC.NS,'NS n\u00e3o sig.']]);});
+    drawChoro('w-lisa2',function(d){return d?seqCol(zQt(d),-3,3,DIV9):MISS;},
+      function(d,n){return T(d,n)+'z(Qt): '+(d?zQt(d).toFixed(2):'?')+'<br>LISA: '+(d?d.lisa:'—');},
+      function(){legend('l-lisa2',[[DIV9[0],'Muito abaixo'],[DIV9[4],'M\u00e9dia'],[DIV9[8],'Muito acima']]);});
+  }
+  if(id==='p3'){
+    drawChoro('w-te',function(d){return qCol(d?d.te_q:'Q3',VERDE);},
+      function(d,n){return T(d,n)+'TE: '+V(d&&d.te!=null?d.te*100:null,'%',1)+'<br>Quintil: '+(d?d.te_q:'—');},
+      function(){legend('l-te',[[VERDE[0],'Q1 \u226410%'],[VERDE[1],'Q2 10–20%'],[VERDE[2],'Q3 20–35%'],[VERDE[3],'Q4 35–55%'],[VERDE[4],'Q5 >55%']]);});
+    drawChoro('w-te2',function(d){return d&&d.te!=null?seqCol(d.te,teMin,teMax,['#fffce8','#f0d840','#d08818','#882808','#400808']):MISS;},
+      function(d,n){return T(d,n)+'TE: '+V(d&&d.te!=null?d.te*100:null,'%',1);},
+      function(){legend('l-te2',[['#fffce8',Math.round(teMin*100)+'%'],['#f0d840','Baixa'],['#d08818','M\u00e9dia'],['#400808',Math.round(teMax*100)+'%']]);});
+  }
+  if(id==='p4'){
+    drawChoro('w-gini',function(d){return qCol(d?d.gini_q:'Q3',TERRA);},
+      function(d,n){return T(d,n)+'Gini: '+V(d?d.gini:null,'',3)+'<br>Quintil: '+(d?d.gini_q:'—');},
+      function(){legend('l-gini',[[TERRA[0],'Q1 \u22640,69'],[TERRA[1],'Q2 0,69–0,77'],[TERRA[2],'Q3 0,77–0,84'],[TERRA[3],'Q4 0,84–0,90'],[TERRA[4],'Q5 >0,90']]);});
+    drawChoro('w-tipo',tipoC,
+      function(d,n){return T(d,n)+tipoL(d)+'<br>Gini: '+V(d?d.gini:null,'',3)+' VP: '+V(d&&d.sh_vp!=null?d.sh_vp*100:null,'%',0);},
+      function(){legend('l-tipo',[['#1a5c3a','Latif\u00fandio florestal'],['#c86418','Latif\u00fandio pecu\u00e1rio'],['#4a82b8','Minif\u00fandio florestal'],['#a83018','Minif\u00fandio c/pastagem']]);});
+  }
+  if(id==='p5'){
+    drawChoro('w-vp',function(d){return qCol(d?d.vp_q:'Q3',VERDE);},
+      function(d,n){return T(d,n)+'VegPrim: '+V(d&&d.sh_vp!=null?d.sh_vp*100:null,'%',0);},
+      function(){legend('l-vp',[[VERDE[0],'Q1 <42%'],[VERDE[1],'Q2 42–56%'],[VERDE[2],'Q3 56–70%'],[VERDE[3],'Q4 70–84%'],[VERDE[4],'Q5 >84%']]);});
+    drawChoro('w-ua',function(d){return qCol(d?d.ua_q:'Q3',AMBAR);},
+      function(d,n){return T(d,n)+'Antr\u00f3pico: '+V(d&&d.sh_ua!=null?d.sh_ua*100:null,'%',0);},
+      function(){legend('l-ua',[[AMBAR[0],'Q1 <6%'],[AMBAR[1],'Q2 6–13%'],[AMBAR[2],'Q3 13–27%'],[AMBAR[3],'Q4 27–45%'],[AMBAR[4],'Q5 >45%']]);});
+  }
+  if(id==='p6'){
+    drawChoro('w-dist',function(d){return seqCol(d?d.dist_lj||0:distMax/2,0,distMax,['#deeefa','#88bce8','#2860c8','#0c2888','#040868']);},
+      function(d,n){return T(d,n)+'Dist. LJ: '+V(d?d.dist_lj:null,'&nbsp;km',0)+'<br>Qt: '+V(d?d.qt:0,'&nbsp;t/ano',0);},
+      function(){legend('l-dist',[[AZUL[0],'0–85 km'],[AZUL[1],'85–165 km'],[AZUL[2],'165–250 km'],[AZUL[3],'250–340 km'],[AZUL[4],'>340 km'],['transparent','\u2605 = Lago do Junco']]);},
+      function(svg,proj){
+        var lj=ADATA.find(function(d){return d.mun==='Lago do Junco';}); if(!lj)return;
+        var xy=proj([lj.lon,lj.lat]);
+        var xy2=proj([lj.lon+(100/111.32/Math.cos(lj.lat*Math.PI/180)),lj.lat]);
+        var p100=Math.abs(xy2[0]-xy[0]);
+        [100,200,300].forEach(function(km){
+          svg.append('circle').attr('cx',xy[0]).attr('cy',xy[1]).attr('r',km/100*p100)
+            .attr('fill','none').attr('stroke','rgba(255,220,40,0.85)').attr('stroke-width',1.5).attr('stroke-dasharray','6,3');
+          svg.append('text').attr('x',xy[0]+km/100*p100+3).attr('y',xy[1]-4)
+            .attr('font-size',9).attr('fill','#ffe030').attr('font-weight','bold').attr('font-family','system-ui').style('text-shadow','0 1px 3px rgba(0,0,0,0.7)').text(km+'km');
+        });
+        svg.append('text').attr('x',xy[0]).attr('y',xy[1]+5).attr('text-anchor','middle').attr('font-size',15).attr('fill','#ffe030').style('text-shadow','0 1px 4px rgba(0,0,0,0.9)').text('\u2605');
+      });
+    drawBubble();
+  }
+  if(id==='p7'){
+    drawChoro('w-s1',function(d){
+      if(!d) return MISS; var hTE=d.te!=null&&d.te>teMed;
+      if(d.lisa==='HH'&&hTE) return '#1a4a28'; if(d.lisa==='HH'&&!hTE) return '#82c494';
+      if(d.lisa==='LL'&&!hTE) return '#1a3a6a'; if(d.lisa==='LL'&&hTE) return '#8ab8d8';
+      return seqCol(d.te||0,0,teMax,['#ece8e0','#98d898','#208840']);},
+      function(d,n){return T(d,n)+'LISA: '+(d?d.lisa:'—')+'<br>TE: '+V(d&&d.te!=null?d.te*100:null,'%',1);},
+      function(){legend('l-s1',[['#1a4a28','HH+Alta TE (\u00e2ncora)'],['#82c494','HH+Baixa TE (potencial)'],['#1a3a6a','LL+Baixa TE (cr\u00edtico)'],['#8ab8d8','LL+Alta TE'],['#98d898','NS moderado']]);});
+    drawChoro('w-s2',function(d){
+      if(!d||d.gini==null||d.sh_vp==null) return MISS;
+      if(d.gini>giniMed&&d.sh_vp>vpMed) return '#1a5c3a'; if(d.gini>giniMed&&d.sh_vp<=vpMed) return '#c86418';
+      if(d.gini<=giniMed&&d.sh_vp>vpMed) return '#6aa8d0'; return '#e8d070';},
+      function(d,n){return T(d,n)+'Gini: '+V(d?d.gini:null,'',3)+'<br>VP: '+V(d&&d.sh_vp!=null?d.sh_vp*100:null,'%',0);},
+      function(){legend('l-s2',[['#1a5c3a','Alto Gini+Floresta (A)'],['#c86418','Alto Gini+Pastagem (B)'],['#6aa8d0','Baixo Gini+Floresta'],['#e8d070','Baixo Gini+Pastagem']]);});
+    drawChoro('w-s3',function(d){
+      if(!d||d.sh_vp==null||d.gini==null) return MISS;
+      var hg=d.gini>giniMed,vp=d.sh_vp;
+      if(hg&&vp>=0.38&&vp<=0.72) return '#c82818'; if(hg&&vp>0.72) return '#1a5c3a';
+      if(hg&&vp<0.38) return '#c86418'; if(!hg&&vp>0.60) return '#7ab8d4'; return '#e0d8b0';},
+      function(d,n){return T(d,n)+'VP: '+V(d&&d.sh_vp!=null?d.sh_vp*100:null,'%',0)+'<br>Gini: '+V(d?d.gini:null,'',3);},
+      function(){legend('l-s3',[['#c82818','RISCO: Transi\u00e7\u00e3o florestal'],['#1a5c3a','Latif. florestal (seguro)'],['#c86418','Latif. pecu\u00e1rio'],['#7ab8d4','Minif. florestal'],['#e0d8b0','Baixo risco']]);});
+  }
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────
+function go(pid,btn){
+  if(!geoReady) return;
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('on');});
+  document.querySelectorAll('#nav button').forEach(function(b){b.classList.remove('on');});
+  document.getElementById(pid).classList.add('on');
+  btn.classList.add('on');
+  requestAnimationFrame(function(){renderPanel(pid);});
+}
+
+// ── BOOT ─────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', loadIBGE);
+</script>
+</body>
+</html>

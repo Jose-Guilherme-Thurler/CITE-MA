@@ -1,0 +1,7 @@
+[build]
+  publish = "portal"
+
+[[headers]]
+  for = "/dados/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
