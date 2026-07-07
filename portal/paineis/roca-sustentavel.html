@@ -130,6 +130,8 @@ function nextPer(p,n=1){let[y,m]=p.split('-').map(Number);for(let i=0;i<n;i++){m
 // Preenche lacunas mensais por interpolação linear (séries com meses faltantes distorcem sazonalidade)
 function regularize(data){
   if(!data||data.length<2)return (data||[]).slice();
+  // séries semanais/diárias (rótulo YYYY-MM-DD) não são regularizadas por mês
+  if(data[0].p&&data[0].p.length>7)return [...data].sort((a,b)=>a.p<b.p?-1:1);
   const sorted=[...data].sort((a,b)=>a.p<b.p?-1:1);
   const map={};sorted.forEach(d=>map[d.p]=d.v);
   const full=[];let p=sorted[0].p;const end=sorted[sorted.length-1].p;
@@ -561,8 +563,24 @@ function rmse(a,p){let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-p[i])**2;return M
 function mae(a,p){let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(a[i]-p[i]);return s/a.length;}
 function mape(a,p){let s=0;for(let i=0;i<a.length;i++)s+=Math.abs((a[i]-p[i])/a[i]);return 100*s/a.length;}
 
-// Catálogo único de especificações (usado no treino e na reestimação) — 15 modelos
-function MODEL_SPECS(y,periods,h){
+// Catálogo de especificações (M = período sazonal: 12 mensal, 52 semanal).
+// No semanal usa um conjunto rápido (evita Holt-Winters/SARIMA[52]/dummies de 52 níveis).
+function MODEL_SPECS(y,periods,h,M){
+  M=M||12;
+  if(M>=52){
+    return [
+      ['RW+Drift',()=>fitRWDrift(y,h)],
+      ['Log-RW+Drift',()=>fitLogRWDrift(y,h)],
+      ['Theta',()=>fitTheta(y,h)],
+      ['Holt Amortecido',()=>fitDampedHolt(y,h)],
+      ['ARIMA(0,1,1)',()=>fitARIMA(y,0,1,1,h)],
+      ['ARIMA(1,1,0)',()=>fitARIMA(y,1,1,0,h)],
+      ['ARIMA(1,1,1)',()=>fitARIMA(y,1,1,1,h)],
+      ['ARIMA(2,1,1)',()=>fitARIMA(y,2,1,1,h)],
+      ['ARIMA(1,1,2)',()=>fitARIMA(y,1,1,2,h)],
+      ['S-Naive[52]',()=>fitSNaive(y,h,52)],
+    ];
+  }
   return [
     ['RW+Drift',()=>fitRWDrift(y,h)],
     ['Log-RW+Drift',()=>fitLogRWDrift(y,h)],
@@ -583,7 +601,8 @@ function MODEL_SPECS(y,periods,h){
 }
 
 // Backtest com validação por origem deslizante (rolling origin) — 1 a 2 folds
-function backtest(series,holdout=12){
+function backtest(series,holdout=12,M){
+  M=M||12;
   series=regularize(series);
   const n=series.length;
   if(n<holdout+18) holdout=Math.max(6,Math.floor(n*0.2));
@@ -596,7 +615,7 @@ function backtest(series,holdout=12){
     const train=series.slice(0,cut);
     const test=series.slice(cut,cut+holdout);
     const y=train.map(s=>s.v),ytest=test.map(s=>s.v),periods=train.map(s=>s.p);
-    for(const[nm,fn]of MODEL_SPECS(y,periods,holdout)){
+    for(const[nm,fn]of MODEL_SPECS(y,periods,holdout,M)){
       try{
         const m=fn();
         if(!m||!m.forecast||!m.forecast.mean)continue;
@@ -619,12 +638,13 @@ function backtest(series,holdout=12){
 }
 
 // Ensemble: média ponderada por 1/RMSE² dos top-K (reestimados na série completa)
-function ensembleForecast(series,k=3,horizon=6){
+function ensembleForecast(series,k=3,horizon=6,M){
+  M=M||12;
   series=regularize(series);
-  const bt=backtest(series,Math.min(12,Math.floor(series.length*0.25)));
+  const bt=backtest(series,Math.min(M,Math.floor(series.length*0.25)),M);
   const top=bt.results.slice(0,k);
   const y=series.map(s=>s.v),periods=series.map(s=>s.p);
-  const specMap={};MODEL_SPECS(y,periods,horizon).forEach(([nm,fn])=>specMap[nm]=fn);
+  const specMap={};MODEL_SPECS(y,periods,horizon,M).forEach(([nm,fn])=>specMap[nm]=fn);
   const refits=top.map(r=>{try{return {...r,refit:specMap[r.name]()};}catch(e){return null;}})
                   .filter(r=>r&&r.refit&&r.refit.forecast&&r.refit.forecast.mean.every(isFinite));
   if(!refits.length)return {forecast:{mean:zeros(horizon),lo:zeros(horizon),hi:zeros(horizon)},models:[],backtest:bt};
@@ -643,11 +663,17 @@ function ensembleForecast(series,k=3,horizon=6){
 }
 // Cache de previsões ensemble por série (evita recomputar em cada aba)
 const _ensCache={};
-function ensembleCached(key,data,k=3,h=6){
-  const kk=key+'|'+h+'|'+(data.length?last(data).p:'');
-  if(!_ensCache[kk])_ensCache[kk]=ensembleForecast(data,k,h);
+function ensembleCached(key,data,k=3,h=6,M){
+  M=M||12;
+  const kk=key+'|'+h+'|'+M+'|'+(data.length?last(data).p:'');
+  if(!_ensCache[kk])_ensCache[kk]=ensembleForecast(data,k,h,M);
   return _ensCache[kk];
 }
+// ── Dados de alta resolução e cross-UF (carregados de roca-data.json) ──
+let WEEKLY={}, CEASA_UF={}, RAIZ_UF={};
+const WEEKLY_KEY={CEASA:'CEASA_W',FPROD:'FARINHA_W',MILHO:'MILHO_W',FEIJAO:'FEIJAO_W',ARROZ:'ARROZ_W'};
+// avança um rótulo semanal (YYYY-MM-DD) em n semanas
+function nextWeek(p,n=1){const[y,m,d]=p.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d));dt.setUTCDate(dt.getUTCDate()+7*n);return dt.toISOString().slice(0,10);}
 
 // ══════════════════════════════════════════════════════════════════════
 // MÓDULO FINANCEIRO — Roça Sustentável (consórcio rotacionado, 1 ha, 5 anos)
@@ -775,7 +801,21 @@ const brl=v=>`R$ ${fmt(v)}`;
 let gamma=3.0,cBenef=2.5,pIn=last(CEASA).v,pFar=last(FPROD).v;
 let charts={};
 let selSeries='FPROD'; // series for diagnostic/model tabs
-const TABS=['Preços','Otimização','Risco Monte Carlo','Diagnósticos','Comparação de Modelos','Previsão Ensemble','Sazonalidade','Recomendação','Preços Reais (IPCA)','Transmissão & Margens','Volatilidade & Ciclos','Módulo Financeiro'];
+let freqState='mensal'; // 'mensal' | 'semanal' (diagnósticos, comparação, ensemble)
+const freqM=()=>freqState==='semanal'?52:12;
+const freqH=()=>freqState==='semanal'?26:6;
+const freqHold=()=>freqState==='semanal'?26:12;
+// dados na frequência ativa para uma chave de série mensal (fallback p/ mensal se semanal ausente)
+function freqData(key){
+  if(freqState==='semanal'){const wk=WEEKLY_KEY[key];const w=wk&&WEEKLY[wk];if(w&&w.length>60)return w;}
+  return SERIES[key]?SERIES[key].data:[];
+}
+const freqStepper=()=>freqState==='semanal'?nextWeek:nextPer;
+function freqToggleHTML(){return `<div class="series-sel" style="padding:0;background:none;border:none;display:inline-flex" id="freq-sel">
+  <button data-v="mensal" class="${freqState==='mensal'?'on':''}">Mensal</button>
+  <button data-v="semanal" class="${freqState==='semanal'?'on':''}">Semanal (alta resolução)</button></div>`;}
+function wireFreqToggle(reRender){const el=document.getElementById('freq-sel');if(!el)return;el.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(freqState===b.dataset.v)return;freqState=b.dataset.v;reRender();});}
+const TABS=['Preços','Otimização','Risco Monte Carlo','Diagnósticos','Comparação de Modelos','Previsão Ensemble','Sazonalidade','Recomendação','Preços Reais (IPCA)','Transmissão & Margens','Volatilidade & Ciclos','Módulo Financeiro','Mercados & CEASAs'];
 let tabState={};
 
 // ──────────── KPIs
@@ -860,7 +900,8 @@ function buildPanels(){
   <div class="panel" id="p4">
     <div class="card"><div class="card-t">Série analisada</div>
       <div class="series-sel" style="padding:0;background:none;border:none" id="mod-sel"></div>
-      <div class="note">12 especificações testadas contra um holdout (últimos 6-12 meses), com métricas out-of-sample RMSE, MAE e MAPE. AIC/BIC penalizam a complexidade do modelo. Modelos com d≠0 têm AIC calculado na escala diferenciada (comparável apenas entre si).</div>
+      <div style="margin-top:8px"><span class="kpi-l">Frequência: </span><span id="mod-freq"></span></div>
+      <div class="note" id="mod-freq-note"></div>
     </div>
     <div class="card"><div class="card-t">Tabela de Comparação — ordenada por RMSE no holdout</div>
       <div id="bt-table" class="loading">calculando modelos…</div></div>
@@ -872,6 +913,9 @@ function buildPanels(){
 
   <!-- TAB 5: ENSEMBLE FORECAST -->
   <div class="panel" id="p5">
+    <div class="card"><div class="card-t">Frequência dos dados</div>
+      <div id="ens-freq"></div>
+      <div class="note" id="ens-freq-note"></div></div>
     <div class="card"><div class="card-t">Previsão Ensemble — Mandioca CEASA/MA</div>
       <div class="cw2"><canvas id="c-fc-ceasa"></canvas></div>
       <div id="ens-ceasa-desc" class="note"></div></div>
@@ -961,6 +1005,11 @@ function buildPanels(){
         <div class="slider-row"><label>Custo logístico <strong id="fl-log"></strong></label><input type="range" id="sl-log" min="0.10" max="0.35" step="0.01"></div>
         <div class="slider-row"><label>Comercialização farinha <strong id="fl-parc"></strong></label><input type="range" id="sl-parc" min="1" max="12" step="1"></div>
       </div>
+      <div class="grid3" style="margin-top:4px">
+        <div class="slider-row"><label>Produtividade milho <strong id="fl-ymilho"></strong></label><input type="range" id="sl-ymilho" min="1000" max="6000" step="100"></div>
+        <div class="slider-row"><label>Produtividade feijão-caupi <strong id="fl-yfeijao"></strong></label><input type="range" id="sl-yfeijao" min="300" max="1200" step="20"></div>
+        <div class="slider-row"><label>Produtividade arroz <strong id="fl-yarroz"></strong></label><input type="range" id="sl-yarroz" min="1000" max="5000" step="100"></div>
+      </div>
       <div class="kpis" id="fin-precos" style="margin-top:6px"></div>
     </div>
     <div class="kpis" id="fin-kpis"></div>
@@ -968,6 +1017,22 @@ function buildPanels(){
     <div class="card"><div class="card-t">Comparação dos 4 arranjos — VPL, TIR, payback e B/C (preços correntes)</div><div id="fin-compara"></div></div>
     <div class="note" id="fin-note"></div>
     <div class="note warn" id="fin-ref"></div>
+  </div>
+
+  <!-- TAB 12: MERCADOS & CEASAS -->
+  <div class="panel" id="p12">
+    <div class="card"><div class="card-t">Mandioca in natura nas CEASAs — comparação entre UFs (R$/kg)</div>
+      <div class="cw"><canvas id="c-ceasa-uf"></canvas></div>
+      <div class="note">Preço da mandioca de mesa comercializada no atacado das CEASAs (CONAB/Prohort, desde 2022). O CEASA-MA (São Luís) em destaque; demais UFs como referência de mercado.</div></div>
+    <div class="card"><div class="card-t">Estatísticas por CEASA e correlação com o Maranhão</div>
+      <div id="ceasa-uf-table"></div>
+      <div class="note" id="ceasa-uf-note"></div></div>
+    <div class="card"><div class="card-t">Raiz de mandioca ao produtor por estado — de mesa vs. para farinha (R$/kg)</div>
+      <div class="cw2"><canvas id="c-raiz-uf"></canvas></div>
+      <div class="note" id="raiz-uf-note"></div></div>
+    <div class="card"><div class="card-t">Preço da raiz de mandioca por finalidade e estado</div>
+      <div id="raiz-uf-table"></div></div>
+    <div class="note warn">O Maranhão não dispõe de série da CONAB para <strong>raiz de mandioca de mesa</strong>; a análise usa os estados com cobertura (RJ com série longa, DF e PR) como <em>proxy</em> do preço de mercado da raiz in natura. A <strong>raiz para farinha</strong> tem cobertura em AM, AP, MG e RJ. Estas referências ajudam a calibrar cenários de preço no Módulo Financeiro.</div>
   </div>`;
 
   // Init slider labels
@@ -1134,24 +1199,34 @@ function renderTab(idx){
 
   // ── TAB 4: MODEL COMPARISON ──
   if(idx===4){
+    tabState[idx]=false;
     const s=SERIES[selSeries];
-    document.getElementById('bt-table').innerHTML='<div class="loading">calculando 12 modelos…</div>';
+    document.getElementById('mod-freq').innerHTML=freqToggleHTML();
+    wireFreqToggle(()=>renderTab(4));
+    const M=freqM(), semanal=freqState==='semanal', unid=semanal?'semanas':'meses';
+    const data=freqData(selSeries);
+    document.getElementById('mod-freq-note').innerHTML=semanal
+      ? `Backtest em <strong>frequência semanal</strong> (m=52) — n=${data.length} observações, muito mais que no mensal. Conjunto rápido de modelos, holdout de 26 semanas.`
+      : `${MODEL_SPECS([],[], 6,12).length} especificações testadas contra um holdout out-of-sample (RMSE/MAE/MAPE), com validação por origem deslizante (até 2 folds). AIC/BIC penalizam a complexidade. Alterne para <strong>Semanal</strong> para usar mais dados históricos.`;
+    document.getElementById('bt-table').innerHTML='<div class="loading">calculando modelos…</div>';
     setTimeout(()=>{
       const t0=Date.now();
-      const bt=backtest(s.data,Math.min(12,Math.floor(s.data.length*0.25)));
+      const bt=backtest(data,Math.min(freqHold(),Math.floor(data.length*0.25)),M);
       const dt=Date.now()-t0;
       let html=`<table class="stat-table"><tr><th>#</th><th>Modelo</th><th>RMSE</th><th>MAE</th><th>MAPE</th><th>AIC</th><th>BIC</th></tr>`;
       bt.results.forEach((r,i)=>{html+=`<tr class="${i===0?'best':''}"><td class="val">${i+1}</td><td>${r.name}${i===0?' ★':''}</td><td class="val">${r.rmse}</td><td class="val">${r.mae}</td><td class="val">${r.mape}%</td><td class="val">${typeof r.aic==='number'?r.aic.toFixed(1):'—'}</td><td class="val">${typeof r.bic==='number'?r.bic.toFixed(1):'—'}</td></tr>`;});
-      html+=`</table><div style="font-size:10px;color:rgba(255,255,255,.3);margin-top:8px">Holdout: últimos ${bt.holdout} meses · ${bt.train.length} meses de treino · 12 especificações · Cálculo: ${dt}ms</div>`;
+      html+=`</table><div style="font-size:10px;color:rgba(255,255,255,.3);margin-top:8px">Holdout: últimos ${bt.holdout} ${unid} · ${bt.train.length} ${unid} de treino · ${bt.nFolds} fold(s) · ${bt.results.length} modelos · Cálculo: ${dt}ms</div>`;
       document.getElementById('bt-table').innerHTML=html;
       // Backtest chart: actual + top 6 forecasts
-      const labels=[...bt.train.slice(-24).map(d=>d.p),...bt.test.map(d=>d.p)];
-      const actual=[...bt.train.slice(-24).map(d=>d.v),...bt.test.map(d=>d.v)];
+      const hn=semanal?78:24;
+      const labels=[...bt.train.slice(-hn).map(d=>d.p),...bt.test.map(d=>d.p)];
+      const actual=[...bt.train.slice(-hn).map(d=>d.v),...bt.test.map(d=>d.v)];
+      const nTrainShown=bt.train.slice(-hn).length;
       const dashset=[];dashset.push({label:'Real',data:actual,borderColor:s.color,borderWidth:2.5,pointRadius:0,tension:.25});
       const palette=['#7bc47f','#e8c94a','#5ea8e0','#b88ae8','#e06050','#f0a050'];
       bt.results.slice(0,6).forEach((r,i)=>{
-        const pad=Array(24).fill(null);
-        dashset.push({label:r.name,data:[...pad,...r.pred],borderColor:palette[i],borderWidth:1.5,pointRadius:1,borderDash:[5,3],tension:.25,spanGaps:false});
+        const pad=Array(nTrainShown).fill(null);
+        dashset.push({label:r.name,data:[...pad,...r.pred],borderColor:palette[i],borderWidth:1.5,pointRadius:0,borderDash:[5,3],tension:.25,spanGaps:false});
       });
       makeChart('c-backtest',{type:'line',data:{labels,datasets:dashset},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{font:{size:9},usePointStyle:true,pointStyle:'line'}}},scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:true}},y:{title:{display:true,text:'R$/kg'},ticks:{font:{size:9}}}}}});
       // Residual diagnostics for best
@@ -1175,56 +1250,63 @@ function renderTab(idx){
 
   // ── TAB 5: ENSEMBLE FORECAST ──
   if(idx===5){
+    tabState[idx]=false;
+    document.getElementById('ens-freq').innerHTML=freqToggleHTML();
+    wireFreqToggle(()=>renderTab(5));
+    const M=freqM(), H=freqH(), step=freqStepper(), semanal=freqState==='semanal';
+    const unidTxt=semanal?'26 semanas (≈6 meses)':'6 meses';
+    document.getElementById('ens-freq-note').innerHTML=semanal
+      ? `Modelagem em <strong>frequência semanal</strong> (m=52), com muito mais observações — farinha ~476, milho ~652, feijão ~417 semanas. Horizonte de 26 semanas. Conjunto rápido de modelos (sem Holt-Winters/SARIMA[52]) para manter a resposta ágil.`
+      : `Modelagem em <strong>frequência mensal</strong> (m=12), horizonte de 6 meses, com o conjunto completo de 15 modelos. Alterne para <strong>Semanal</strong> para incorporar mais dados históricos ao ajuste.`;
     document.getElementById('ens-ceasa-desc').innerHTML='<div class="loading">calculando ensemble…</div>';
     setTimeout(()=>{
       const renderEns=(seriesData,canvasId,descId,color)=>{
-        const ens=ensembleForecast(seriesData,3,6);
-        const histLabels=seriesData.slice(-24).map(d=>d.p);
-        const hist=seriesData.slice(-24).map(d=>d.v);
-        const fcLabels=[];let p=last(seriesData).p;for(let i=0;i<6;i++){p=nextPer(p);fcLabels.push(p);}
+        if(!seriesData||seriesData.length<M+6){makeChart(canvasId,{type:'line',data:{labels:[],datasets:[]}});document.getElementById(descId).innerHTML='<em>Série insuficiente nesta frequência.</em>';return {ens:null};}
+        const ens=ensembleForecast(seriesData,3,H,M);
+        const histN=semanal?104:24;
+        const hd=seriesData.slice(-histN);const histLabels=hd.map(d=>d.p),hist=hd.map(d=>d.v);const nh=hist.length;
+        const fcLabels=[];let p=last(seriesData).p;for(let i=0;i<H;i++){p=step(p);fcLabels.push(p);}
         const labels=[...histLabels,...fcLabels];
-        const pad=Array(24).fill(null);
         const hexToRgba=(h,a)=>{const x=h.replace('#','');return `rgba(${parseInt(x.slice(0,2),16)},${parseInt(x.slice(2,4),16)},${parseInt(x.slice(4,6),16)},${a})`;};
         const bandFill=hexToRgba(color,0.15);
-        // IC band drawn FIRST so it sits behind the lines
         const datasets=[
-          {label:'IC 95% inf.',data:[...Array(23).fill(null),hist[23],...ens.forecast.lo],borderColor:'transparent',backgroundColor:'transparent',borderWidth:0,pointRadius:0,tension:.25,fill:false},
-          {label:'IC 95% sup.',data:[...Array(23).fill(null),hist[23],...ens.forecast.hi],borderColor:'transparent',backgroundColor:bandFill,borderWidth:0,pointRadius:0,tension:.25,fill:'-1'},
-          {label:'Observado',data:[...hist,...Array(6).fill(null)],borderColor:color,borderWidth:2.5,pointRadius:0,tension:.25},
-          {label:'Ensemble (média ponderada)',data:[...Array(23).fill(null),hist[23],...ens.forecast.mean],borderColor:color,borderWidth:2,pointRadius:3,pointBackgroundColor:color,borderDash:[5,3],tension:.25},
+          {label:'IC 95% inf.',data:[...Array(nh-1).fill(null),hist[nh-1],...ens.forecast.lo],borderColor:'transparent',backgroundColor:'transparent',borderWidth:0,pointRadius:0,tension:.25,fill:false},
+          {label:'IC 95% sup.',data:[...Array(nh-1).fill(null),hist[nh-1],...ens.forecast.hi],borderColor:'transparent',backgroundColor:bandFill,borderWidth:0,pointRadius:0,tension:.25,fill:'-1'},
+          {label:'Observado',data:[...hist,...Array(H).fill(null)],borderColor:color,borderWidth:2.5,pointRadius:0,tension:.25},
+          {label:'Ensemble',data:[...Array(nh-1).fill(null),hist[nh-1],...ens.forecast.mean],borderColor:color,borderWidth:2,pointRadius:semanal?0:3,pointBackgroundColor:color,borderDash:[5,3],tension:.25},
         ];
-        // Add top 3 individual models (drawn on top)
         const mp=['#9ed9a2','#f2d565','#7ec0ec'];
         ens.models.forEach((m,i)=>{
-          datasets.push({label:`${m.name} (w=${m.weight})`,data:[...Array(23).fill(null),hist[23],...m.model.forecast.mean],borderColor:mp[i],borderWidth:1.2,pointRadius:1,borderDash:[2,2],tension:.25});
+          datasets.push({label:`${m.name} (w=${m.weight})`,data:[...Array(nh-1).fill(null),hist[nh-1],...m.model.forecast.mean],borderColor:mp[i],borderWidth:1.2,pointRadius:0,borderDash:[2,2],tension:.25});
         });
-        makeChart(canvasId,{type:'line',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:9},usePointStyle:true,pointStyle:'line'}}},scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:true}},y:{title:{display:true,text:'R$/kg'},ticks:{font:{size:9}}}}}});
-        const avg=mean(ens.forecast.mean);
-        document.getElementById(descId).innerHTML=`<strong>Ensemble média 6m:</strong> ${brl(avg)}/kg · <strong>Modelos usados:</strong> ${ens.models.map(m=>`${m.name} (peso ${m.weight}, RMSE ${m.rmse})`).join(' · ')}`;
+        makeChart(canvasId,{type:'line',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:9},usePointStyle:true,pointStyle:'line'}}},scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:true,maxTicksLimit:16}},y:{title:{display:true,text:'R$/kg'},ticks:{font:{size:9}}}}}});
+        document.getElementById(descId).innerHTML=`<strong>Ensemble média (${unidTxt}):</strong> ${brl(mean(ens.forecast.mean))}/kg · <strong>n=${seriesData.length} obs.</strong> · <strong>Modelos:</strong> ${ens.models.map(m=>`${m.name} (peso ${m.weight}, RMSE ${m.rmse})`).join(' · ')}`;
         return {ens,fcLabels};
       };
-      const r1=renderEns(CEASA,'c-fc-ceasa','ens-ceasa-desc','#7bc47f');
-      const r2=renderEns(FPROD,'c-fc-fprod','ens-fprod-desc','#e8c94a');
-      // Culturas do consórcio: milho, feijão, arroz (histórico + previsão ensemble)
-      const cropCfg=[['MILHO',MILHO,'#e0a030','Milho'],['FEIJAO',FEIJAO,'#c0607a','Feijão-caupi'],['ARROZ',ARROZ,'#6fb0c8','Arroz']];
-      const cropEns={}; const fcL=[];{let p=last(MILHO).p;for(let i=0;i<6;i++){p=nextPer(p);fcL.push(p);}}
-      const histL=regularize(MILHO).slice(-18).map(d=>d.p);
+      const r1=renderEns(freqData('CEASA'),'c-fc-ceasa','ens-ceasa-desc','#7bc47f');
+      const r2=renderEns(freqData('FPROD'),'c-fc-fprod','ens-fprod-desc','#e8c94a');
+      // Culturas do consórcio
+      const cropCfg=[['MILHO','#e0a030','Milho'],['FEIJAO','#c0607a','Feijão-caupi'],['ARROZ','#6fb0c8','Arroz']];
+      const cropEns={}; const anchor=freqData('MILHO');
+      const fcL=[];{let p=last(anchor).p;for(let i=0;i<H;i++){p=step(p);fcL.push(p);}}
+      const histN2=semanal?78:18;
+      const histL=regularize(anchor).slice(-histN2).map(d=>d.p);
       const allL=[...histL,...fcL];
       const cds=[];
-      cropCfg.forEach(([key,data,col,nome])=>{
-        const e=ensembleCached(key,data,3,6);cropEns[key]=e;
+      cropCfg.forEach(([key,col,nome])=>{
+        const data=freqData(key);const e=ensembleCached(key+'|'+freqState,data,3,H,M);cropEns[key]=e;
         const rg=regularize(data);const hmap={};rg.forEach(d=>hmap[d.p]=d.v);
-        const histSeg=histL.map(p=>hmap[p]??null);
-        const lastHist=histSeg[histSeg.length-1];
-        cds.push({label:nome,data:[...histSeg,...Array(6).fill(null)],borderColor:col,borderWidth:2,pointRadius:0,tension:.3,spanGaps:true});
-        cds.push({label:nome+' (previsão)',data:[...Array(17).fill(null),lastHist,...e.forecast.mean],borderColor:col,borderWidth:1.6,borderDash:[5,3],pointRadius:2,pointBackgroundColor:col,tension:.3});
+        const histSeg=histL.map(p=>hmap[p]??null);const lastHist=histSeg[histSeg.length-1];
+        cds.push({label:nome,data:[...histSeg,...Array(H).fill(null)],borderColor:col,borderWidth:2,pointRadius:0,tension:.3,spanGaps:true});
+        cds.push({label:nome+' (previsão)',data:[...Array(histL.length-1).fill(null),lastHist,...e.forecast.mean],borderColor:col,borderWidth:1.6,borderDash:[5,3],pointRadius:0,tension:.3});
       });
       makeChart('c-fc-crops',{type:'line',data:{labels:allL,datasets:cds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{font:{size:9},usePointStyle:true,pointStyle:'line'}}},scales:{x:{ticks:{font:{size:8},maxRotation:45,autoSkip:true,maxTicksLimit:14}},y:{title:{display:true,text:'R$/kg'},ticks:{font:{size:9}}}}}});
-      document.getElementById('ens-crops-desc').innerHTML=`<strong>Previsão 6m (média):</strong> milho ${brl(mean(cropEns.MILHO.forecast.mean))}/kg · feijão-caupi ${brl(mean(cropEns.FEIJAO.forecast.mean))}/kg · arroz ${brl(mean(cropEns.ARROZ.forecast.mean))}/kg. Estes preços alimentam o Módulo Financeiro.`;
-      // Summary table (mandioca, farinha, milho, feijão, arroz)
-      let ft=`<table class="stat-table"><tr><th>Período</th><th>Mandioca CEASA</th><th>Farinha Prod.</th><th>Milho</th><th>Feijão-caupi</th><th>Arroz</th></tr>`;
-      for(let i=0;i<6;i++){
-        ft+=`<tr><td>${r1.fcLabels[i]}</td><td class="val" style="color:var(--g)">${fmt(r1.ens.forecast.mean[i])}</td><td class="val" style="color:var(--y)">${fmt(r2.ens.forecast.mean[i])}</td><td class="val" style="color:#e0a030">${fmt(cropEns.MILHO.forecast.mean[i])}</td><td class="val" style="color:#c0607a">${fmt(cropEns.FEIJAO.forecast.mean[i])}</td><td class="val" style="color:#6fb0c8">${fmt(cropEns.ARROZ.forecast.mean[i])}</td></tr>`;
+      document.getElementById('ens-crops-desc').innerHTML=`<strong>Previsão média (${unidTxt}):</strong> milho ${brl(mean(cropEns.MILHO.forecast.mean))}/kg · feijão-caupi ${brl(mean(cropEns.FEIJAO.forecast.mean))}/kg · arroz ${brl(mean(cropEns.ARROZ.forecast.mean))}/kg. Estes preços alimentam o Módulo Financeiro.`;
+      // Tabela consolidada (primeiros 6 passos)
+      const npt=Math.min(6,H);
+      let ft=`<table class="stat-table"><tr><th>${semanal?'Semana':'Mês'}</th><th>Mandioca CEASA</th><th>Farinha Prod.</th><th>Milho</th><th>Feijão-caupi</th><th>Arroz</th></tr>`;
+      for(let i=0;i<npt;i++){
+        ft+=`<tr><td>${r1.fcLabels?r1.fcLabels[i]:'—'}</td><td class="val" style="color:var(--g)">${r1.ens?fmt(r1.ens.forecast.mean[i]):'—'}</td><td class="val" style="color:var(--y)">${r2.ens?fmt(r2.ens.forecast.mean[i]):'—'}</td><td class="val" style="color:#e0a030">${fmt(cropEns.MILHO.forecast.mean[i])}</td><td class="val" style="color:#c0607a">${fmt(cropEns.FEIJAO.forecast.mean[i])}</td><td class="val" style="color:#6fb0c8">${fmt(cropEns.ARROZ.forecast.mean[i])}</td></tr>`;
       }
       ft+='</table>';
       document.getElementById('fc-table').innerHTML=ft;
@@ -1233,27 +1315,21 @@ function renderTab(idx){
 
   // ── TAB 6: SEASONALITY ──
   if(idx===6){
-    const sp=s=>{const m={};s.forEach(d=>{const mo=+d.p.split('-')[1];if(!m[mo])m[mo]=[];m[mo].push(d.v);});return Array.from({length:12},(_,i)=>{const v=m[i+1]||[];return v.length?mean(v):null;});};
-    const sF=sp(FPROD),sC=sp(CEASA);
     const mLabels=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-    makeChart('c-season',{type:'bar',data:{labels:mLabels,datasets:[
-      {label:'Farinha Produtor',data:sF,backgroundColor:'rgba(232,201,74,.5)',borderRadius:3},
-      {label:'Mandioca CEASA',data:sC,backgroundColor:'rgba(123,196,127,.5)',borderRadius:3},
-    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:10}}},y:{title:{display:true,text:'R$/kg'},ticks:{font:{size:9}}}}}});
+    // índice sazonal normalizado (100 = média anual da própria série) — comparável entre culturas
+    const seasIdx=s=>{const m={};s.forEach(d=>{const mo=+d.p.split('-')[1];(m[mo]=m[mo]||[]).push(d.v);});const gm=mean(s.map(d=>d.v));return Array.from({length:12},(_,i)=>{const v=m[i+1]||[];return v.length?+(mean(v)/gm*100).toFixed(1):null;});};
+    const cfg=[['Mandioca CEASA',CEASA,'#7bc47f'],['Farinha Produtor',FPROD,'#e8c94a'],['Milho',MILHO,'#e0a030'],['Feijão-caupi',FEIJAO,'#c0607a'],['Arroz',ARROZ,'#6fb0c8']];
+    makeChart('c-season',{type:'line',data:{labels:mLabels,datasets:cfg.map(([nm,s,c])=>({label:nm,data:seasIdx(s),borderColor:c,backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:.35,spanGaps:true}))},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{font:{size:9},usePointStyle:true,pointStyle:'line'}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.parsed.y?.toFixed(0)??'—')}}},scales:{x:{ticks:{font:{size:10}}},y:{title:{display:true,text:'índice sazonal (100 = média anual)'},ticks:{font:{size:9}},grid:{color:'rgba(255,255,255,.04)'}}}}});
     const spreadL=unifyLabels(FPROD,CEASA).filter(l=>CEASA.some(d=>d.p===l)&&FPROD.some(d=>d.p===l));
     const spreadD=spreadL.map(l=>{const f=FPROD.find(d=>d.p===l),c=CEASA.find(d=>d.p===l);return +(f.v-gamma*c.v).toFixed(2);});
     makeChart('c-spread',{type:'line',data:{labels:spreadL,datasets:[
       {label:'Spread: Farinha − γ×InNatura',data:spreadD,borderColor:'#b88ae8',backgroundColor:'rgba(184,138,232,.08)',fill:true,borderWidth:2,pointRadius:0,tension:.3},
       {label:'Custo beneficiamento',data:spreadL.map(()=>cBenef),borderColor:'rgba(230,80,60,.5)',borderWidth:1.5,borderDash:[6,3],pointRadius:0},
     ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:10},usePointStyle:true,pointStyle:'line'}}},scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:true}},y:{title:{display:true,text:'R$/kg'},ticks:{font:{size:9}}}}}});
-    const allFP=FPROD.map(d=>d.v),allCE=CEASA.map(d=>d.v),allFA=FATAC.map(d=>d.v);
-    document.getElementById('season-stats').innerHTML=`<table class="stat-table"><tr><th>Estatística</th><th>Mandioca CEASA</th><th>Farinha Produtor</th><th>Farinha Atacado</th></tr>
-      <tr><td>Média</td><td class="val">${brl(mean(allCE))}</td><td class="val">${brl(mean(allFP))}</td><td class="val">${brl(mean(allFA))}</td></tr>
-      <tr><td>Desvio padrão</td><td class="val">${fmt(std(allCE))}</td><td class="val">${fmt(std(allFP))}</td><td class="val">${fmt(std(allFA))}</td></tr>
-      <tr><td>Mínimo</td><td class="val">${brl(Math.min(...allCE))}</td><td class="val">${brl(Math.min(...allFP))}</td><td class="val">${brl(Math.min(...allFA))}</td></tr>
-      <tr><td>Máximo</td><td class="val">${brl(Math.max(...allCE))}</td><td class="val">${brl(Math.max(...allFP))}</td><td class="val">${brl(Math.max(...allFA))}</td></tr>
-      <tr><td>CV</td><td class="val">${fmt(std(allCE)/mean(allCE)*100,1)}%</td><td class="val">${fmt(std(allFP)/mean(allFP)*100,1)}%</td><td class="val">${fmt(std(allFA)/mean(allFA)*100,1)}%</td></tr>
-      <tr><td>N</td><td class="val">${allCE.length}</td><td class="val">${allFP.length}</td><td class="val">${allFA.length}</td></tr></table>`;
+    const stat=(s)=>{const v=s.map(d=>d.v);const idx=seasIdx(s);const hi=idx.indexOf(Math.max(...idx.filter(x=>x!=null))),lo=idx.indexOf(Math.min(...idx.filter(x=>x!=null)));return {media:mean(v),cv:std(v)/mean(v)*100,hi:mLabels[hi],lo:mLabels[lo],n:v.length};};
+    let rows=cfg.map(([nm,s])=>{const t=stat(s);return `<tr><td>${nm}</td><td class="val">${brl(t.media)}</td><td class="val">${fmt(t.cv,1)}%</td><td class="val" style="color:#6ae06a">${t.hi}</td><td class="val" style="color:#e86050">${t.lo}</td><td class="val">${t.n}</td></tr>`;}).join('');
+    document.getElementById('season-stats').innerHTML=`<table class="stat-table"><tr><th>Cultura</th><th>Preço médio</th><th>CV</th><th>Mês + caro</th><th>Mês + barato</th><th>N</th></tr>${rows}</table>
+      <div class="note" style="margin-top:8px">O índice sazonal normaliza cada série pela própria média anual (100), permitindo comparar o padrão sazonal de culturas com níveis de preço muito diferentes. Útil para escalonar plantio/venda de cada cultura no seu melhor mês.</div>`;
   }
 
   // ── TAB 7: RECOMMENDATION ──
@@ -1305,14 +1381,16 @@ function renderTab(idx){
     ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{font:{size:10},usePointStyle:true,pointStyle:'line'}},tooltip:{callbacks:{label:c=>c.dataset.label+': R$ '+(c.parsed.y?.toFixed(2)??'—')+'/kg'}}},scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:true,maxTicksLimit:20},grid:{display:false}},y:{title:{display:true,text:'R$/kg constantes de '+perLabel(IPCA_BASE_P)},ticks:{font:{size:9}},grid:{color:'rgba(255,255,255,.04)'}}}}});
     // Variação real em janelas
     const realVar=(rs,mBack)=>{if(rs.length<mBack+1)return null;const a=rs[rs.length-1-mBack].v,b=last(rs).v;return (b/a-1)*100;};
-    const rows=[['Farinha Produtor',rFPROD],['Mandioca CEASA',rCEASA]].map(([nm,rs])=>{
+    const rows=[['Farinha Produtor',rFPROD],['Mandioca CEASA',rCEASA],['Milho',deflate(MILHO)],['Feijão-caupi',deflate(FEIJAO)],['Arroz',deflate(ARROZ)]].map(([nm,rs])=>{
+      if(!rs.length)return '';
       const v12=realVar(rs,12),v24=realVar(rs,24),peak=Math.max(...rs.map(d=>d.v));
       const pctPeak=(last(rs).v/peak-1)*100;
       return `<tr><td>${nm}</td><td class="val">${brl(last(rs).v)}</td><td class="val" style="color:${v12>=0?'#6ae06a':'#e86050'}">${v12!=null?(v12>=0?'+':'')+fmt(v12,1)+'%':'—'}</td><td class="val" style="color:${v24>=0?'#6ae06a':'#e86050'}">${v24!=null?(v24>=0?'+':'')+fmt(v24,1)+'%':'—'}</td><td class="val">${brl(peak)}</td><td class="val">${fmt(pctPeak,1)}%</td></tr>`;
     }).join('');
     document.getElementById('real-table').innerHTML=`<table class="stat-table"><tr><th>Série</th><th>Último (real)</th><th>Var. real 12m</th><th>Var. real 24m</th><th>Pico real</th><th>vs pico</th></tr>${rows}</table>`;
     const v12f=realVar(rFPROD,12);
-    document.getElementById('real-note').innerHTML=`<strong>Leitura:</strong> preços deflacionados pelo IPCA (base ${perLabel(IPCA_BASE_P)} = último índice publicado). A variação real de 12 meses da farinha ao produtor foi de <strong>${v12f!=null?(v12f>=0?'+':'')+fmt(v12f,1)+'%':'—'}</strong> — isto é, ${v12f>=0?'ganho':'perda'} de poder de compra ${v12f>=0?'acima':'abaixo'} da inflação. Comparações nominais superestimam a renda do produtor em períodos de inflação alta.`;
+    const v12mi=realVar(deflate(MILHO),12),v12fe=realVar(deflate(FEIJAO),12);
+    document.getElementById('real-note').innerHTML=`<strong>Leitura:</strong> preços deflacionados pelo IPCA (base ${perLabel(IPCA_BASE_P)} = último índice publicado). A variação real de 12 meses foi de <strong>${v12f!=null?(v12f>=0?'+':'')+fmt(v12f,1)+'%':'—'}</strong> na farinha, ${v12mi!=null?(v12mi>=0?'+':'')+fmt(v12mi,1)+'%':'—'} no milho e ${v12fe!=null?(v12fe>=0?'+':'')+fmt(v12fe,1)+'%':'—'} no feijão-caupi — ganho (verde) ou perda (vermelho) de poder de compra frente à inflação. Comparações nominais superestimam a renda do produtor em períodos de inflação alta.`;
   }
 
   // ── TAB 9: TRANSMISSÃO & MARGENS ──
@@ -1391,14 +1469,13 @@ function renderTab(idx){
       const out=[];for(let i=w-1;i<lr.length;i++){const win=lr.slice(i-w+1,i+1).map(x=>x.v);out.push({p:lr[i].p,v:+(std(win)*100).toFixed(2)});}
       return out;
     };
-    const vC=roll(CEASA),vF=roll(FPROD);
-    const labels=unifyLabels(vC,vF);
-    makeChart('c-vol',{type:'line',data:{labels,datasets:[
-      {label:'Mandioca CEASA — vol. 12m (%)',data:alignToLabels(labels,vC),borderColor:'#7bc47f',borderWidth:2,pointRadius:0,tension:.3,spanGaps:true},
-      {label:'Farinha Produtor — vol. 12m (%)',data:alignToLabels(labels,vF),borderColor:'#e8c94a',borderWidth:2,pointRadius:0,tension:.3,spanGaps:true},
-    ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{font:{size:10},usePointStyle:true,pointStyle:'line'}}},scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:true}},y:{title:{display:true,text:'desvio-padrão dos retornos mensais (%, janela 12m)'},ticks:{font:{size:9}}}}}});
-    const lastVC=vC.length?last(vC).v:null,lastVF=vF.length?last(vF).v:null;
-    document.getElementById('vol-note').innerHTML=`<strong>Leitura:</strong> volatilidade atual — CEASA: <strong>${lastVC!=null?fmt(lastVC,1)+'%':'—'}</strong> · Farinha: <strong>${lastVF!=null?fmt(lastVF,1)+'%':'—'}</strong> ao mês. Quanto maior a volatilidade, maior o risco de programar a venda para um único mês; janelas voláteis favorecem o escalonamento das vendas e o uso das previsões com intervalo de confiança (aba Previsão Ensemble).`;
+    const volCfg=[['Mandioca CEASA',CEASA,'#7bc47f'],['Farinha Produtor',FPROD,'#e8c94a'],['Milho',regularize(MILHO),'#e0a030'],['Feijão-caupi',regularize(FEIJAO),'#c0607a'],['Arroz',regularize(ARROZ),'#6fb0c8']];
+    const rolls=volCfg.map(([nm,s,c])=>[nm,roll(s),c]);
+    const labels=unifyLabels(...rolls.map(r=>r[1]));
+    makeChart('c-vol',{type:'line',data:{labels,datasets:rolls.map(([nm,rl,c])=>({label:nm+' — vol. 12m (%)',data:alignToLabels(labels,rl),borderColor:c,borderWidth:nm.startsWith('Mandioca')||nm.startsWith('Farinha')?2:1.4,pointRadius:0,tension:.3,spanGaps:true}))},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{font:{size:9},usePointStyle:true,pointStyle:'line'}}},scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:true,maxTicksLimit:18}},y:{title:{display:true,text:'desvio-padrão dos retornos mensais (%, janela 12m)'},ticks:{font:{size:9}}}}}});
+    const lastVol=rolls.map(([nm,rl])=>[nm,rl.length?last(rl).v:null]);
+    const maisVol=lastVol.filter(x=>x[1]!=null).reduce((b,x)=>x[1]>b[1]?x:b,['',0]);
+    document.getElementById('vol-note').innerHTML=`<strong>Leitura:</strong> volatilidade atual (desvio dos retornos mensais, 12m) — ${lastVol.map(([nm,v])=>`${nm.split(' ')[0]}: <strong>${v!=null?fmt(v,1)+'%':'—'}</strong>`).join(' · ')}. A cultura mais volátil no momento é <strong>${maisVol[0]}</strong>. Quanto maior a volatilidade, maior o risco de concentrar a venda em um único mês; culturas voláteis favorecem escalonamento e uso das previsões com intervalo de confiança.`;
 
     // Classical decomposition of FPROD: trend (CMA-12) + seasonal + remainder
     const decomp=(s)=>{
@@ -1440,6 +1517,15 @@ function renderTab(idx){
     slY.oninput=()=>{st.yMand=+slY.value;renderTab(11);};
     slL.oninput=()=>{st.logistica=+slL.value;renderTab(11);};
     slP.oninput=()=>{st.parcelasFarinha=+slP.value;renderTab(11);};
+    // produtividade dos demais cultivos
+    const slMi=document.getElementById('sl-ymilho'),slFe=document.getElementById('sl-yfeijao'),slAr=document.getElementById('sl-yarroz');
+    slMi.value=st.yMilho;slFe.value=st.yFeijao;slAr.value=st.yArroz;
+    document.getElementById('fl-ymilho').textContent=(st.yMilho/1000).toFixed(1)+' t/ha';
+    document.getElementById('fl-yfeijao').textContent=st.yFeijao+' kg/ha';
+    document.getElementById('fl-yarroz').textContent=(st.yArroz/1000).toFixed(1)+' t/ha';
+    slMi.oninput=()=>{st.yMilho=+slMi.value;renderTab(11);};
+    slFe.oninput=()=>{st.yFeijao=+slFe.value;renderTab(11);};
+    slAr.oninput=()=>{st.yArroz=+slAr.value;renderTab(11);};
 
     const R=computeFinance(st);
     const pr=R.precos;
@@ -1481,8 +1567,52 @@ function renderTab(idx){
     document.getElementById('fin-compara').innerHTML=tbl;
     // notas
     const cenTxt=st.cenario==='raiz'?'venda da raiz in natura':'produção de farinha';
-    document.getElementById('fin-note').innerHTML=`<strong>Leitura:</strong> arranjo <strong>${CENARIO_NOME[st.cenario]} + ${graoNome}</strong> com preços da <strong>${fonteTxt}</strong>, mandioca a ${(st.yMand/1000).toFixed(1)} t/ha, logística ${(st.logistica*100).toFixed(0)}% e ${st.parcelasFarinha==1?'venda à vista':'farinha escalonada em '+st.parcelasFarinha+' meses'}. O fluxo considera o kit Roça Sustentável (R$13.470 ano 0 · R$12.020/ano), desmatamento (R$3.950, ano 0), mão de obra imputada (R$1.094/mês), terra (R$62/mês), Funrural (1,5%) e desconto de 0,81% a.m. Colheitas: ${graoNome.toLowerCase()} no ${st.grao==='milho'?'3º':'4º'} mês, feijão no 5º, mandioca no 12º — repetidas por 5 anos.`;
+    const graoYt=st.grao==='milho'?(st.yMilho/1000).toFixed(1)+' t/ha':(st.yArroz/1000).toFixed(1)+' t/ha';
+    document.getElementById('fin-note').innerHTML=`<strong>Leitura:</strong> arranjo <strong>${CENARIO_NOME[st.cenario]} + ${graoNome}</strong> com preços da <strong>${fonteTxt}</strong>. Produtividades: mandioca ${(st.yMand/1000).toFixed(1)} t/ha · ${graoNome.toLowerCase()} ${graoYt} · feijão-caupi ${st.yFeijao} kg/ha. Logística ${(st.logistica*100).toFixed(0)}% e ${st.parcelasFarinha==1?'venda à vista':'farinha escalonada em '+st.parcelasFarinha+' meses'}. O fluxo considera o kit Roça Sustentável (R$13.470 ano 0 · R$12.020/ano), desmatamento (R$3.950, ano 0), mão de obra imputada (R$1.094/mês), terra (R$62/mês), Funrural (1,5%) e desconto de 0,81% a.m. Colheitas: ${graoNome.toLowerCase()} no ${st.grao==='milho'?'3º':'4º'} mês, feijão no 5º, mandioca no 12º — repetidas por 5 anos.`;
     document.getElementById('fin-ref').innerHTML=`<strong>Validação com o relatório (preços do estudo):</strong> a raiz in natura + milho reproduz VPL ≈ R$293 mil, TIR ≈ 14,97% a.m. e payback 12 meses; a farinha reproduz VPL ≈ R$69,8 mil, TIR ≈ 5,40% a.m. e payback ≈ 26 meses. Diferenças em relação aos números acima refletem os preços atuais/previstos, distintos dos usados no estudo original.`;
+  }
+
+  // ── TAB 12: MERCADOS & CEASAS (cross-UF) ──
+  if(idx===12){
+    tabState[idx]=false;
+    const ufNomes={MA:'MA · São Luís',SP:'SP · CEAGESP',RJ:'RJ · Rio',MG:'MG · BH',BA:'BA · Salvador',CE:'CE · Fortaleza',PE:'PE · Recife',PA:'PA · Belém',DF:'DF · Brasília',GO:'GO · Goiânia'};
+    if(!CEASA_UF||!Object.keys(CEASA_UF).length){
+      document.getElementById('ceasa-uf-table').innerHTML='<div class="note warn">Dados cross-UF disponíveis apenas com o roca-data.json carregado (site publicado). Indisponível ao abrir o HTML localmente.</div>';
+      return;
+    }
+    const ufs=Object.keys(CEASA_UF);
+    const labels=unifyLabels(...ufs.map(u=>CEASA_UF[u]));
+    const cores={MA:'#7bc47f',SP:'#e8c94a',RJ:'#5ea8e0',MG:'#b88ae8',BA:'#e06050',CE:'#e0a030',PE:'#c0607a',PA:'#6fb0c8',DF:'#9ed9a2',GO:'#f0a050'};
+    const ds=ufs.map(u=>({label:ufNomes[u]||u,data:alignToLabels(labels,CEASA_UF[u]),borderColor:cores[u]||'#888',borderWidth:u==='MA'?3:1.3,pointRadius:0,tension:.3,spanGaps:true}));
+    makeChart('c-ceasa-uf',{type:'line',data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{font:{size:9},usePointStyle:true,pointStyle:'line'}},tooltip:{callbacks:{label:c=>c.dataset.label+': R$ '+(c.parsed.y?.toFixed(2)??'—')+'/kg'}}},scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:true,maxTicksLimit:16},grid:{display:false}},y:{title:{display:true,text:'R$/kg'},ticks:{font:{size:9}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+    // correlação e stats vs MA
+    const ma=CEASA_UF.MA;const maMap={};ma.forEach(d=>maMap[d.p]=d.v);
+    const corrWith=(s)=>{const xs=[],ys=[];s.forEach(d=>{if(maMap[d.p]!=null){xs.push(maMap[d.p]);ys.push(d.v);}});if(xs.length<6)return null;const mx=mean(xs),my=mean(ys);let n=0,a=0,b=0;for(let i=0;i<xs.length;i++){n+=(xs[i]-mx)*(ys[i]-my);a+=(xs[i]-mx)**2;b+=(ys[i]-my)**2;}return a&&b?n/Math.sqrt(a*b):null;};
+    let tbl=`<table class="stat-table"><tr><th>CEASA</th><th>Média</th><th>Desv.pad.</th><th>CV</th><th>Último</th><th>ρ com MA</th></tr>`;
+    ufs.forEach(u=>{const v=CEASA_UF[u].map(d=>d.v);const c=u==='MA'?null:corrWith(CEASA_UF[u]);
+      tbl+=`<tr class="${u==='MA'?'best':''}"><td>${ufNomes[u]||u}${u==='MA'?' ★':''}</td><td class="val">${brl(mean(v))}</td><td class="val">${fmt(std(v))}</td><td class="val">${fmt(std(v)/mean(v)*100,1)}%</td><td class="val">${brl(last(CEASA_UF[u]).v)}</td><td class="val">${c!=null?fmt(c,2):'—'}</td></tr>`;});
+    tbl+='</table>';
+    document.getElementById('ceasa-uf-table').innerHTML=tbl;
+    const maMean=mean(ma.map(d=>d.v));
+    const outros=ufs.filter(u=>u!=='MA');
+    const maisBarato=outros.filter(u=>mean(CEASA_UF[u].map(d=>d.v))>maMean).length;
+    document.getElementById('ceasa-uf-note').innerHTML=`<strong>Leitura:</strong> a mandioca no CEASA-MA tem preço médio de <strong>${brl(maMean)}/kg</strong>, ${maisBarato>=outros.length/2?'abaixo':'acima'} da maioria das praças comparadas (${maisBarato} de ${outros.length} UFs mais caras). A correlação (ρ) mede o co-movimento com o Maranhão — valores altos indicam mercados integrados; baixos, dinâmicas regionais próprias. Isso ajuda a avaliar se choques de preço no MA seguem tendências nacionais ou locais.`;
+    // raiz por UF
+    if(RAIZ_UF&&Object.keys(RAIZ_UF).length){
+      const raizNomes={MESA_RJ:'Mesa · RJ',MESA_DF:'Mesa · DF',MESA_PR:'Mesa · PR',FAR_AM:'Farinha · AM',FAR_AP:'Farinha · AP',FAR_MG:'Farinha · MG',FAR_RJ:'Farinha · RJ'};
+      const raizCor={MESA_RJ:'#7bc47f',MESA_DF:'#9ed9a2',MESA_PR:'#34a853',FAR_AM:'#e8c94a',FAR_AP:'#e0a030',FAR_MG:'#e06050',FAR_RJ:'#c0607a'};
+      const rk=Object.keys(RAIZ_UF);
+      const rl=unifyLabels(...rk.map(k=>RAIZ_UF[k]));
+      const rds=rk.map(k=>({label:raizNomes[k]||k,data:alignToLabels(rl,RAIZ_UF[k]),borderColor:raizCor[k]||'#888',borderWidth:k==='MESA_RJ'?2.5:1.4,pointRadius:0,tension:.3,spanGaps:true,borderDash:k.startsWith('FAR')?[5,3]:[]}));
+      makeChart('c-raiz-uf',{type:'line',data:{labels:rl,datasets:rds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{font:{size:9},usePointStyle:true,pointStyle:'line'}}},scales:{x:{ticks:{font:{size:8},maxRotation:45,autoSkip:true,maxTicksLimit:16},grid:{display:false}},y:{title:{display:true,text:'R$/kg'},ticks:{font:{size:9}}}}}});
+      let rt=`<table class="stat-table"><tr><th>Série</th><th>Finalidade</th><th>Período</th><th>Média</th><th>Último</th></tr>`;
+      rk.forEach(k=>{const s=RAIZ_UF[k];const fin=k.startsWith('MESA')?'De mesa (in natura)':'Para farinha';
+        rt+=`<tr><td>${raizNomes[k]||k}</td><td>${fin}</td><td class="val" style="font-size:10px">${s[0].p}→${last(s).p}</td><td class="val">${brl(mean(s.map(d=>d.v)))}</td><td class="val">${brl(last(s).v)}</td></tr>`;});
+      rt+='</table>';
+      document.getElementById('raiz-uf-table').innerHTML=rt;
+      const mesaRJmean=RAIZ_UF.MESA_RJ?mean(RAIZ_UF.MESA_RJ.map(d=>d.v)):null;
+      document.getElementById('raiz-uf-note').innerHTML=`<strong>Leitura:</strong> a raiz de mandioca <strong>de mesa</strong> (linhas cheias) é vendida ao produtor tipicamente ${mesaRJmean?'em torno de '+brl(mesaRJmean)+'/kg (RJ, série longa)':'em poucas praças'} — referência para a mandioca in natura. A raiz <strong>para farinha</strong> (tracejada) costuma ter preço distinto, refletindo a demanda industrial. Comparar as duas finalidades ajuda a entender o prêmio/desconto da mandioca de mesa frente à destinada ao beneficiamento.`;
+    }
   }
 }
 
@@ -1494,14 +1624,21 @@ renderKPIs();renderNav();buildPanels();renderTab(0);
 // Atualização automática: se o coletor gerou dados/roca-data.json, sobrepõe os dados embutidos.
 // O painel continua funcionando offline (file://) com os dados embutidos como fallback.
 fetch('../dados/roca-data.json').then(r=>r.ok?r.json():null).then(j=>{
-  if(!j||!j.series)return;
-  const map={CEASA,FPROD,FATAC,FVAR,FVARN,RAIZ,MILHO,FEIJAO,ARROZ};
+  if(!j)return;
   let changed=false;
-  for(const k in map){
-    const nova=j.series[k];
-    if(Array.isArray(nova)&&nova.length&&last(nova).p>=last(map[k]).p){map[k].length=0;map[k].push(...nova);changed=true;}
+  if(j.series){
+    const map={CEASA,FPROD,FATAC,FVAR,FVARN,RAIZ,MILHO,FEIJAO,ARROZ};
+    for(const k in map){
+      const nova=j.series[k];
+      if(Array.isArray(nova)&&nova.length&&last(nova).p>=last(map[k]).p){map[k].length=0;map[k].push(...nova);changed=true;}
+    }
   }
   if(j.ipca){for(const k in j.ipca)IPCA[k]=j.ipca[k];IPCA_BASE_P=Object.keys(IPCA).sort().pop();}
+  // dados de alta resolução e cross-UF (só existem no data.json)
+  if(j.weekly&&Object.keys(j.weekly).length){WEEKLY=j.weekly;changed=true;}
+  if(j.ceasaUF&&Object.keys(j.ceasaUF).length){CEASA_UF=j.ceasaUF;changed=true;}
+  if(j.raizUF&&Object.keys(j.raizUF).length){RAIZ_UF=j.raizUF;changed=true;}
+  _ensCache&&Object.keys(_ensCache).forEach(k=>delete _ensCache[k]);
   if(changed){
     tabState={};pIn=last(CEASA).v;pFar=last(FPROD).v;
     renderKPIs();

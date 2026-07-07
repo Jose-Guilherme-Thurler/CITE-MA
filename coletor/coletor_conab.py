@@ -266,6 +266,155 @@ def coletar_ipca():
 
 
 # ──────────────────────────────────────────────────────────────────────
+# 5. Séries SEMANAIS (SIAGRO) — mais pontos p/ os modelos preditivos
+# ──────────────────────────────────────────────────────────────────────
+MAPA_SEMANAL = {
+    'FARINHA_W': ('[Produto].[FARINHA DE MANDIOCA]', "[Classificacao].[GROSSA(O) D'ÁGUA]", '[Unidade Comercializacao].[50 kg]', 50.0),
+    'MILHO_W':   ('[Produto].[MILHO]',  '[Classificacao].[EM GRÃOS]',            '[Unidade Comercializacao].[60 kg]', 60.0),
+    'FEIJAO_W':  ('[Produto].[FEIJAO]', '[Classificacao].[CAUPI]',               '[Unidade Comercializacao].[60 kg]', 60.0),
+    'ARROZ_W':   ('[Produto].[ARROZ]',  '[Classificacao].[LONGO FINO EM CASCA]', '[Unidade Comercializacao].[60 kg]', 60.0),
+}
+
+
+def coletar_semanais():
+    out = {}
+    for chave, (prod, cls, uni, div) in MAPA_SEMANAL.items():
+        try:
+            dim = {'paramproduto': prod, 'paramclassificacao': cls, 'paramunidadeComercializacao': uni, 'paramuf': '[UF].[MA]'}
+            jf = _cda_query('dataFim', dim)
+            fim_rs = jf.get('resultset', [])
+            data_final = fim_rs[0][0] if fim_rs else '[Ano Mes].[202606].[JUN-2026]'
+            j = _cda_query('historicoPrecoMedioSemanalUf', {
+                **dim, 'parammunicipio': '[Municipio].[Todos]',
+                'paramdataInicial': '[Ano Mes].[201401].[JAN-2014]', 'paramdataFinal': data_final})
+            s = [{'p': d, 'v': round(float(v) / div, 3)} for d, v in j.get('resultset', []) if v is not None]
+            s.sort(key=lambda x: x['p'])
+            out[chave] = s
+            log(f'{chave}: {len(s)} semanas' + (f" ({s[0]['p']} -> {s[-1]['p']})" if s else ''))
+        except Exception as e:
+            log(f'ERRO semanal {chave}:', e)
+    # mandioca in natura CEASA/MA semanal (agrega o Prohort diário por semana)
+    try:
+        with abrir_url(URL_PROHORT) as r:
+            dados = json.loads(decodificar(r.read()))
+        diarios = []  # (semana_iso, valor)
+        for dia, val in dados.get('resultset', []):
+            if val is None:
+                continue
+            try:
+                dd, mm, yy = dia.split('-')
+                d = date(int(yy), int(mm), int(dd))
+            except ValueError:
+                continue
+            ini = d.fromordinal(d.toordinal() - d.weekday())  # segunda-feira da semana
+            diarios.append((ini.isoformat(), float(val)))
+        # correção GLOBAL de unidade (semanas inteiras podem estar em embalagem 6×)
+        valores = [v for _, v in diarios]
+        plaus = [v for v in valores if v <= 15]
+        med = statistics.median(plaus) if plaus else (statistics.median(valores) if valores else 1)
+        por_sem = {}
+        for sem, v in diarios:
+            if v <= max(15, 2.5 * med):
+                por_sem.setdefault(sem, []).append(v)
+            else:
+                k = round(v / med)
+                if 2 <= k <= 12 and abs(v / k - med) / med < 0.5:
+                    por_sem.setdefault(sem, []).append(v / k)
+        s = [{'p': p, 'v': round(sum(vs) / len(vs), 2)} for p, vs in sorted(por_sem.items()) if vs]
+        out['CEASA_W'] = s
+        log(f'CEASA_W: {len(s)} semanas' + (f" ({s[0]['p']} -> {s[-1]['p']})" if s else ''))
+    except Exception as e:
+        log('ERRO semanal CEASA_W:', e)
+    return out
+
+
+# ──────────────────────────────────────────────────────────────────────
+# 6. Mandioca in natura nas CEASAs por UF (Prohort) — comparação cross-estado
+# ──────────────────────────────────────────────────────────────────────
+CEASAS_UF = {
+    'MA': 'CEASA/MA - SAO LUIZ', 'SP': 'CEAGESP - SAO PAULO', 'RJ': 'CEASA/RJ - RIO DE JANEIRO',
+    'MG': 'CEASAMINAS - BELO HORIZONTE', 'BA': 'CEASA/BA - SALVADOR', 'CE': 'CEASA/CE - FORTALEZA',
+    'PE': 'CEASA/PE - RECIFE', 'PA': 'CEASA/PA - BELEM', 'DF': 'CEASA/DF - BRASILIA', 'GO': 'CEASA/GO - GOIANIA',
+}
+
+
+def coletar_ceasas_uf():
+    out = {}
+    for uf, membro in CEASAS_UF.items():
+        try:
+            url = (URL_CDA + '?path=/home/PROHORT/precoDia.cda&dataAccessId=MDXprecoProdutoUnico'
+                   '&paramceasaTodos=' + urllib.parse.quote(f'[Ceasa].[{membro}]')
+                   + '&paramprodutoUnico=' + urllib.parse.quote('[Produto].[MANDIOCA]')
+                   + '&userid=pentaho&password=password')
+            with abrir_url(url) as r:
+                dados = json.loads(decodificar(r.read()))
+            por_mes = {}
+            for dia, val in dados.get('resultset', []):
+                if val is None:
+                    continue
+                try:
+                    dd, mm, yy = dia.split('-')
+                except ValueError:
+                    continue
+                por_mes.setdefault(f'{yy}-{mm}', []).append(float(val))
+            serie = []
+            for p, vs in sorted(por_mes.items()):
+                vc = corrigir_unidade(vs)
+                if vc:
+                    serie.append({'p': p, 'v': round(sum(vc) / len(vc), 2)})
+            hoje = date.today()
+            pc = f'{hoje.year:04d}-{hoje.month:02d}'
+            if serie and serie[-1]['p'] == pc and hoje.day < 28:
+                serie.pop()
+            out[uf] = serie
+            log(f'CEASA {uf}: {len(serie)} meses' + (f" (até {serie[-1]['p']})" if serie else ''))
+        except Exception as e:
+            log(f'ERRO CEASA {uf}:', e)
+    return out
+
+
+# ──────────────────────────────────────────────────────────────────────
+# 7. Raiz de mandioca de mesa / para farinha por UF (SIAGRO) — cross-estado
+# ──────────────────────────────────────────────────────────────────────
+RAIZ_UF_SPECS = {
+    'MESA_RJ': ('DE MESA', 'RJ', '[Unidade Comercializacao].[20 - 22 kg]', 20.0),
+    'MESA_DF': ('DE MESA', 'DF', '[Unidade Comercializacao].[20 kg]', 20.0),
+    'MESA_PR': ('DE MESA', 'PR', '[Unidade Comercializacao].[28 kg]', 28.0),
+    'FAR_AM':  ('PARA FARINHA', 'AM', '[Unidade Comercializacao].[kg]', 1.0),
+    'FAR_AP':  ('PARA FARINHA', 'AP', '[Unidade Comercializacao].[kg]', 1.0),
+    'FAR_MG':  ('PARA FARINHA', 'MG', '[Unidade Comercializacao].[kg]', 1.0),
+    'FAR_RJ':  ('PARA FARINHA', 'RJ', '[Unidade Comercializacao].[kg]', 1.0),
+}
+
+
+def coletar_raiz_uf():
+    out = {}
+    for chave, (cls, uf, uni, div) in RAIZ_UF_SPECS.items():
+        try:
+            dim = {'paramproduto': '[Produto].[RAIZ DE MANDIOCA]', 'paramclassificacao': f'[Classificacao].[{cls}]',
+                   'paramunidadeComercializacao': uni, 'paramuf': f'[UF].[{uf}]'}
+            jf = _cda_query('dataFim', dim)
+            fim_rs = jf.get('resultset', [])
+            data_final = fim_rs[0][0] if fim_rs else '[Ano Mes].[202606].[JUN-2026]'
+            j = _cda_query('historicoPrecoMedioUf', {
+                **dim, 'parammunicipio': '[Municipio].[Todos]',
+                'paramdataInicial': '[Ano Mes].[201401].[JAN-2014]', 'paramdataFinal': data_final})
+            s = []
+            for lab, v in j.get('resultset', []):
+                if v is None:
+                    continue
+                mm, yy = lab.split('-')
+                s.append({'p': f'{yy}-{MES_ABREV[mm]}', 'v': round(float(v) / div, 3)})
+            s.sort(key=lambda d: d['p'])
+            if s:
+                out[chave] = s
+                log(f'RAIZ {chave}: {len(s)} meses ({s[0]["p"]} -> {s[-1]["p"]})')
+        except Exception as e:
+            log(f'ERRO raiz {chave}:', e)
+    return out
+
+
+# ──────────────────────────────────────────────────────────────────────
 # Mesclagem e saída
 # ──────────────────────────────────────────────────────────────────────
 def mesclar(base, novos, apenas_apos_base=False):
@@ -286,6 +435,14 @@ def mesclar(base, novos, apenas_apos_base=False):
 def main():
     with open(ARQ_HISTORICO, encoding='utf-8') as f:
         hist = json.load(f)
+    # arquivo anterior (para reaproveitar seções em caso de falha transitória)
+    prev = {}
+    if os.path.exists(ARQ_SAIDA):
+        try:
+            with open(ARQ_SAIDA, encoding='utf-8') as f:
+                prev = json.load(f)
+        except Exception:
+            prev = {}
 
     series = dict(hist)
     erros = []
@@ -322,6 +479,22 @@ def main():
     except Exception as e:
         erros.append(f'ipca: {e}')
         log('ERRO ipca:', e)
+    if not ipca:
+        ipca = prev.get('ipca', {})
+
+    # Seções que vêm completas do CDA (sem janela móvel) — reaproveita anterior se falhar
+    def secao(fn, nome):
+        try:
+            r = fn()
+            return r if r else prev.get(nome, {})
+        except Exception as e:
+            erros.append(f'{nome}: {e}')
+            log(f'ERRO {nome}:', e)
+            return prev.get(nome, {})
+
+    weekly = secao(coletar_semanais, 'weekly')
+    ceasa_uf = secao(coletar_ceasas_uf, 'ceasaUF')
+    raiz_uf = secao(coletar_raiz_uf, 'raizUF')
 
     saida = {
         'atualizado_em': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
@@ -329,11 +502,17 @@ def main():
             'farinha': URL_PRECOS,
             'ceasa': URL_PROHORT,
             'graos': URL_CDA + ' (SIAGRO historicoPrecoMedioUf)',
+            'semanais': URL_CDA + ' (SIAGRO historicoPrecoMedioSemanalUf)',
+            'ceasaUF': URL_CDA + ' (PROHORT precoDia por CEASA)',
+            'raizUF': URL_CDA + ' (SIAGRO RAIZ DE MANDIOCA de mesa/para farinha)',
             'ipca': URL_IPCA,
         },
         'erros': erros,
         'series': series,
         'ipca': ipca,
+        'weekly': weekly,
+        'ceasaUF': ceasa_uf,
+        'raizUF': raiz_uf,
     }
     os.makedirs(os.path.dirname(ARQ_SAIDA), exist_ok=True)
     with open(ARQ_SAIDA, 'w', encoding='utf-8') as f:
@@ -342,6 +521,8 @@ def main():
     for k in ['CEASA', 'FPROD', 'FATAC', 'FVAR', 'FVARN', 'RAIZ', 'MILHO', 'FEIJAO', 'ARROZ']:
         s = series.get(k, [])
         log(f'  {k}: {len(s)} meses' + (f" (até {s[-1]['p']})" if s else ''))
+    log(f"  semanais: {sum(len(v) for v in weekly.values())} pts · "
+        f"CEASAs UF: {len(ceasa_uf)} · raiz UF: {len(raiz_uf)}")
     if erros:
         log('concluído com avisos:', '; '.join(erros))
     else:
