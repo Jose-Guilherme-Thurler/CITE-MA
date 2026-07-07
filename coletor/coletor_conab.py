@@ -10,7 +10,10 @@ Atualiza portal/dados/roca-data.json com os dados mais recentes de:
   2. CONAB · Prohort via servidor Pentaho/CDA (preços diários da mandioca
      no CEASA/MA - São Luiz, agregados em média mensal). O arquivo aberto
      "ProhortMensal.txt" NÃO inclui o Maranhão, por isso a consulta CDA.
-  3. BCB/SGS série 433 (IPCA mensal) — para o deflacionamento.
+  3. CONAB · SIAGRO série histórica (CDA) — preços ao produtor no MA de
+     milho em grãos, feijão-caupi e arroz em casca (saca 60kg ÷ 60 → R$/kg),
+     culturas do consórcio rotacionado da Roça Sustentável.
+  4. BCB/SGS série 433 (IPCA mensal) — para o deflacionamento.
 
 Os meses novos são mesclados sobre a base histórica (historico-base.json),
 que preserva o que os arquivos de janela móvel da CONAB não trazem mais.
@@ -45,6 +48,17 @@ URL_PROHORT = ('https://pentahoportaldeinformacoes.conab.gov.br/pentaho/plugin/c
                + '&userid=pentaho&password=password')
 URL_IPCA = ('https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados'
             '?formato=json&dataInicial=01/12/2013')
+# CDA SIAGRO — série histórica de preços médios ao produtor por UF
+URL_CDA = 'https://pentahoportaldeinformacoes.conab.gov.br/pentaho/plugin/cda/api/doQuery'
+CDA_SIAGRO = '/home/SIAGRO/PrecoMedioSerieHistorica.cda'
+MES_ABREV = {'JAN': '01', 'FEV': '02', 'MAR': '03', 'ABR': '04', 'MAI': '05', 'JUN': '06',
+             'JUL': '07', 'AGO': '08', 'SET': '09', 'OUT': '10', 'NOV': '11', 'DEZ': '12'}
+# grão -> (produto, classificação, unidade, divisor p/ R$/kg)
+MAPA_GRAOS = {
+    'MILHO':  ('[Produto].[MILHO]',  '[Classificacao].[EM GRÃOS]',           '[Unidade Comercializacao].[60 kg]', 60.0),
+    'FEIJAO': ('[Produto].[FEIJAO]', '[Classificacao].[CAUPI]',              '[Unidade Comercializacao].[60 kg]', 60.0),
+    'ARROZ':  ('[Produto].[ARROZ]',  '[Classificacao].[LONGO FINO EM CASCA]', '[Unidade Comercializacao].[60 kg]', 60.0),
+}
 
 DEBUG = '--debug' in sys.argv
 
@@ -190,7 +204,50 @@ def coletar_ceasa():
 
 
 # ──────────────────────────────────────────────────────────────────────
-# 3. IPCA (BCB/SGS 433) — número-índice acumulado, dez/2013 = 100
+# 3. CONAB/SIAGRO — preços ao produtor no MA (milho, feijão-caupi, arroz)
+# ──────────────────────────────────────────────────────────────────────
+def _cda_query(data_access_id, params):
+    p = {'path': CDA_SIAGRO, 'dataAccessId': data_access_id,
+         'userid': 'pentaho', 'password': 'password'}
+    p.update(params)
+    url = URL_CDA + '?' + urllib.parse.urlencode(p)
+    with abrir_url(url) as r:
+        return json.loads(decodificar(r.read()))
+
+
+def coletar_graos():
+    out = {}
+    for chave, (prod, cls, uni, div) in MAPA_GRAOS.items():
+        try:
+            dim = {'paramproduto': prod, 'paramclassificacao': cls,
+                   'paramunidadeComercializacao': uni, 'paramuf': '[UF].[MA]'}
+            # último mês disponível (dataFim vem ordenado do mais recente p/ o mais antigo)
+            jf = _cda_query('dataFim', dim)
+            fim_rs = jf.get('resultset', [])
+            data_final = fim_rs[0][0] if fim_rs else '[Ano Mes].[202606].[JUN-2026]'
+            j = _cda_query('historicoPrecoMedioUf', {
+                **dim,
+                'parammunicipio': '[Municipio].[Todos]',
+                'paramdataInicial': '[Ano Mes].[201401].[JAN-2014]',
+                'paramdataFinal': data_final,
+            })
+            serie = []
+            for lab, val in j.get('resultset', []):
+                if val is None:
+                    continue
+                mm, yy = lab.split('-')
+                serie.append({'p': f'{yy}-{MES_ABREV[mm]}', 'v': round(float(val) / div, 3)})
+            serie.sort(key=lambda d: d['p'])
+            out[chave] = serie
+            log(f'{chave}/MA produtor: {len(serie)} meses'
+                + (f" ({serie[0]['p']} -> {serie[-1]['p']})" if serie else ''))
+        except Exception as e:
+            log(f'ERRO grão {chave}:', e)
+    return out
+
+
+# ──────────────────────────────────────────────────────────────────────
+# 4. IPCA (BCB/SGS 433) — número-índice acumulado, dez/2013 = 100
 # ──────────────────────────────────────────────────────────────────────
 def coletar_ipca():
     log('baixando IPCA (BCB/SGS 433)')
@@ -250,6 +307,15 @@ def main():
         erros.append(f'ceasa: {e}')
         log('ERRO ceasa:', e)
 
+    try:
+        graos = coletar_graos()
+        for k, nova in graos.items():
+            if nova:
+                series[k] = mesclar(hist.get(k, []), nova)
+    except Exception as e:
+        erros.append(f'graos: {e}')
+        log('ERRO graos:', e)
+
     ipca = {}
     try:
         ipca = coletar_ipca()
@@ -262,6 +328,7 @@ def main():
         'fontes': {
             'farinha': URL_PRECOS,
             'ceasa': URL_PROHORT,
+            'graos': URL_CDA + ' (SIAGRO historicoPrecoMedioUf)',
             'ipca': URL_IPCA,
         },
         'erros': erros,
@@ -272,7 +339,7 @@ def main():
     with open(ARQ_SAIDA, 'w', encoding='utf-8') as f:
         json.dump(saida, f, ensure_ascii=False, separators=(',', ':'))
     log('gravado', ARQ_SAIDA)
-    for k in ['CEASA', 'FPROD', 'FATAC', 'FVAR', 'FVARN', 'RAIZ']:
+    for k in ['CEASA', 'FPROD', 'FATAC', 'FVAR', 'FVARN', 'RAIZ', 'MILHO', 'FEIJAO', 'ARROZ']:
         s = series.get(k, [])
         log(f'  {k}: {len(s)} meses' + (f" (até {s[-1]['p']})" if s else ''))
     if erros:
