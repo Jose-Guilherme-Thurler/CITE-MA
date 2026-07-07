@@ -19,8 +19,17 @@ header{background:linear-gradient(145deg,#0a1610,#101c16 50%,#0a1610);padding:22
 .kpi-l{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.35)}
 .kpi-v{font-size:17px;font-weight:700;font-family:'JetBrains Mono',monospace;margin-top:2px}
 .kpi-s{font-size:10px;color:rgba(255,255,255,.3);margin-top:1px}
-nav{display:flex;background:#0b1014;border-bottom:1px solid var(--brd);overflow-x:auto;scrollbar-width:none}
-nav::-webkit-scrollbar{display:none}
+.nav-wrap{position:relative;display:flex;align-items:stretch;background:#0b1014;border-bottom:1px solid var(--brd)}
+nav{display:flex;flex:1;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:rgba(123,196,127,.4) transparent}
+nav::-webkit-scrollbar{height:7px}
+nav::-webkit-scrollbar-thumb{background:rgba(123,196,127,.35);border-radius:4px}
+nav::-webkit-scrollbar-thumb:hover{background:rgba(123,196,127,.55)}
+nav::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}
+.nav-arrow{flex:0 0 auto;width:34px;background:#0b1014;border:none;color:rgba(255,255,255,.55);font-size:20px;font-weight:700;cursor:pointer;display:none;align-items:center;justify-content:center;transition:color .15s,opacity .15s;z-index:2}
+.nav-arrow:hover{color:var(--g)}
+.nav-arrow.show{display:flex}
+.nav-arrow.l{box-shadow:8px 0 12px -6px rgba(0,0,0,.7)}
+.nav-arrow.r{box-shadow:-8px 0 12px -6px rgba(0,0,0,.7)}
 nav button{background:none;border:none;border-bottom:2px solid transparent;padding:11px 14px;font-size:11px;font-weight:700;letter-spacing:.04em;color:rgba(255,255,255,.3);cursor:pointer;white-space:nowrap;font-family:inherit;transition:all .15s}
 nav button.on{color:var(--g);border-bottom-color:var(--g)}
 nav button:hover{color:rgba(255,255,255,.6)}
@@ -72,7 +81,7 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:3px}
 <div class="hs">Consórcio rotacionado (mandioca · grão · feijão-caupi) · 9 séries 2014–2026 · 15 modelos + ensemble · módulo financeiro parametrizado · Monte Carlo multi-cenário · <span id="hs-update" style="color:rgba(123,196,127,.6)"></span></div>
 <div class="kpis" id="kpis"></div>
 </header>
-<nav id="nav"></nav>
+<div class="nav-wrap"><button class="nav-arrow l" id="nav-left" aria-label="Rolar abas à esquerda">‹</button><nav id="nav"></nav><button class="nav-arrow r" id="nav-right" aria-label="Rolar abas à direita">›</button></div>
 <div class="wrap" id="main"></div>
 
 <script>
@@ -832,8 +841,22 @@ function renderKPIs(){
   document.getElementById('hs-update').textContent='Dados até '+perLabel(lastP);
 }
 // ──────────── Nav
-function renderNav(){document.getElementById('nav').innerHTML=TABS.map((t,i)=>`<button onclick="go(${i})" ${i===0?'class="on"':''}>${t}</button>`).join('');}
-function go(idx){document.querySelectorAll('nav button').forEach((b,i)=>b.className=i===idx?'on':'');document.querySelectorAll('.panel').forEach((p,i)=>p.className=i===idx?'panel on':'panel');renderTab(idx);}
+function renderNav(){document.getElementById('nav').innerHTML=TABS.map((t,i)=>`<button onclick="go(${i})" ${i===0?'class="on"':''}>${t}</button>`).join('');setupNavScroll();}
+function go(idx){document.querySelectorAll('nav button').forEach((b,i)=>b.className=i===idx?'on':'');document.querySelectorAll('.panel').forEach((p,i)=>p.className=i===idx?'panel on':'panel');
+  const btn=document.querySelectorAll('nav button')[idx];if(btn&&btn.scrollIntoView)btn.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+  renderTab(idx);}
+// Navegação das abas: setas, roda do mouse e indicadores de rolagem
+function setupNavScroll(){
+  const nav=document.getElementById('nav'),l=document.getElementById('nav-left'),r=document.getElementById('nav-right');
+  if(!nav||!l||!r)return;
+  const upd=()=>{const max=nav.scrollWidth-nav.clientWidth-2;l.classList.toggle('show',nav.scrollLeft>2);r.classList.toggle('show',nav.scrollLeft<max);};
+  const step=()=>Math.max(160,nav.clientWidth*0.7);
+  l.onclick=()=>{nav.scrollBy({left:-step(),behavior:'smooth'});};
+  r.onclick=()=>{nav.scrollBy({left:step(),behavior:'smooth'});};
+  nav.onwheel=(e)=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){nav.scrollLeft+=e.deltaY;e.preventDefault();}};
+  nav.onscroll=upd;window.addEventListener('resize',upd);
+  setTimeout(upd,50);
+}
 
 // ──────────── Charts
 Chart.defaults.color='rgba(255,255,255,.4)';Chart.defaults.borderColor='rgba(255,255,255,.06)';Chart.defaults.font.family="'DM Sans',system-ui";
