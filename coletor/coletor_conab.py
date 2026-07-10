@@ -377,13 +377,20 @@ def coletar_ceasas_uf():
 # 7. Raiz de mandioca de mesa / para farinha por UF (SIAGRO) — cross-estado
 # ──────────────────────────────────────────────────────────────────────
 RAIZ_UF_SPECS = {
-    'MESA_RJ': ('DE MESA', 'RJ', '[Unidade Comercializacao].[20 - 22 kg]', 20.0),
-    'MESA_DF': ('DE MESA', 'DF', '[Unidade Comercializacao].[20 kg]', 20.0),
+    # DE MESA (raiz in natura para consumo) — proxy da mandioca de mesa
+    'MESA_RJ': ('DE MESA', 'RJ', '[Unidade Comercializacao].[20 - 22 kg]', 21.0),
     'MESA_PR': ('DE MESA', 'PR', '[Unidade Comercializacao].[28 kg]', 28.0),
-    'FAR_AM':  ('PARA FARINHA', 'AM', '[Unidade Comercializacao].[kg]', 1.0),
+    'MESA_AC': ('DE MESA', 'AC', '[Unidade Comercializacao].[kg]', 1.0),
+    'MESA_AM': ('DE MESA', 'AM', '[Unidade Comercializacao].[kg]', 1.0),
+    'MESA_RR': ('DE MESA', 'RR', '[Unidade Comercializacao].[kg]', 1.0),
+    # PARA FARINHA em R$/t (÷1000 → R$/kg) — inclui o próprio MA (fonte da série RAIZ)
+    'FAR_MA':  ('PARA FARINHA', 'MA', '[Unidade Comercializacao].[t]', 1000.0),
+    'FAR_PA':  ('PARA FARINHA', 'PA', '[Unidade Comercializacao].[t]', 1000.0),
+    'FAR_PI':  ('PARA FARINHA', 'PI', '[Unidade Comercializacao].[t]', 1000.0),
+    'FAR_CE':  ('PARA FARINHA', 'CE', '[Unidade Comercializacao].[t]', 1000.0),
+    'FAR_BA':  ('PARA FARINHA', 'BA', '[Unidade Comercializacao].[t]', 1000.0),
+    'FAR_PE':  ('PARA FARINHA', 'PE', '[Unidade Comercializacao].[t]', 1000.0),
     'FAR_AP':  ('PARA FARINHA', 'AP', '[Unidade Comercializacao].[kg]', 1.0),
-    'FAR_MG':  ('PARA FARINHA', 'MG', '[Unidade Comercializacao].[kg]', 1.0),
-    'FAR_RJ':  ('PARA FARINHA', 'RJ', '[Unidade Comercializacao].[kg]', 1.0),
 }
 
 
@@ -411,6 +418,53 @@ def coletar_raiz_uf():
                 log(f'RAIZ {chave}: {len(s)} meses ({s[0]["p"]} -> {s[-1]["p"]})')
         except Exception as e:
             log(f'ERRO raiz {chave}:', e)
+    return out
+
+
+# ──────────────────────────────────────────────────────────────────────
+# 8. PGPM — preços mínimos vigentes no MA (Política de Garantia de Preços)
+# ──────────────────────────────────────────────────────────────────────
+URL_PGPM = 'https://portaldeinformacoes.conab.gov.br/downloads/arquivos/PrecoMinimo.txt'
+# produto no arquivo -> (chave no painel, divisor p/ R$/kg)
+PGPM_MAPA = {
+    'FARINHA DE MANDIOCA': ('FPROD', 1.0),
+    'RAIZ DE MANDIOCA': ('RAIZ', 1000.0),
+    'MILHO': ('MILHO', 60.0),
+    'ARROZ LONGO FINO EM CASCA': ('ARROZ', 60.0),
+    'FEIJÃO CAUPI': ('FEIJAO', 60.0),
+    'FEIJAO CAUPI': ('FEIJAO', 60.0),
+}
+
+
+def coletar_pgpm():
+    log('baixando PGPM (preços mínimos)')
+    with abrir_url(URL_PGPM) as r:
+        txt = decodificar(r.read())
+    rows = list(csv.DictReader(io.StringIO(txt), delimiter=';'))
+    hoje = date.today()
+    out = {}
+    for r_ in rows:
+        if r_.get('uf', '').strip() != 'MA':
+            continue
+        prod = r_['descricao_produto_preco_minimo'].strip().upper()
+        if prod not in PGPM_MAPA:
+            continue
+        chave, div = PGPM_MAPA[prod]
+        try:
+            ini = date(int(r_['ano_inicio_vigencia']), int(r_['mes_incio_vigencia']), 1)
+            fim_a, fim_m = int(r_['ano_termino_vigencia']), int(r_['mes_termino_vigencia'])
+            preco = float(r_['preco'].replace(',', '.')) / div
+        except (ValueError, KeyError):
+            continue
+        # mantém a vigência mais recente (preferindo a que cobre o mês atual)
+        atual = out.get(chave)
+        cobre = (ini <= hoje and (fim_a, fim_m) >= (hoje.year, hoje.month))
+        if atual is None or ini > atual['_ini'] or (cobre and not atual.get('_cobre')):
+            out[chave] = {'v': round(preco, 3), 'vigencia': f'{ini.year}/{ini.month:02d}–{fim_a}/{fim_m:02d}',
+                          '_ini': ini, '_cobre': cobre}
+    for k in out:
+        out[k].pop('_ini', None), out[k].pop('_cobre', None)
+    log(f'PGPM MA: {sorted(out.keys())}')
     return out
 
 
@@ -495,6 +549,7 @@ def main():
     weekly = secao(coletar_semanais, 'weekly')
     ceasa_uf = secao(coletar_ceasas_uf, 'ceasaUF')
     raiz_uf = secao(coletar_raiz_uf, 'raizUF')
+    pgpm = secao(coletar_pgpm, 'pgpm')
 
     saida = {
         'atualizado_em': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
@@ -513,6 +568,7 @@ def main():
         'weekly': weekly,
         'ceasaUF': ceasa_uf,
         'raizUF': raiz_uf,
+        'pgpm': pgpm,
     }
     os.makedirs(os.path.dirname(ARQ_SAIDA), exist_ok=True)
     with open(ARQ_SAIDA, 'w', encoding='utf-8') as f:
