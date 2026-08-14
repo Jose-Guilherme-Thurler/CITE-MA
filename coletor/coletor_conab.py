@@ -14,6 +14,13 @@ Atualiza portal/dados/roca-data.json com os dados mais recentes de:
      milho em grãos, feijão-caupi e arroz em casca (saca 60kg ÷ 60 → R$/kg),
      culturas do consórcio rotacionado da Roça Sustentável.
   4. BCB/SGS série 433 (IPCA mensal) — para o deflacionamento.
+  5. CONAB · Prohort (CDA) — milho verde/espiga no CEASA/MA, validado contra
+     as praças vizinhas do Nordeste (a agricultura familiar comercializa em
+     espiga, não em grão; é a única referência pública para o MA).
+  6. CONAB · PrecoMinimo.txt — PGPM vigente no MA, mais a próxima vigência
+     já publicada, em campo separado.
+  7. Preditores exógenos para os modelos: chuva mensal do cinturão da mandioca
+     (NASA POWER) e área/produção de mandioca no MA (IBGE/LSPA e IBGE/PAM).
 
 Os meses novos são mesclados sobre a base histórica (historico-base.json),
 que preserva o que os arquivos de janela móvel da CONAB não trazem mais.
@@ -24,6 +31,7 @@ Uso:
 
 Sem dependências externas (somente biblioteca padrão).
 """
+import calendar
 import csv
 import io
 import json
@@ -436,13 +444,32 @@ PGPM_MAPA = {
 }
 
 
+MES_PT_ABREV = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun',
+                'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+
+def _vig_label(a_ini, m_ini, a_fim, m_fim):
+    return f'{MES_PT_ABREV[m_ini - 1]}/{a_ini}–{MES_PT_ABREV[m_fim - 1]}/{a_fim}'
+
+
 def coletar_pgpm():
+    """
+    Preço mínimo VIGENTE no MA, mais a próxima vigência já publicada.
+
+    Cuidado que motivou a reescrita: a PGPM é publicada com ~6 meses de
+    antecedência, então o arquivo traz simultaneamente a safra corrente e a
+    seguinte. A versão anterior escolhia a linha de início mais recente, o que
+    a partir de jul/2026 passou a devolver os valores de 2027 — publicados,
+    mas só válidos a partir de jan/2027 — rotulados como "vigentes". Agora a
+    seleção é explícita: vigente = a linha cuja janela contém o mês corrente;
+    a linha imediatamente posterior vai para `prox`, em campo separado.
+    """
     log('baixando PGPM (preços mínimos)')
     with abrir_url(URL_PGPM) as r:
         txt = decodificar(r.read())
     rows = list(csv.DictReader(io.StringIO(txt), delimiter=';'))
     hoje = date.today()
-    out = {}
+    cand = {}
     for r_ in rows:
         if r_.get('uf', '').strip() != 'MA':
             continue
@@ -451,20 +478,213 @@ def coletar_pgpm():
             continue
         chave, div = PGPM_MAPA[prod]
         try:
-            ini = date(int(r_['ano_inicio_vigencia']), int(r_['mes_incio_vigencia']), 1)
-            fim_a, fim_m = int(r_['ano_termino_vigencia']), int(r_['mes_termino_vigencia'])
-            preco = float(r_['preco'].replace(',', '.')) / div
+            a_ini, m_ini = int(r_['ano_inicio_vigencia']), int(r_['mes_incio_vigencia'])
+            a_fim, m_fim = int(r_['ano_termino_vigencia']), int(r_['mes_termino_vigencia'])
+            bruto = float(r_['preco'].replace(',', '.'))
         except (ValueError, KeyError):
             continue
-        # mantém a vigência mais recente (preferindo a que cobre o mês atual)
-        atual = out.get(chave)
-        cobre = (ini <= hoje and (fim_a, fim_m) >= (hoje.year, hoje.month))
-        if atual is None or ini > atual['_ini'] or (cobre and not atual.get('_cobre')):
-            out[chave] = {'v': round(preco, 3), 'vigencia': f'{ini.year}/{ini.month:02d}–{fim_a}/{fim_m:02d}',
-                          '_ini': ini, '_cobre': cobre}
-    for k in out:
-        out[k].pop('_ini', None), out[k].pop('_cobre', None)
-    log(f'PGPM MA: {sorted(out.keys())}')
+        cand.setdefault(chave, []).append({
+            'ini': (a_ini, m_ini), 'fim': (a_fim, m_fim),
+            'v': round(bruto / div, 4),
+            'vigencia': _vig_label(a_ini, m_ini, a_fim, m_fim),
+            'un': f"R$ {('%.2f' % bruto).replace('.', ',')}/{r_.get('dsc_unidade_comercializacao', '').strip()}",
+            'norma': r_.get('nome_normativo', '').strip(),
+            'url': r_.get('url', '').strip(),
+        })
+
+    agora = (hoje.year, hoje.month)
+    out = {}
+    for chave, linhas in cand.items():
+        linhas.sort(key=lambda d: d['ini'])
+        vig = next((d for d in linhas if d['ini'] <= agora <= d['fim']), None)
+        if vig is None:                       # sem cobertura: usa a última passada
+            passadas = [d for d in linhas if d['ini'] <= agora]
+            vig = passadas[-1] if passadas else linhas[0]
+            log(f'  ! PGPM {chave}: nenhuma vigência cobre {hoje:%Y-%m} — usando {vig["vigencia"]}')
+        prox = next((d for d in linhas if d['ini'] > vig['ini']), None)
+        out[chave] = {
+            'v': vig['v'], 'vigencia': vig['vigencia'], 'un': vig['un'],
+            'norma': vig['norma'], 'url': vig['url'],
+            'prox': prox['v'] if prox else None,
+            'proxVig': (f"{MES_PT_ABREV[prox['ini'][1] - 1]}/{prox['ini'][0]}" if prox else None),
+            'proxNorma': prox['norma'] if prox else None,
+        }
+        log(f'  PGPM {chave}: R$ {out[chave]["v"]}/kg ({vig["vigencia"]})'
+            + (f' · próx. R$ {out[chave]["prox"]} em {out[chave]["proxVig"]}' if prox else ''))
+    return out
+
+
+# ──────────────────────────────────────────────────────────────────────
+# 9. Milho verde (espiga) no CEASA/MA — Prohort, validado contra praças do NE
+# ──────────────────────────────────────────────────────────────────────
+# A agricultura familiar de Itapecuru-Mirim comercializa milho em ESPIGA, não
+# em grão; esta é a única série pública com essa referência para o MA.
+#
+# A unidade oficial de registro do produto é o QUILO (confirmado em
+# precoDiario.cda/produtoUnidadeMedida). Ainda assim, entre out/2023 e mar/2025
+# o CEASA/MA lançou preços de 2,0 a 4,5× acima da mediana das praças vizinhas,
+# com saltos de 3× em um único mês e retorno abrupto ao patamar anterior —
+# assinatura de registro por unidade de embalagem. O fator implícito VARIA ao
+# longo do bloco (~3× a ~6×), de modo que não existe divisor único defensável:
+# em vez de "corrigir" com um número inventado, separamos o trecho em
+# ESPIGA_SUSP, que o painel exibe pontilhado e mantém fora das estatísticas.
+PARES_ESPIGA_NE = ['CEASA/CE - FORTALEZA', 'CEASA/PE - RECIFE',
+                   'CEASA/BA - SALVADOR', 'CEASA/PA - BELEM']
+ESPIGA_LIM_MES = 1.5   # razão MA ÷ mediana das praças que caracteriza mês suspeito
+ESPIGA_LIM_DIA = 2.5   # razão dia ÷ mediana do mês que caracteriza outlier diário
+
+
+def _prohort_mensal_bruto(ceasa, produto):
+    """{'YYYY-MM': [valores diários]} — sem nenhuma correção."""
+    url = (URL_CDA + '?path=/home/PROHORT/precoDia.cda&dataAccessId=MDXprecoProdutoUnico'
+           '&paramceasaTodos=' + urllib.parse.quote(f'[Ceasa].[{ceasa}]')
+           + '&paramprodutoUnico=' + urllib.parse.quote(f'[Produto].[{produto}]')
+           + '&userid=pentaho&password=password')
+    with abrir_url(url) as r:
+        dados = json.loads(decodificar(r.read()))
+    por_mes = {}
+    for dia, val in dados.get('resultset', []):
+        if val is None:
+            continue
+        try:
+            dd, mm, yy = dia.split('-')
+        except ValueError:
+            continue
+        por_mes.setdefault(f'{yy}-{mm}', []).append(float(val))
+    return por_mes
+
+
+def coletar_espiga():
+    """Devolve (validada, suspeita) — ambas listas [{'p','v'}] em R$/kg."""
+    log('consultando Prohort (milho verde · CEASA/MA - São Luiz)')
+    ma = _prohort_mensal_bruto('CEASA/MA - SAO LUIZ', 'MILHO VERDE')
+    if not ma:
+        return [], []
+    pares = []
+    for c in PARES_ESPIGA_NE:
+        try:
+            pares.append(_prohort_mensal_bruto(c, 'MILHO VERDE'))
+        except Exception as e:
+            log(f'  aviso: praça {c} indisponível ({e})')
+    ref = {}
+    for p in set().union(*[set(x) for x in pares]) if pares else set():
+        vs = [statistics.median(x[p]) for x in pares if p in x]
+        if vs:
+            ref[p] = statistics.median(vs)
+
+    pers = sorted(ma)
+    hoje = date.today()
+    if pers and pers[-1] == f'{hoje.year:04d}-{hoje.month:02d}' and hoje.day < 28:
+        pers = pers[:-1]                      # mês corrente incompleto
+    flag = {p: (p in ref and statistics.median(ma[p]) / ref[p] > ESPIGA_LIM_MES)
+            for p in pers}
+    for i in range(1, len(pers) - 1):         # fecha buraco de 1 mês dentro do bloco
+        if not flag[pers[i]] and flag[pers[i - 1]] and flag[pers[i + 1]]:
+            flag[pers[i]] = True
+
+    ok, susp = [], []
+    for p in pers:
+        dias = ma[p]
+        med = statistics.median(dias)
+        if flag[p]:
+            susp.append({'p': p, 'v': round(sum(dias) / len(dias), 2)})
+        else:
+            limpos = [v for v in dias if v <= ESPIGA_LIM_DIA * med] or dias
+            ok.append({'p': p, 'v': round(sum(limpos) / len(limpos), 2)})
+    log(f'ESPIGA: {len(ok)} meses validados'
+        + (f" ({ok[0]['p']} -> {ok[-1]['p']})" if ok else '')
+        + f' · {len(susp)} suspeitos (registro por embalagem)')
+    return ok, susp
+
+
+# ──────────────────────────────────────────────────────────────────────
+# 10. Preditores exógenos — chuva (NASA POWER) e oferta (IBGE)
+# ──────────────────────────────────────────────────────────────────────
+# Servem à aba Machine Learning: as séries de preço da CONAB, sozinhas, são
+# curtas demais para alimentar modelos. Estas trazem informação que antecede o
+# preço — chuva do plantio e área efetivamente colhida.
+PONTOS_CHUVA_MA = {           # cinturão da mandioca maranhense
+    'Itapecuru-Mirim': (-3.393, -44.358), 'Chapadinha': (-3.741, -43.360),
+    'Codo': (-4.455, -43.885), 'Bacabal': (-4.225, -44.780),
+}
+URL_POWER = ('https://power.larc.nasa.gov/api/temporal/{esc}/point'
+             '?parameters=PRECTOTCORR&community=AG&longitude={lo:.3f}&latitude={la:.3f}'
+             '&{janela}&format=JSON')
+
+
+def coletar_chuva(ano_ini=2013):
+    """Acumulado mensal (mm), média dos 4 pontos. PRECTOTCORR vem em mm/DIA."""
+    log('baixando chuva (NASA POWER)')
+    hoje = date.today()
+    acc = {}
+    for nome, (la, lo) in PONTOS_CHUVA_MA.items():
+        # o endpoint mensal só cobre anos fechados; o ano corrente vem do diário
+        u = URL_POWER.format(esc='monthly', lo=lo, la=la,
+                             janela=f'start={ano_ini}&end={hoje.year - 1}')
+        with abrir_url(u) as r:
+            j = json.loads(decodificar(r.read()))
+        for k, v in j['properties']['parameter']['PRECTOTCORR'].items():
+            a, m = int(k[:4]), int(k[4:])
+            if m == 13 or v is None or v < -900:      # 13 = total anual
+                continue
+            dias = calendar.monthrange(a, m)[1]
+            acc.setdefault(f'{a:04d}-{m:02d}', []).append(v * dias)
+        u2 = URL_POWER.format(esc='daily', lo=lo, la=la,
+                              janela=f"start={hoje.year}0101&end={hoje:%Y%m%d}")
+        with abrir_url(u2) as r:
+            j2 = json.loads(decodificar(r.read()))
+        g = {}
+        for k, v in j2['properties']['parameter']['PRECTOTCORR'].items():
+            if v is None or v < -900:
+                continue
+            g[k[:4] + '-' + k[4:6]] = g.get(k[:4] + '-' + k[4:6], 0.0) + v
+        for k, v in g.items():
+            acc.setdefault(k, []).append(v)
+    n = len(PONTOS_CHUVA_MA)
+    chuva = {p: round(sum(v) / len(v), 1) for p, v in acc.items() if len(v) == n}
+    chuva.pop(f'{hoje.year:04d}-{hoje.month:02d}', None)   # mês corrente incompleto
+    log(f'CHUVA: {len(chuva)} meses' + (f' (até {max(chuva)})' if chuva else ''))
+    return dict(sorted(chuva.items()))
+
+
+URL_SIDRA = 'https://apisidra.ibge.gov.br/values/t/{t}/n3/21/v/{v}/p/all/c{c}/{cat}?formato=json'
+_SIDRA_VAZIO = ('...', '-', '..', 'X', None)
+
+
+def coletar_lspa_area():
+    """LSPA (tab. 6588) · mandioca · área colhida no MA, estimativa revista ao mês."""
+    log('baixando LSPA/IBGE (área de mandioca, MA)')
+    with abrir_url(URL_SIDRA.format(t='6588', v='216', c='48', cat='39467')) as r:
+        dados = json.loads(decodificar(r.read()))[1:]
+    out = {}
+    for x in dados:
+        if x['V'] in _SIDRA_VAZIO:
+            continue
+        k = x['D3C']
+        out[f'{k[:4]}-{k[4:]}'] = int(float(x['V']))
+    log(f'LSPA: {len(out)} meses' + (f' (até {max(out)})' if out else ''))
+    return dict(sorted(out.items()))
+
+
+def coletar_pam():
+    """PAM (tab. 1612) · mandioca · MA. Preço implícito = valor da produção ÷ quantidade."""
+    log('baixando PAM/IBGE (produção de mandioca, MA)')
+    with abrir_url(URL_SIDRA.format(t='1612', v='214,215,216', c='81', cat='2708')) as r:
+        dados = json.loads(decodificar(r.read()))[1:]
+    d = {}
+    for x in dados:
+        d.setdefault(x['D3N'], {})[x['D2N']] = (None if x['V'] in _SIDRA_VAZIO
+                                                else float(x['V']))
+    out = []
+    for ano in sorted(d):
+        q, v, ha = (d[ano].get('Quantidade produzida'), d[ano].get('Valor da produção'),
+                    d[ano].get('Área colhida'))
+        if not (q and v and ha):
+            continue
+        # valor vem em mil R$ e quantidade em t: (v*1000)/(q*1000) = R$/kg
+        out.append({'a': int(ano), 'q': int(q), 'v': int(v), 'ha': int(ha),
+                    'pi': round(v / q, 3)})
+    log(f'PAM: {len(out)} anos' + (f' (até {out[-1]["a"]})' if out else ''))
     return out
 
 
@@ -550,6 +770,23 @@ def main():
     ceasa_uf = secao(coletar_ceasas_uf, 'ceasaUF')
     raiz_uf = secao(coletar_raiz_uf, 'raizUF')
     pgpm = secao(coletar_pgpm, 'pgpm')
+    chuva = secao(coletar_chuva, 'chuva')
+    lspa_area = secao(coletar_lspa_area, 'lspaArea')
+    pam = secao(coletar_pam, 'pam') or []
+
+    # milho verde (espiga): série nova, sem histórico-base — vai direto em series
+    try:
+        esp_ok, esp_susp = coletar_espiga()
+        if esp_ok:
+            series['ESPIGA'] = esp_ok
+        if esp_susp:
+            series['ESPIGA_SUSP'] = esp_susp
+    except Exception as e:
+        erros.append(f'espiga: {e}')
+        log('ERRO espiga:', e)
+        for k in ('ESPIGA', 'ESPIGA_SUSP'):
+            if prev.get('series', {}).get(k):
+                series[k] = prev['series'][k]
 
     saida = {
         'atualizado_em': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
@@ -561,6 +798,11 @@ def main():
             'ceasaUF': URL_CDA + ' (PROHORT precoDia por CEASA)',
             'raizUF': URL_CDA + ' (SIAGRO RAIZ DE MANDIOCA de mesa/para farinha)',
             'ipca': URL_IPCA,
+            'espiga': URL_CDA + ' (PROHORT precoDia · MILHO VERDE · CEASA/MA - SAO LUIZ)',
+            'pgpm': URL_PGPM + ' (linha cuja vigência cobre o mês corrente)',
+            'chuva': 'https://power.larc.nasa.gov/api/temporal (PRECTOTCORR · 4 pontos do MA)',
+            'lspaArea': 'https://apisidra.ibge.gov.br (IBGE/LSPA tab. 6588 · mandioca · MA)',
+            'pam': 'https://apisidra.ibge.gov.br (IBGE/PAM tab. 1612 · mandioca · MA)',
         },
         'erros': erros,
         'series': series,
@@ -569,16 +811,22 @@ def main():
         'ceasaUF': ceasa_uf,
         'raizUF': raiz_uf,
         'pgpm': pgpm,
+        'chuva': chuva,
+        'lspaArea': lspa_area,
+        'pam': pam,
     }
     os.makedirs(os.path.dirname(ARQ_SAIDA), exist_ok=True)
     with open(ARQ_SAIDA, 'w', encoding='utf-8') as f:
         json.dump(saida, f, ensure_ascii=False, separators=(',', ':'))
     log('gravado', ARQ_SAIDA)
-    for k in ['CEASA', 'FPROD', 'FATAC', 'FVAR', 'FVARN', 'RAIZ', 'MILHO', 'FEIJAO', 'ARROZ']:
+    for k in ['CEASA', 'FPROD', 'FATAC', 'FVAR', 'FVARN', 'RAIZ', 'MILHO', 'FEIJAO',
+              'ARROZ', 'ESPIGA']:
         s = series.get(k, [])
         log(f'  {k}: {len(s)} meses' + (f" (até {s[-1]['p']})" if s else ''))
     log(f"  semanais: {sum(len(v) for v in weekly.values())} pts · "
         f"CEASAs UF: {len(ceasa_uf)} · raiz UF: {len(raiz_uf)}")
+    log(f"  exógenas: chuva {len(chuva)} meses · LSPA {len(lspa_area)} meses · "
+        f"PAM {len(pam)} anos")
     if erros:
         log('concluído com avisos:', '; '.join(erros))
     else:
