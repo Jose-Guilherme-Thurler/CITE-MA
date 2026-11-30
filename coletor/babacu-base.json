@@ -9599,6 +9599,39 @@
 "mg_bruta": 62.52,
 "mg_liq": 45.16
 }
+],
+"custo_decomp": {
+"referencia": "Imperatriz, MA · jul/2025",
+"itens": [
+[
+"Coleta e extração (mão de obra)",
+6.72
+],
+[
+"Deslocamento",
+0.28
+],
+[
+"Despesas administrativas",
+0.21
+],
+[
+"Juros",
+0.09
+],
+[
+"Gestão",
+0.06
+],
+[
+"Utensílios",
+0.04
+],
+[
+"Embalagens",
+0.03
 ]
+]
+}
 }
 }

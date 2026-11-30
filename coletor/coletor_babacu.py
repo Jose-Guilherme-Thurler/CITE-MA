@@ -49,6 +49,7 @@ URL_ABERTO = 'https://portaldeinformacoes.conab.gov.br/downloads/arquivos/'
 URL_DIEESE = 'https://www.dieese.org.br/cesta/produto'
 URL_SGS = 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.{s}/dados?formato=json&dataInicial=01/01/2014'
 URL_COMEX = 'https://api-comexstat.mdic.gov.br/general'
+URL_PEVS = ('https://apisidra.ibge.gov.br/values/t/289/n1/all/n3/21,15,17,22,23/v/144,145/p/all/c193/3439?formato=json')
 
 UFS = ['MA', 'PA', 'TO', 'PI', 'CE']
 # capital DIEESE de referência de cada UF (código do sistema de consulta)
@@ -192,6 +193,25 @@ def coletar_exportacoes():
     return out
 
 
+def coletar_pevs():
+    """IBGE/PEVS tab. 289 — babaçu (amêndoa): quantidade (t) e valor (mil R$)."""
+    with abrir_url(URL_PEVS) as r:
+        dados = json.loads(r.read().decode('utf-8'))
+    sig = {'Brasil': 'BR', 'Maranhão': 'MA', 'Pará': 'PA', 'Tocantins': 'TO', 'Piauí': 'PI', 'Ceará': 'CE'}
+    out = {}
+    for reg in dados[1:]:
+        uf = sig.get(reg.get('D1N'))
+        try:
+            v = float(reg['V'])
+        except (ValueError, KeyError):
+            continue
+        campo = 'q' if reg.get('D2C') == '144' else 'v'
+        if uf:
+            out.setdefault(reg['D3N'], {}).setdefault(uf, {})[campo] = v
+    log(f'PEVS: {len(out)} anos (até {max(out) if out else "—"})')
+    return dict(sorted(out.items()))
+
+
 def mesclar(base, novos):
     m = {d['p']: d['v'] for d in base}
     for d in novos:
@@ -265,6 +285,13 @@ def main():
         log('aviso Comexstat:', e)
         saida['exportacoes'] = prev.get('exportacoes') or base.get('exportacoes', [])
 
+    try:
+        saida['pevs'] = coletar_pevs() or prev.get('pevs') or base.get('pevs', {})
+    except Exception as e:
+        erros.append(f'pevs: {e}')
+        log('ERRO PEVS:', e)
+        saida['pevs'] = prev.get('pevs') or base.get('pevs', {})
+
     # blocos estruturais (MapBiomas, custos CONAB, fretes SIFRECA): atualização
     # manual, quando as respectivas instituições publicarem novas edições
     for k in ('estatico',):
@@ -280,6 +307,7 @@ def main():
             'cesta': URL_DIEESE + ' (Total da Cesta, gasto mensal)',
             'ipca': URL_SGS.format(s=433), 'sm': URL_SGS.format(s=1619), 'ptax': URL_SGS.format(s=3698),
             'exportacoes': URL_COMEX + ' (NCM ' + ', '.join(NCM_OLEO) + ')',
+            'pevs': URL_PEVS,
         },
         'erros': erros,
         **saida,

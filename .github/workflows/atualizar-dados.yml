@@ -33,13 +33,13 @@ jobs:
       - name: Atualizar cópias embutidas (uso offline dos painéis)
         run: |
           python scripts/embutir_roca.py
-          python scripts/embutir_dados.py portal/dados/babacu-data.json portal/paineis/babacu-quebradeiras.html
+          python scripts/embutir_dados.py portal/dados/babacu-data.json portal/cite-ma/paineis/babacu-quebradeiras.html
 
       - name: Commit e push se houver mudanças
         run: |
           git config user.name "cite-ma-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add portal/dados/ portal/paineis/roca-sustentavel.html portal/paineis/babacu-quebradeiras.html
+          git add portal/dados/ portal/cite-ma/paineis/roca-sustentavel.html portal/cite-ma/paineis/babacu-quebradeiras.html
           if git diff --cached --quiet; then
             echo "Sem dados novos — nada a commitar."
           else

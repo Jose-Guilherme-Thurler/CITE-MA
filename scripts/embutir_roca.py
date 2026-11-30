@@ -10,7 +10,7 @@ import re
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DADOS = os.path.join(RAIZ, 'portal', 'dados', 'roca-data.json')
-HTML = os.path.join(RAIZ, 'portal', 'paineis', 'roca-sustentavel.html')
+HTML = os.path.join(RAIZ, 'portal', 'cite-ma', 'paineis', 'roca-sustentavel.html')
 SERIES = ['CEASA', 'FPROD', 'FATAC', 'FVAR', 'FVARN', 'RAIZ', 'MILHO', 'FEIJAO', 'ARROZ', 'ESPIGA', 'ESPIGA_SUSP']
 
 with open(DADOS, encoding='utf-8') as f:

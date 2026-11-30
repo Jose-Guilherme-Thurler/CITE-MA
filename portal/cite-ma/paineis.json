@@ -1,9 +1,18 @@
 {
-  "_instrucoes": "Catálogo do Portal CITE-MA. Para publicar um novo painel, acrescente um objeto à lista 'paineis' (a ordem da lista é a ordem de exibição). Campos: id (único, sem espaços), titulo, subtitulo, resumo (2 a 4 frases em linguagem simples), tema (deve existir em 'temas'), url (caminho interno, ex.: 'paineis/arquivo.html', ou endereço externo completo), externo (true quando hospedado fora deste site), status ('publicado' ou 'em-preparacao'), publicado_em (AAAA-MM), atualizacao (texto curto), destaques (lista de 2 a 4 itens), fontes (texto curto) e autores (nome, vinculo, url do perfil na Embrapa).",
+  "_instrucoes": "Catálogo do Portal CITE-MA. Para publicar um novo painel, acrescente um objeto à lista 'paineis' (a ordem da lista é a ordem de exibição). Campos: id (único, sem espaços), titulo, subtitulo, resumo (2 a 4 frases em linguagem simples), tema (deve existir em 'temas'), url (caminho interno, ex.: 'paineis/arquivo.html', ou endereço externo completo), externo (true quando hospedado fora deste site), status ('publicado' ou 'em-preparacao'), publicado_em (AAAA-MM), atualizacao (texto curto), destaques (lista de 2 a 4 itens), fontes (texto curto) e autores (nome, vinculo, url do perfil na Embrapa) e imagem (miniatura 16:9 em img/, ex.: captura de tela do painel).",
   "temas": {
-    "sociobiodiversidade": {"nome": "Sociobiodiversidade", "cor": "#155a9e"},
-    "agricultura-familiar": {"nome": "Agricultura familiar", "cor": "#008351"},
-    "biodiversidade": {"nome": "Biodiversidade", "cor": "#8a6500"}
+    "sociobiodiversidade": {
+      "nome": "Sociobiodiversidade",
+      "cor": "#155a9e"
+    },
+    "agricultura-familiar": {
+      "nome": "Agricultura familiar",
+      "cor": "#008351"
+    },
+    "biodiversidade": {
+      "nome": "Biodiversidade",
+      "cor": "#8a6500"
+    }
   },
   "paineis": [
     {
@@ -17,11 +26,21 @@
       "status": "publicado",
       "publicado_em": "2026-11",
       "atualizacao": "Automática, nos dias 5 e 20 de cada mês",
-      "destaques": ["Índice da Cesta Básica da Quebradeira por estado", "Preço pago × preço mínimo da PGPM-Bio", "Participação da quebradeira no preço do óleo exportado", "Babaçu, soja e pasto na disputa pela terra"],
+      "destaques": [
+        "Índice da Cesta Básica da Quebradeira por estado",
+        "Preço pago × preço mínimo da PGPM-Bio",
+        "Participação da quebradeira no preço do óleo exportado",
+        "Babaçu, soja e pasto na disputa pela terra"
+      ],
       "fontes": "Conab, DIEESE, Banco Central do Brasil, MAPA, Comexstat, MapBiomas",
       "autores": [
-        {"nome": "José Guilherme Leite Thurler", "vinculo": "Economista, Embrapa Maranhão", "url": "https://www.embrapa.br/equipe/-/empregado/364225/jose-guilherme-leite-thurler"}
-      ]
+        {
+          "nome": "José Guilherme Leite Thurler",
+          "vinculo": "Economista, Embrapa Maranhão",
+          "url": "https://www.embrapa.br/equipe/-/empregado/364225/jose-guilherme-leite-thurler"
+        }
+      ],
+      "imagem": "img/capa-babacu.jpg"
     },
     {
       "id": "roca-sustentavel",
@@ -34,11 +53,21 @@
       "status": "publicado",
       "publicado_em": "2026-11",
       "atualizacao": "Automática, nos dias 5 e 20 de cada mês",
-      "destaques": ["Previsão de preços com intervalo de confiança", "Decisão entre raiz in natura e farinha", "Valor presente líquido e risco por arranjo", "Comparação entre Ceasas de dez estados"],
+      "destaques": [
+        "Previsão de preços com intervalo de confiança",
+        "Decisão entre raiz in natura e farinha",
+        "Valor presente líquido e risco por arranjo",
+        "Comparação entre Ceasas de dez estados"
+      ],
       "fontes": "Conab, Banco Central do Brasil, IBGE, NASA POWER, MAPA",
       "autores": [
-        {"nome": "José Guilherme Leite Thurler", "vinculo": "Economista, Embrapa Maranhão", "url": "https://www.embrapa.br/equipe/-/empregado/364225/jose-guilherme-leite-thurler"}
-      ]
+        {
+          "nome": "José Guilherme Leite Thurler",
+          "vinculo": "Economista, Embrapa Maranhão",
+          "url": "https://www.embrapa.br/equipe/-/empregado/364225/jose-guilherme-leite-thurler"
+        }
+      ],
+      "imagem": "img/capa-roca.jpg"
     },
     {
       "id": "guia-abelhas-sem-ferrao",
@@ -51,12 +80,26 @@
       "status": "publicado",
       "publicado_em": "2026-11",
       "atualizacao": "Revisões periódicas da lista de espécies",
-      "destaques": ["63 espécies de 19 gêneros", "Fichas com fotos e registros por município", "Espécies manejáveis e cultivos polinizados", "Atlas anatômico e criação legal"],
+      "destaques": [
+        "63 espécies de 19 gêneros",
+        "Fichas com fotos e registros por município",
+        "Espécies manejáveis e cultivos polinizados",
+        "Atlas anatômico e criação legal"
+      ],
       "fontes": "Catálogo Moure, registros de ocorrência e literatura especializada",
       "autores": [
-        {"nome": "Aluisio José Pereira", "vinculo": "Pesquisador, Embrapa Maranhão", "url": "https://www.embrapa.br/equipe/-/empregado/364662/aluisio-jose-pereira"},
-        {"nome": "Alexandre Piccinini", "vinculo": "Pesquisador, Embrapa Maranhão", "url": "https://www.embrapa.br/equipe/-/empregado/364404/alexandre-piccinini"}
-      ]
+        {
+          "nome": "Aluisio José Pereira",
+          "vinculo": "Pesquisador, Embrapa Maranhão",
+          "url": "https://www.embrapa.br/equipe/-/empregado/364662/aluisio-jose-pereira"
+        },
+        {
+          "nome": "Alexandre Piccinini",
+          "vinculo": "Pesquisador, Embrapa Maranhão",
+          "url": "https://www.embrapa.br/equipe/-/empregado/364404/alexandre-piccinini"
+        }
+      ],
+      "imagem": "img/capa-guiapi.jpg"
     }
   ]
 }

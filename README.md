@@ -2,27 +2,35 @@
 
 Portal do **Centro de Inteligência Territorial e Estratégica do Maranhão (CITE-MA)**, da Embrapa Maranhão: painéis interativos com dados públicos atualizados automaticamente, análises e leitura em linguagem simples.
 
-Publicado em https://cite-ma-embrapa.netlify.app/ (pasta `portal/`, ver `netlify.toml`).
+O site do Netlify publica a pasta `portal/` (ver `netlify.toml`):
+
+- **Portal CITE-MA (novo):** https://cite-ma-embrapa.netlify.app/cite-ma/ — pasta `portal/cite-ma/`
+- **Site anterior (preservado, sem alterações):** https://cite-ma-embrapa.netlify.app/ — `portal/index.html` e `portal/paineis/`
+
+As duas versões convivem no mesmo site; o portal novo não substitui o antigo.
 
 ## Painéis publicados
 
 | Painel | Arquivo / endereço | Atualização |
 |---|---|---|
-| Babaçu e quebradeiras de coco (ICBQ, PGPM-Bio, cadeia de valor e uso da terra) | `portal/paineis/babacu-quebradeiras.html` | automática |
-| Roça Sustentável (preços, previsões e viabilidade econômica) | `portal/paineis/roca-sustentavel.html` | automática |
+| Babaçu e quebradeiras de coco (ICBQ, PGPM-Bio, cadeia de valor e uso da terra) | `portal/cite-ma/paineis/babacu-quebradeiras.html` (+ `.js`) | automática |
+| Roça Sustentável (preços, previsões e viabilidade econômica) | `portal/cite-ma/paineis/roca-sustentavel.html` | automática |
 | Guia de abelhas sem ferrão do Maranhão (Aluisio José Pereira e Alexandre Piccinini) | https://aluisiopereirae.github.io/guiapi/ | externo |
 
-O painel do babaçu reúne os antigos módulos `icbq-monitor`, `icbq-modulo2` e `icbq-modulo3`. Esses arquivos e os demais painéis antigos em `portal/paineis/` continuam acessíveis por endereço direto, mas não aparecem no portal.
+O painel do babaçu reúne os antigos módulos `icbq-monitor`, `icbq-modulo2` e `icbq-modulo3`, que continuam no site anterior. Os dois sites leem os mesmos arquivos de dados em `portal/dados/`.
 
 ## Estrutura
 
 ```
-portal/                      ← site publicado
-├── index.html               ← portal (apresentação + catálogo)
-├── paineis.json             ← CATÁLOGO: um objeto por painel
-├── assets/cite-pub.css|js   ← camada editorial Embrapa comum a todos os painéis
-├── paineis/                 ← painéis
-└── dados/                   ← roca-data.json, babacu-data.json (gerados pelos coletores)
+portal/                      ← site publicado no Netlify
+├── index.html, paineis/     ← site anterior (preservado)
+├── dados/                   ← roca-data.json, babacu-data.json (gerados pelos coletores; usados pelos dois sites)
+└── cite-ma/                 ← PORTAL NOVO
+    ├── index.html           ← apresentação + catálogo
+    ├── paineis.json         ← CATÁLOGO: um objeto por painel
+    ├── assets/              ← identidade visual (cite-pub.css/js) e marca Embrapa (SVG)
+    ├── img/                 ← fotos (com crédito) e miniaturas dos painéis
+    └── paineis/             ← painéis
 coletor/
 ├── coletor_conab.py         ← Roça Sustentável
 ├── coletor_babacu.py        ← Babaçu
@@ -36,9 +44,10 @@ scripts/
 
 ## Como incluir um novo painel no portal
 
-1. Coloque o arquivo em `portal/paineis/` (ou use o endereço externo).
-2. Acrescente um objeto em `portal/paineis.json` → `paineis` com: `id`, `titulo`, `subtitulo`, `resumo` (2–4 frases em linguagem simples), `tema` (chave de `temas`; crie um tema novo se preciso), `url`, `externo`, `status` (`publicado` ou `em-preparacao`), `publicado_em` (AAAA-MM), `atualizacao`, `destaques`, `fontes` e `autores` (nome, vínculo e URL do perfil na Embrapa).
-3. Para seguir o padrão editorial, carregue no painel `../assets/cite-pub.css` e `../assets/cite-pub.js` e use:
+1. Coloque o arquivo em `portal/cite-ma/paineis/` (ou use o endereço externo) e uma miniatura 16:9 em `portal/cite-ma/img/`.
+2. Acrescente um objeto em `portal/cite-ma/paineis.json` → `paineis` com: `id`, `titulo`, `subtitulo`, `resumo` (2–4 frases em linguagem simples), `tema` (chave de `temas`; crie um tema novo se preciso), `url`, `externo`, `status` (`publicado` ou `em-preparacao`), `publicado_em` (AAAA-MM), `atualizacao`, `destaques`, `fontes`, `autores` (nome, vínculo e URL do perfil na Embrapa) e `imagem`.
+3. Para seguir a identidade visual, carregue no painel `../assets/cite-pub.css` e `../assets/cite-pub.js` e use:
+   - `CitePub.topo('#topo',{raiz:'../'})` e `CitePub.rodape('#rodape',{raiz:'../'})` (cabeçalho e rodapé com a marca Embrapa);
    - `CitePub.autor('#autor')` (cartão de autoria) e `CitePub.ficha('#ficha', {...})` (identificação, como citar, direitos);
    - figuras com `data-fig` e `.fig-tit` (título abaixo) e tabelas com `data-tab` e `.tab-tit` (título acima), seguidas de `.fig-fonte` / `.tab-fonte`; `CitePub.numerar()` numera tudo;
    - `CitePub.graficos(Chart)` para tooltips, números (vírgula decimal) e datas (ex.: Out./2026) no padrão do Manual.
@@ -54,7 +63,7 @@ O Manual não aceita HTML como formato das séries com ISSN (exceto versões adi
 O workflow roda **nos dias 5 e 20 de cada mês** (e manualmente em *Actions → Run workflow*):
 
 - **Roça Sustentável** (`coletor_conab.py`): Conab (preços mensais e semanais por UF, Prohort diário das Ceasas, preços mínimos), BCB (IPCA), IBGE (LSPA e PAM) e NASA POWER (chuva).
-- **Babaçu** (`coletor_babacu.py`): Conab (amêndoa, azeite e óleo de babaçu; PGPM-Bio), DIEESE (cesta básica de São Luís, Belém, Palmas, Teresina e Fortaleza), BCB (IPCA, salário mínimo, PTAX) e Comexstat (exportações de óleo de babaçu).
+- **Babaçu** (`coletor_babacu.py`): Conab (amêndoa, azeite e óleo de babaçu; PGPM-Bio), DIEESE (cesta básica de São Luís, Belém, Palmas, Teresina e Fortaleza), BCB (IPCA, salário mínimo, PTAX), IBGE/PEVS (produção de amêndoa) e Comexstat (exportações de óleo de babaçu).
 
 Regras de robustez:
 - A base de cada execução é o histórico + a última publicação: se uma fonte cair, nada já publicado é apagado (em nov/2026 uma falha desse tipo tinha feito as séries da Roça voltarem para jun/2026).
@@ -67,7 +76,11 @@ Rodar manualmente (Python 3.9+, sem dependências externas):
 python coletor/coletor_conab.py --debug
 python coletor/coletor_babacu.py
 python scripts/embutir_roca.py
-python scripts/embutir_dados.py portal/dados/babacu-data.json portal/paineis/babacu-quebradeiras.html
+python scripts/embutir_dados.py portal/dados/babacu-data.json portal/cite-ma/paineis/babacu-quebradeiras.html
 ```
 
 Atualização manual (quando houver nova edição): MapBiomas, custos de produção do babaçu e da soja (Conab) e fretes (Sifreca) — blocos `estatico` em `coletor/babacu-base.json`.
+
+## Créditos das imagens
+
+Fotos de Ruan Pororoca e Carlos Santiago (Embrapa), publicadas na notícia “Roça Sustentável aumenta a produtividade da agricultura familiar no Maranhão” (Portal Embrapa). Marca Embrapa em vetor conforme o padrão dos sites de Unidade, o mesmo usado no Guia de abelhas sem ferrão do Maranhão.
