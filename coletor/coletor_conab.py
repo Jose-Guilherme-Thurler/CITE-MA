@@ -39,6 +39,7 @@ import os
 import re
 import statistics
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timezone
@@ -83,9 +84,38 @@ def log(*args):
     print('[coletor]', *args, flush=True)
 
 
-def abrir_url(url):
-    req = urllib.request.Request(url, headers={'User-Agent': 'CITE-MA-coletor/1.0'})
-    return urllib.request.urlopen(req, timeout=600)
+def abrir_url(url, tentativas=4, timeout=600):
+    """
+    Abre a URL com verificação TLS completa e novas tentativas com espera
+    crescente. Os servidores da Conab respondem por balanceador de carga e,
+    desde nov/2026, alguns nós apresentam intermitentemente certificado de
+    outro host (erro "Hostname mismatch"); repetir a requisição costuma cair
+    em um nó correto. Nenhuma verificação de segurança é relaxada.
+    """
+    import time
+    host = urllib.parse.urlparse(url).hostname or ''
+    if host in HOSTS_FORA:
+        raise OSError(f'{host} indisponível nesta execução ({HOSTS_FORA[host]})')
+    req = urllib.request.Request(url, headers={'User-Agent': 'CITE-MA-coletor/1.1'})
+    ultimo = None
+    for i in range(tentativas):
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            ultimo = e
+            if isinstance(e, urllib.error.HTTPError) and e.code < 500:
+                raise
+            if i + 1 < tentativas:
+                espera = min(5 * 2 ** i, 40)
+                log(f'  tentativa {i + 1}/{tentativas} falhou ({e}); nova tentativa em {espera}s')
+                time.sleep(espera)
+    # "disjuntor": após esgotar as tentativas, as demais consultas ao mesmo
+    # host vão direto para as fontes alternativas (arquivos abertos)
+    HOSTS_FORA[host] = str(ultimo)[:120]
+    raise ultimo
+
+
+HOSTS_FORA = {}
 
 
 def decodificar(b):
@@ -152,6 +182,9 @@ def coletar_farinha():
 # ──────────────────────────────────────────────────────────────────────
 # 2. CONAB Prohort via Pentaho/CDA (mandioca in natura, CEASA/MA)
 # ──────────────────────────────────────────────────────────────────────
+MIN_DIAS_MES = 10   # mês corrente só entra com ao menos 10 cotações diárias
+
+
 def corrigir_unidade(valores_diarios):
     """
     Corrige erros de unidade na digitação do CEASA (ex.: em jun/2026 os
@@ -177,18 +210,8 @@ def corrigir_unidade(valores_diarios):
 
 
 def coletar_ceasa():
-    log('consultando Prohort/CDA (preços diários CEASA/MA - São Luiz)')
-    with abrir_url(URL_PROHORT) as r:
-        dados = json.loads(decodificar(r.read()))
-    por_mes = {}
-    for dia, valor in dados.get('resultset', []):
-        if valor is None:
-            continue
-        try:
-            dd, mm, yy = dia.split('-')  # formato dd-MM-yyyy
-        except ValueError:
-            continue
-        por_mes.setdefault(f'{yy}-{mm}', []).append(float(valor))
+    log('Prohort (preços diários CEASA/MA - São Luiz · mandioca)')
+    por_mes = _prohort_mensal_bruto('CEASA/MA - SAO LUIZ', 'MANDIOCA')
 
     serie = []
     for p, vs in sorted(por_mes.items()):
@@ -203,7 +226,7 @@ def coletar_ceasa():
     # Descarta o mês corrente incompleto (média parcial distorce a série)
     hoje = date.today()
     p_corrente = f'{hoje.year:04d}-{hoje.month:02d}'
-    if serie and serie[-1]['p'] == p_corrente and hoje.day < 28:
+    if serie and serie[-1]['p'] == p_corrente and (hoje.day < 28 or len(por_mes[p_corrente]) < MIN_DIAS_MES):
         serie.pop()
 
     log(f'CEASA/MA mandioca: {len(serie)} meses',
@@ -250,7 +273,15 @@ def coletar_graos():
             log(f'{chave}/MA produtor: {len(serie)} meses'
                 + (f" ({serie[0]['p']} -> {serie[-1]['p']})" if serie else ''))
         except Exception as e:
-            log(f'ERRO grão {chave}:', e)
+            log(f'aviso: SIAGRO {chave} indisponível ({e}); usando PrecosMensalUF.txt')
+            try:
+                prod, cls = MAPA_GRAOS_ABERTO[chave]
+                s_ab = mensal_aberto(prod, cls, 'MA', 'RECEBIDO', REF['series'].get(chave))
+                if s_ab:
+                    out[chave] = s_ab
+                    log(f'{chave} (arquivo aberto): {len(s_ab)} meses ({s_ab[0]["p"]} -> {s_ab[-1]["p"]})')
+            except Exception as e2:
+                log(f'ERRO grão {chave} (arquivo aberto):', e2)
     return out
 
 
@@ -300,22 +331,20 @@ def coletar_semanais():
             out[chave] = s
             log(f'{chave}: {len(s)} semanas' + (f" ({s[0]['p']} -> {s[-1]['p']})" if s else ''))
         except Exception as e:
-            log(f'ERRO semanal {chave}:', e)
+            log(f'aviso: SIAGRO semanal {chave} indisponível ({e}); usando PrecosSemanalUF.txt')
+            try:
+                s_ab = semanal_aberto(*MAPA_SEMANAL_ABERTO[chave], ref=REF['weekly'].get(chave))
+                if s_ab:
+                    out[chave] = s_ab
+                    log(f'{chave} (arquivo aberto): {len(s_ab)} semanas ({s_ab[0]["p"]} -> {s_ab[-1]["p"]})')
+            except Exception as e2:
+                log(f'ERRO semanal {chave} (arquivo aberto):', e2)
     # mandioca in natura CEASA/MA semanal (agrega o Prohort diário por semana)
     try:
-        with abrir_url(URL_PROHORT) as r:
-            dados = json.loads(decodificar(r.read()))
         diarios = []  # (semana_iso, valor)
-        for dia, val in dados.get('resultset', []):
-            if val is None:
-                continue
-            try:
-                dd, mm, yy = dia.split('-')
-                d = date(int(yy), int(mm), int(dd))
-            except ValueError:
-                continue
+        for d, val in prohort_dias('CEASA/MA - SAO LUIZ', 'MANDIOCA'):
             ini = d.fromordinal(d.toordinal() - d.weekday())  # segunda-feira da semana
-            diarios.append((ini.isoformat(), float(val)))
+            diarios.append((ini.isoformat(), val))
         # correção GLOBAL de unidade (semanas inteiras podem estar em embalagem 6×)
         valores = [v for _, v in diarios]
         plaus = [v for v in valores if v <= 15]
@@ -350,21 +379,7 @@ def coletar_ceasas_uf():
     out = {}
     for uf, membro in CEASAS_UF.items():
         try:
-            url = (URL_CDA + '?path=/home/PROHORT/precoDia.cda&dataAccessId=MDXprecoProdutoUnico'
-                   '&paramceasaTodos=' + urllib.parse.quote(f'[Ceasa].[{membro}]')
-                   + '&paramprodutoUnico=' + urllib.parse.quote('[Produto].[MANDIOCA]')
-                   + '&userid=pentaho&password=password')
-            with abrir_url(url) as r:
-                dados = json.loads(decodificar(r.read()))
-            por_mes = {}
-            for dia, val in dados.get('resultset', []):
-                if val is None:
-                    continue
-                try:
-                    dd, mm, yy = dia.split('-')
-                except ValueError:
-                    continue
-                por_mes.setdefault(f'{yy}-{mm}', []).append(float(val))
+            por_mes = _prohort_mensal_bruto(membro, 'MANDIOCA')
             serie = []
             for p, vs in sorted(por_mes.items()):
                 vc = corrigir_unidade(vs)
@@ -372,7 +387,7 @@ def coletar_ceasas_uf():
                     serie.append({'p': p, 'v': round(sum(vc) / len(vc), 2)})
             hoje = date.today()
             pc = f'{hoje.year:04d}-{hoje.month:02d}'
-            if serie and serie[-1]['p'] == pc and hoje.day < 28:
+            if serie and serie[-1]['p'] == pc and (hoje.day < 28 or len(por_mes[pc]) < MIN_DIAS_MES):
                 serie.pop()
             out[uf] = serie
             log(f'CEASA {uf}: {len(serie)} meses' + (f" (até {serie[-1]['p']})" if serie else ''))
@@ -425,7 +440,13 @@ def coletar_raiz_uf():
                 out[chave] = s
                 log(f'RAIZ {chave}: {len(s)} meses ({s[0]["p"]} -> {s[-1]["p"]})')
         except Exception as e:
-            log(f'ERRO raiz {chave}:', e)
+            log(f'aviso: SIAGRO raiz {chave} indisponível ({e}); usando PrecosMensalUF.txt')
+            try:
+                s_ab = mensal_aberto('RAIZ DE MANDIOCA', cls, uf, 'RECEBIDO')
+                if s_ab:
+                    out[chave] = s_ab
+            except Exception as e2:
+                log(f'ERRO raiz {chave} (arquivo aberto):', e2)
     return out
 
 
@@ -536,21 +557,9 @@ ESPIGA_LIM_DIA = 2.5   # razão dia ÷ mediana do mês que caracteriza outlier d
 
 def _prohort_mensal_bruto(ceasa, produto):
     """{'YYYY-MM': [valores diários]} — sem nenhuma correção."""
-    url = (URL_CDA + '?path=/home/PROHORT/precoDia.cda&dataAccessId=MDXprecoProdutoUnico'
-           '&paramceasaTodos=' + urllib.parse.quote(f'[Ceasa].[{ceasa}]')
-           + '&paramprodutoUnico=' + urllib.parse.quote(f'[Produto].[{produto}]')
-           + '&userid=pentaho&password=password')
-    with abrir_url(url) as r:
-        dados = json.loads(decodificar(r.read()))
     por_mes = {}
-    for dia, val in dados.get('resultset', []):
-        if val is None:
-            continue
-        try:
-            dd, mm, yy = dia.split('-')
-        except ValueError:
-            continue
-        por_mes.setdefault(f'{yy}-{mm}', []).append(float(val))
+    for d, val in prohort_dias(ceasa, produto):
+        por_mes.setdefault(f'{d.year:04d}-{d.month:02d}', []).append(val)
     return por_mes
 
 
@@ -574,7 +583,7 @@ def coletar_espiga():
 
     pers = sorted(ma)
     hoje = date.today()
-    if pers and pers[-1] == f'{hoje.year:04d}-{hoje.month:02d}' and hoje.day < 28:
+    if pers and pers[-1] == f'{hoje.year:04d}-{hoje.month:02d}' and (hoje.day < 28 or len(ma[pers[-1]]) < MIN_DIAS_MES):
         pers = pers[:-1]                      # mês corrente incompleto
     flag = {p: (p in ref and statistics.median(ma[p]) / ref[p] > ESPIGA_LIM_MES)
             for p in pers}
@@ -689,6 +698,169 @@ def coletar_pam():
 
 
 # ──────────────────────────────────────────────────────────────────────
+# 11. Arquivos abertos da Conab — rota alternativa ao servidor Pentaho
+# ──────────────────────────────────────────────────────────────────────
+# O Portal de Informações publica, em texto aberto, janelas móveis de
+# ~12 meses dos preços mensais e semanais por UF e o Prohort diário de todas
+# as CEASAs. Quando o Pentaho/CDA está fora (ou com certificado inválido),
+# as séries recentes vêm daqui e são mescladas sobre o histórico preservado.
+URL_ABERTO = 'https://portaldeinformacoes.conab.gov.br/downloads/arquivos/'
+_CACHE_ABERTO = {}
+
+MAPA_GRAOS_ABERTO = {
+    'MILHO': ('MILHO', 'EM GRÃOS'),
+    'FEIJAO': ('FEIJAO', 'CAUPI'),
+    'ARROZ': ('ARROZ', 'LONGO FINO EM CASCA'),
+}
+MAPA_SEMANAL_ABERTO = {
+    'FARINHA_W': ('FARINHA DE MANDIOCA', "GROSSA(O) D'ÁGUA"),
+    'MILHO_W': ('MILHO', 'EM GRÃOS'),
+    'FEIJAO_W': ('FEIJAO', 'CAUPI'),
+    'ARROZ_W': ('ARROZ', 'LONGO FINO EM CASCA'),
+}
+
+
+def _linhas_abertas(nome):
+    """Lê (uma vez por execução) um arquivo aberto ';'-separado → lista de dicts."""
+    if nome not in _CACHE_ABERTO:
+        log('baixando', URL_ABERTO + nome)
+        with abrir_url(URL_ABERTO + nome) as r:
+            txt = decodificar(r.read())
+        rows = csv.DictReader(io.StringIO(txt), delimiter=';')
+        _CACHE_ABERTO[nome] = [{k.strip(): (v or '').strip() for k, v in row.items() if k}
+                               for row in rows]
+    return _CACHE_ABERTO[nome]
+
+
+def _escolher(vals, anterior):
+    """Linhas duplicadas (mesmo produto/mês, unidades de comercialização
+    distintas não identificadas no arquivo): fica o valor mais próximo do
+    período anterior; sem referência, a média."""
+    if len(vals) == 1:
+        return vals[0]
+    if anterior is not None:
+        return min(vals, key=lambda v: abs(v - anterior))
+    return sum(vals) / len(vals)
+
+
+REF = {'series': {}, 'weekly': {}}   # séries já publicadas (âncora p/ duplicatas)
+
+
+def _ancora(ref, p, ant):
+    if ref:
+        m = {d['p']: d['v'] for d in ref}
+        if p in m:
+            return m[p]
+    return ant
+
+
+def mensal_aberto(produto, classif, uf, nivel, ref=None):
+    por = {}
+    for r in _linhas_abertas('PrecosMensalUF.txt'):
+        if (r.get('uf') == uf and r.get('produto') == produto
+                and r.get('classificao_produto', '').upper().startswith(classif.upper())
+                and nivel in r.get('dsc_nivel_comercializacao', '').upper()):
+            v = num_br(r.get('valor_produto_kg', ''))
+            if v is not None:
+                por.setdefault(periodo(r['ano'], r['mes']), []).append(v)
+    out, ant = [], None
+    for p in sorted(por):
+        v = _escolher(por[p], _ancora(ref, p, ant))
+        out.append({'p': p, 'v': round(v, 3)})
+        ant = v
+    return out
+
+
+def semanal_aberto(produto, classif, uf='MA', nivel='RECEBIDO', ref=None):
+    por = {}
+    for r in _linhas_abertas('PrecosSemanalUF.txt'):
+        if (r.get('uf') == uf and r.get('produto') == produto
+                and r.get('classificao_produto', '').upper().startswith(classif.upper())
+                and nivel in r.get('dsc_nivel_comercializacao', '').upper()):
+            v = num_br(r.get('valor_produto_kg', ''))
+            ini = r.get('data_inicial_final_semana', '').split(' - ')[0].strip()
+            try:
+                dd, mm, yy = ini.split('-')
+                d = date(int(yy), int(mm), int(dd))
+            except ValueError:
+                continue
+            seg = d.fromordinal(d.toordinal() - d.weekday())
+            if v is not None:
+                por.setdefault(seg.isoformat(), []).append(v)
+    out, ant = [], None
+    for p in sorted(por):
+        v = _escolher(por[p], _ancora(ref, p, ant))
+        out.append({'p': p, 'v': round(v, 3)})
+        ant = v
+    return out
+
+
+_PROHORT_FILTRO = set()   # (ceasa, produto) pedidos → um único download filtrado
+
+
+def _prohort_arquivo():
+    """Indexa ProhortDiario.txt (≈190 MB) só para os pares de interesse."""
+    if 'prohort' in _CACHE_ABERTO:
+        return _CACHE_ABERTO['prohort']
+    alvo_ceasa = set(CEASAS_UF.values()) | set(PARES_ESPIGA_NE) | {'CEASA/MA - SAO LUIZ'}
+    alvo_prod = {'MANDIOCA', 'MILHO VERDE'}
+    idx = {}
+    url = URL_ABERTO + 'ProhortDiario.txt'
+    log('baixando', url)
+    with abrir_url(url) as r:
+        cab = None
+        for bruto in r:
+            linha = decodificar(bruto).rstrip('\r\n')
+            cols = [c.strip() for c in linha.split(';')]
+            if cab is None:
+                cab = {c: i for i, c in enumerate(cols)}
+                continue
+            try:
+                ceasa = cols[cab['dsc_ceasa']]
+                prod = cols[cab['dsc_produto']]
+            except (KeyError, IndexError):
+                continue
+            if ceasa not in alvo_ceasa or prod not in alvo_prod:
+                continue
+            try:
+                yy, mm, dd = cols[cab['data_preco']][:10].split('/')
+                d = date(int(yy), int(mm), int(dd))
+                v = float(cols[cab['preco_diario']].replace(',', '.'))
+            except (ValueError, KeyError, IndexError):
+                continue
+            idx.setdefault((ceasa, prod), {})[d] = v
+    _CACHE_ABERTO['prohort'] = {k: sorted(v.items()) for k, v in idx.items()}
+    log(f'Prohort diário (arquivo aberto): {len(idx)} pares CEASA×produto indexados')
+    return _CACHE_ABERTO['prohort']
+
+
+def prohort_dias(ceasa, produto):
+    """[(date, valor)] diários. Tenta o CDA (histórico completo); se o
+    servidor Pentaho estiver indisponível, usa o arquivo aberto."""
+    try:
+        url = (URL_CDA + '?path=/home/PROHORT/precoDia.cda&dataAccessId=MDXprecoProdutoUnico'
+               '&paramceasaTodos=' + urllib.parse.quote(f'[Ceasa].[{ceasa}]')
+               + '&paramprodutoUnico=' + urllib.parse.quote(f'[Produto].[{produto}]')
+               + '&userid=pentaho&password=password')
+        with abrir_url(url) as r:
+            dados = json.loads(decodificar(r.read()))
+        out = []
+        for dia, val in dados.get('resultset', []):
+            if val is None:
+                continue
+            try:
+                dd, mm, yy = dia.split('-')
+                out.append((date(int(yy), int(mm), int(dd)), float(val)))
+            except ValueError:
+                continue
+        if out:
+            return out
+    except Exception as e:
+        log(f'aviso: Prohort/CDA {ceasa}·{produto} indisponível ({str(e)[:90]}); usando arquivo aberto')
+    return _prohort_arquivo().get((ceasa, produto), [])
+
+
+# ──────────────────────────────────────────────────────────────────────
 # Mesclagem e saída
 # ──────────────────────────────────────────────────────────────────────
 def mesclar(base, novos, apenas_apos_base=False):
@@ -700,6 +872,18 @@ def mesclar(base, novos, apenas_apos_base=False):
     """
     m = {d['p']: d['v'] for d in base}
     corte = max(m) if (apenas_apos_base and m) else ''
+    for d in novos:
+        if d['p'] > corte:
+            m[d['p']] = d['v']
+    return [{'p': p, 'v': v} for p, v in sorted(m.items())]
+
+
+def mesclar_ceasa(hist_base, atual, novos):
+    """CEASA mensal: o trecho coberto pelo histórico-base é preservado
+    (metodologia original); depois dele, valores novos substituem os
+    publicados anteriormente."""
+    corte = max((d['p'] for d in hist_base), default='')
+    m = {d['p']: d['v'] for d in atual}
     for d in novos:
         if d['p'] > corte:
             m[d['p']] = d['v']
@@ -718,14 +902,22 @@ def main():
         except Exception:
             prev = {}
 
-    series = dict(hist)
+    # Base = histórico preservado + tudo o que já foi publicado na execução
+    # anterior. Assim uma fonte fora do ar nunca faz a série "voltar no tempo"
+    # (foi o que ocorreu em nov/2026, quando o Pentaho da Conab passou a
+    # apresentar certificado inválido e as séries regrediram para jun/2026).
+    series = {}
+    for k in set(hist) | set(prev.get('series', {})):
+        series[k] = mesclar(hist.get(k, []), prev.get('series', {}).get(k, []))
     erros = []
+    REF['series'] = series
+    REF['weekly'] = prev.get('weekly', {})
 
     try:
         farinha = coletar_farinha()
         for k, nova in farinha.items():
             if nova:
-                series[k] = mesclar(hist.get(k, []), nova)
+                series[k] = mesclar(series.get(k, []), nova)
     except Exception as e:
         erros.append(f'farinha: {e}')
         log('ERRO farinha:', e)
@@ -733,7 +925,7 @@ def main():
     try:
         ceasa = coletar_ceasa()
         if ceasa:
-            series['CEASA'] = mesclar(hist.get('CEASA', []), ceasa, apenas_apos_base=True)
+            series['CEASA'] = mesclar_ceasa(hist.get('CEASA', []), series.get('CEASA', []), ceasa)
     except Exception as e:
         erros.append(f'ceasa: {e}')
         log('ERRO ceasa:', e)
@@ -742,7 +934,7 @@ def main():
         graos = coletar_graos()
         for k, nova in graos.items():
             if nova:
-                series[k] = mesclar(hist.get(k, []), nova)
+                series[k] = mesclar(series.get(k, []), nova)
     except Exception as e:
         erros.append(f'graos: {e}')
         log('ERRO graos:', e)
@@ -758,13 +950,29 @@ def main():
 
     # Seções que vêm completas do CDA (sem janela móvel) — reaproveita anterior se falhar
     def secao(fn, nome):
+        """Coleta uma seção e a mescla com a versão anterior, chave a chave:
+        séries que falharem nesta execução permanecem como estavam."""
+        anterior = prev.get(nome, {})
         try:
             r = fn()
-            return r if r else prev.get(nome, {})
         except Exception as e:
             erros.append(f'{nome}: {e}')
             log(f'ERRO {nome}:', e)
-            return prev.get(nome, {})
+            return anterior
+        if not r:
+            return anterior
+        if isinstance(r, dict) and isinstance(anterior, dict):
+            out = dict(anterior)
+            for k, v in r.items():
+                if isinstance(v, list) and isinstance(anterior.get(k), list):
+                    out[k] = mesclar(anterior[k], v)
+                elif v:
+                    out[k] = v
+            faltando = [k for k in anterior if k not in r]
+            if faltando:
+                erros.append(f'{nome}: sem dados novos para {", ".join(faltando)} (mantida a versão anterior)')
+            return out
+        return r
 
     weekly = secao(coletar_semanais, 'weekly')
     ceasa_uf = secao(coletar_ceasas_uf, 'ceasaUF')
@@ -778,9 +986,14 @@ def main():
     try:
         esp_ok, esp_susp = coletar_espiga()
         if esp_ok:
-            series['ESPIGA'] = esp_ok
+            series['ESPIGA'] = mesclar(series.get('ESPIGA', []), esp_ok)
         if esp_susp:
-            series['ESPIGA_SUSP'] = esp_susp
+            series['ESPIGA_SUSP'] = mesclar(series.get('ESPIGA_SUSP', []), esp_susp)
+        # um mês reclassificado (suspeito ↔ validado) não pode ficar nas duas
+        sus = {d['p'] for d in esp_susp}
+        okp = {d['p'] for d in esp_ok}
+        series['ESPIGA'] = [d for d in series.get('ESPIGA', []) if d['p'] not in sus]
+        series['ESPIGA_SUSP'] = [d for d in series.get('ESPIGA_SUSP', []) if d['p'] not in okp]
     except Exception as e:
         erros.append(f'espiga: {e}')
         log('ERRO espiga:', e)
@@ -788,6 +1001,8 @@ def main():
             if prev.get('series', {}).get(k):
                 series[k] = prev['series'][k]
 
+    for h, motivo in HOSTS_FORA.items():
+        erros.append(f'{h} indisponível — usadas fontes abertas alternativas ({motivo})')
     saida = {
         'atualizado_em': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
         'fontes': {
