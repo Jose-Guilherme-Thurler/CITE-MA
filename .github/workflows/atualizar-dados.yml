@@ -1,15 +1,16 @@
-name: Atualizar dados do Painel Roça Sustentável
+name: Atualizar dados dos painéis CITE-MA
 
 on:
   schedule:
     # Dias 5 e 20 de cada mês, 09:00 UTC (06:00 Brasília) —
-    # a CONAB atualiza os arquivos abertos ao longo do mês.
+    # a Conab, o DIEESE e o Banco Central atualizam suas bases ao longo do mês.
     - cron: '0 9 5,20 * *'
   workflow_dispatch: {}   # permite rodar manualmente pela aba Actions
 
 jobs:
   atualizar:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -21,17 +22,27 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Rodar coletor (Conab + Prohort + IPCA)
+      - name: Roça Sustentável (Conab + Prohort + IPCA + IBGE + NASA)
         run: python coletor/coletor_conab.py --debug
+        continue-on-error: true
+
+      - name: Babaçu (Conab + DIEESE + BCB + PGPM-Bio + Comexstat)
+        run: python coletor/coletor_babacu.py
+        continue-on-error: true
+
+      - name: Atualizar cópias embutidas (uso offline dos painéis)
+        run: |
+          python scripts/embutir_roca.py
+          python scripts/embutir_dados.py portal/dados/babacu-data.json portal/paineis/babacu-quebradeiras.html
 
       - name: Commit e push se houver mudanças
         run: |
           git config user.name "cite-ma-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add portal/dados/roca-data.json
+          git add portal/dados/ portal/paineis/roca-sustentavel.html portal/paineis/babacu-quebradeiras.html
           if git diff --cached --quiet; then
             echo "Sem dados novos — nada a commitar."
           else
-            git commit -m "Atualização automática dos dados (Conab/Prohort/IPCA)"
+            git commit -m "Atualização automática dos dados (Roça Sustentável e Babaçu)"
             git push
           fi

@@ -1,75 +1,73 @@
 # Portal CITE-MA
 
-Portal do **Centro de Inteligência e Monitoramento da Sociobiodiversidade** (Embrapa Maranhão), com 9 dashboards interativos sobre babaçu, agricultura familiar, mandiocultura e sistemas de produção.
+Portal do **Centro de Inteligência Territorial e Estratégica do Maranhão (CITE-MA)**, da Embrapa Maranhão: painéis interativos com dados públicos atualizados automaticamente, análises e leitura em linguagem simples.
+
+Publicado em https://cite-ma-embrapa.netlify.app/ (pasta `portal/`, ver `netlify.toml`).
+
+## Painéis publicados
+
+| Painel | Arquivo / endereço | Atualização |
+|---|---|---|
+| Babaçu e quebradeiras de coco (ICBQ, PGPM-Bio, cadeia de valor e uso da terra) | `portal/paineis/babacu-quebradeiras.html` | automática |
+| Roça Sustentável (preços, previsões e viabilidade econômica) | `portal/paineis/roca-sustentavel.html` | automática |
+| Guia de abelhas sem ferrão do Maranhão (Aluisio José Pereira e Alexandre Piccinini) | https://aluisiopereirae.github.io/guiapi/ | externo |
+
+O painel do babaçu reúne os antigos módulos `icbq-monitor`, `icbq-modulo2` e `icbq-modulo3`. Esses arquivos e os demais painéis antigos em `portal/paineis/` continuam acessíveis por endereço direto, mas não aparecem no portal.
 
 ## Estrutura
 
 ```
-CITE_MA/
-├── portal/                  ← o site publicado (arraste esta pasta no Netlify Drop)
-│   ├── index.html           ← página inicial com busca e filtros
-│   ├── logo.png
-│   ├── paineis/             ← os 9 dashboards (nomes normalizados, sem espaços/maiúsculas)
-│   └── dados/roca-data.json ← dados do Painel Roça Sustentável (gerado pelo coletor)
-├── coletor/
-│   ├── coletor_conab.py     ← coleta Conab + Prohort + IPCA e gera o roca-data.json
-│   └── historico-base.json  ← base histórica preservada entre coletas
-├── .github/workflows/atualizar-dados.yml  ← atualização automática (GitHub Actions)
-├── netlify.toml             ← configuração do Netlify (publica a pasta portal/)
-└── *.html                   ← arquivos originais dos dashboards (fonte)
+portal/                      ← site publicado
+├── index.html               ← portal (apresentação + catálogo)
+├── paineis.json             ← CATÁLOGO: um objeto por painel
+├── assets/cite-pub.css|js   ← camada editorial Embrapa comum a todos os painéis
+├── paineis/                 ← painéis
+└── dados/                   ← roca-data.json, babacu-data.json (gerados pelos coletores)
+coletor/
+├── coletor_conab.py         ← Roça Sustentável
+├── coletor_babacu.py        ← Babaçu
+├── historico-base.json      ← base histórica da Roça
+└── babacu-base.json         ← base histórica do Babaçu (inclui MapBiomas, custos Conab, fretes)
+scripts/
+├── embutir_roca.py          ← atualiza a cópia offline das séries no HTML da Roça
+└── embutir_dados.py         ← embute um JSON de dados em um painel
+.github/workflows/atualizar-dados.yml
 ```
 
-## Como publicar (gratuito)
+## Como incluir um novo painel no portal
 
-### Opção A — Netlify Drop (mais rápida, sem conta GitHub)
-1. Acesse https://app.netlify.com/drop
-2. Arraste a pasta `portal/` inteira para a página.
-3. No painel do Netlify, em *Site settings → Change site name*, escolha `cite-ma` para manter a URL `https://cite-ma.netlify.app`.
+1. Coloque o arquivo em `portal/paineis/` (ou use o endereço externo).
+2. Acrescente um objeto em `portal/paineis.json` → `paineis` com: `id`, `titulo`, `subtitulo`, `resumo` (2–4 frases em linguagem simples), `tema` (chave de `temas`; crie um tema novo se preciso), `url`, `externo`, `status` (`publicado` ou `em-preparacao`), `publicado_em` (AAAA-MM), `atualizacao`, `destaques`, `fontes` e `autores` (nome, vínculo e URL do perfil na Embrapa).
+3. Para seguir o padrão editorial, carregue no painel `../assets/cite-pub.css` e `../assets/cite-pub.js` e use:
+   - `CitePub.autor('#autor')` (cartão de autoria) e `CitePub.ficha('#ficha', {...})` (identificação, como citar, direitos);
+   - figuras com `data-fig` e `.fig-tit` (título abaixo) e tabelas com `data-tab` e `.tab-tit` (título acima), seguidas de `.fig-fonte` / `.tab-fonte`; `CitePub.numerar()` numera tudo;
+   - `CitePub.graficos(Chart)` para tooltips, números (vírgula decimal) e datas (ex.: Out./2026) no padrão do Manual.
 
-> Para **atualizar** o site depois, repita o arraste em *Deploys → drag and drop*.
+## Padrão editorial
 
-### Opção B — GitHub + Netlify (recomendada: habilita a atualização automática)
-1. Crie um repositório no GitHub (ex.: `cite-ma`) e envie esta pasta inteira:
-   ```
-   git init
-   git add .
-   git commit -m "Portal CITE-MA"
-   git branch -M main
-   git remote add origin https://github.com/SEU_USUARIO/cite-ma.git
-   git push -u origin main
-   ```
-2. No Netlify: *Add new site → Import an existing project → GitHub* → escolha o repositório.
-   O `netlify.toml` já configura a pasta `portal/` como raiz do site — não precisa de comando de build.
-3. Pronto: cada `git push` (inclusive os commits automáticos do robô de dados) republica o site.
+Os painéis aplicam as regras do *Manual de produção editorial da Embrapa* (2023) cabíveis a um conteúdo interativo: identificação institucional (Embrapa Maranhão), autoria com formação e vínculo, figuras numeradas com título abaixo e nota "Fonte:", tabelas numeradas com título acima e sem fios verticais, siglas por extenso nos títulos, números com vírgula decimal, "R$ 4,42", "25%" sem espaço, mês/ano como "Out./2026", referências no formato ABNT adotado pela Embrapa e aviso de direitos autorais (Lei nº 9.610).
 
-*Alternativa 100% GitHub:* ative o GitHub Pages (Settings → Pages → branch `main`, pasta `/portal` via action) se preferir não usar o Netlify.
+O Manual não aceita HTML como formato das séries com ISSN (exceto versões adicionais de Sistemas de Produção e Eventos Técnicos & Científicos). Se algum painel for submetido ao Comitê Local de Publicações como fascículo de série (por exemplo, Documentos), será necessária uma versão em PDF diagramada no projeto gráfico da série; o painel interativo segue como complemento.
 
-## Atualização automática dos dados (Painel Roça Sustentável)
+## Atualização automática dos dados
 
-O workflow `.github/workflows/atualizar-dados.yml` roda **nos dias 5 e 20 de cada mês** (e manualmente pela aba *Actions → Run workflow*). Ele:
+O workflow roda **nos dias 5 e 20 de cada mês** (e manualmente em *Actions → Run workflow*):
 
-1. Baixa `PrecosMensalUF.txt` do Portal de Informações da Conab → séries da **farinha de mandioca no MA** (produtor, atacado, varejo).
-2. Consulta o servidor Pentaho público da Conab (Prohort/CDA) → **preços diários da mandioca no CEASA/MA – São Luiz**, agrega em média mensal e corrige erros de unidade de digitação (ex.: preços lançados por embalagem em jun/2026).
-3. Busca o **IPCA** na API do Banco Central (SGS 433) para o deflacionamento.
-4. Mescla com a base histórica e grava `portal/dados/roca-data.json`.
-5. Commita e faz push — o Netlify republica o site sozinho.
+- **Roça Sustentável** (`coletor_conab.py`): Conab (preços mensais e semanais por UF, Prohort diário das Ceasas, preços mínimos), BCB (IPCA), IBGE (LSPA e PAM) e NASA POWER (chuva).
+- **Babaçu** (`coletor_babacu.py`): Conab (amêndoa, azeite e óleo de babaçu; PGPM-Bio), DIEESE (cesta básica de São Luís, Belém, Palmas, Teresina e Fortaleza), BCB (IPCA, salário mínimo, PTAX) e Comexstat (exportações de óleo de babaçu).
 
-O painel lê o `roca-data.json` em tempo de execução; se o arquivo não existir (ex.: abrindo o HTML localmente), usa os dados embutidos como fallback.
+Regras de robustez:
+- A base de cada execução é o histórico + a última publicação: se uma fonte cair, nada já publicado é apagado (em nov/2026 uma falha desse tipo tinha feito as séries da Roça voltarem para jun/2026).
+- O servidor Pentaho/CDA da Conab passou a apresentar certificado de outro host em nov/2026. O coletor tenta com espera crescente e, se persistir, usa os arquivos abertos do Portal de Informações da Conab (`PrecosMensalUF.txt`, `PrecosSemanalUF.txt`, `ProhortDiario.txt`). A verificação TLS nunca é desativada.
+- O mês corrente só entra com ao menos 10 cotações diárias.
+- Avisos de cada coleta ficam no campo `erros` dos JSONs e aparecem na seção de metodologia do painel do babaçu.
 
-Para rodar o coletor manualmente:
+Rodar manualmente (Python 3.9+, sem dependências externas):
 ```
 python coletor/coletor_conab.py --debug
+python coletor/coletor_babacu.py
+python scripts/embutir_roca.py
+python scripts/embutir_dados.py portal/dados/babacu-data.json portal/paineis/babacu-quebradeiras.html
 ```
-(Python 3.9+, sem dependências externas.)
 
-## Fontes de dados
-
-- **Conab · Preços Agropecuários** — https://portaldeinformacoes.conab.gov.br/download-arquivos.html
-- **Conab · Prohort (Ceasas)** — servidor Pentaho público (`pentahoportaldeinformacoes.conab.gov.br`)
-- **BCB · SGS 433 (IPCA)** — https://api.bcb.gov.br
-
-## Notas metodológicas (Painel Roça Sustentável)
-
-- A série de **varejo** da farinha mudou de classificação em set/2025 (de "Grossa Tipo 1" para "D'Água Amarela"); as duas são mantidas como séries separadas para não criar quebra estrutural artificial nos modelos.
-- As séries de **atacado** (dez/2025) e **raiz p/ farinha** (ago/2024) foram descontinuadas pela Conab.
-- Em jun/2026 o CEASA/MA lançou parte dos preços diários da mandioca em unidade de embalagem (~6 kg); o coletor detecta e normaliza esses valores para R$/kg.
+Atualização manual (quando houver nova edição): MapBiomas, custos de produção do babaçu e da soja (Conab) e fretes (Sifreca) — blocos `estatico` em `coletor/babacu-base.json`.
