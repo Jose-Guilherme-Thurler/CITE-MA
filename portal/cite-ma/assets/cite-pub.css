@@ -1,0 +1,152 @@
+/* ════════════════════════════════════════════════════════════════════
+   CITE-MA · Identidade visual
+   Aparência do Portal Embrapa e dos sites de Unidade (mesmos tokens de cor
+   usados no Guia de abelhas sem ferrão do Maranhão), com os elementos
+   editoriais do Manual de Produção Editorial da Embrapa (2023): figuras
+   numeradas com título abaixo e nota "Fonte:", tabelas numeradas com título
+   acima, autoria, ficha da publicação e direitos autorais.
+   ════════════════════════════════════════════════════════════════════ */
+:root{
+  --azul-embrapa:#004993;--azul-escuro:#001f47;--azul-noite:#00264c;--azul-cabecalho:#3b6792;
+  --azul-web:#3a74b0;--azul-link:#447aac;--azul-gelo:#b4d0e7;--azul-ceu:#7ea7ce;--azul-rodape:#8bb0d3;
+  --verde-embrapa:#00773d;--verde-medio:#009f5e;--verde-claro:#a7d5c2;--verde-grama:#74b959;--verde-agua:#03979d;
+  --amarelo:#ffcd1c;--laranja:#f39325;--marrom:#914c15;
+  --cinza-fundo:#ececec;--cinza-menu:#f6f6f6;--cinza-borda:#dddddd;--cinza-texto:#58595b;--grafite:#333333;
+  /* tokens semânticos (usados pelos painéis) */
+  --emb-azul:var(--azul-embrapa);--emb-verde:var(--verde-embrapa);--emb-navy:var(--azul-noite);--doc-azul:var(--azul-embrapa);
+  --pub-bg:#ffffff;--pub-bg2:#f3f4f6;--pub-txt:#272833;--pub-txt2:#454444;--pub-txt3:#5f6166;
+  --pub-brd:#dddddd;--pub-brd2:#ececec;--pub-nota:#eef4fa;--pub-alerta:#fff7e0;--pub-alerta-brd:#e0a800;--pub-ok:#e8f4ee;
+  --pub-link:#2f6aa3;--pub-font:Inter,Arial,Helvetica,sans-serif;
+  --sombra:0 1px 2px rgba(0,38,76,.06),0 4px 14px rgba(0,38,76,.07);
+  --raio:8px;
+}
+:root[data-theme="dark"]{
+  --pub-bg:#121821;--pub-bg2:#0b1017;--pub-txt:#e8eaed;--pub-txt2:#c6cad0;--pub-txt3:#9aa1aa;
+  --pub-brd:#2a3340;--pub-brd2:#1d2530;--pub-nota:#132235;--pub-alerta:#2b2414;--pub-ok:#10281c;--pub-link:#8cbcf0;
+  --doc-azul:#8cbcf0;--emb-azul:#8cbcf0;--emb-verde:#4fc38c;--sombra:0 1px 2px rgba(0,0,0,.4);
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--pub-font);-webkit-font-smoothing:antialiased}
+a{color:var(--pub-link)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--amarelo);outline-offset:2px}
+
+/* ── Cabeçalho (barra Embrapa) ──────────────────────────────────── */
+.cm-topo{background:var(--azul-cabecalho);color:#fff;font-family:var(--pub-font)}
+.cm-topo-in{max-width:1240px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.cm-topo .marca{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff}
+.cm-topo .marca img{height:34px;width:auto;display:block}
+.cm-topo .marca span{font-size:12.5px;line-height:1.25;border-left:1px solid rgba(255,255,255,.45);padding-left:14px;font-weight:600}
+.cm-topo nav{margin-left:auto;display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+.cm-topo nav a{color:#fff;text-decoration:none;font-size:14px;font-weight:600}
+.cm-topo nav a:hover{text-decoration:underline}
+.cm-topo .theme-btn{position:static;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:20px;padding:4px 12px;font:600 12px var(--pub-font);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.cm-topo .theme-btn:hover{background:rgba(255,255,255,.22)}
+@media(max-width:700px){.cm-topo .marca span{display:none}.cm-topo nav{gap:14px}.cm-topo nav a{font-size:13px}}
+
+/* ── Abertura (hero) ─────────────────────────────────────────────── */
+.cm-hero{background:var(--azul-noite);color:#fff;font-family:var(--pub-font);position:relative;overflow:hidden}
+.cm-hero.foto{background-color:var(--azul-noite);background-position:center;background-size:cover;background-repeat:no-repeat}
+.cm-hero.foto::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,38,76,.96) 0%,rgba(0,38,76,.88) 48%,rgba(0,38,76,.55) 100%)}
+.cm-hero-in{max-width:1240px;margin:0 auto;padding:26px 22px 30px;position:relative}
+.cm-trilha{font-size:13px;color:var(--azul-gelo);margin-bottom:18px}
+.cm-trilha a{color:var(--azul-gelo);text-decoration:none}
+.cm-trilha a:hover{text-decoration:underline}
+.cm-trilha b{color:#fff;font-weight:600}
+.cm-eyebrow{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--azul-gelo)}
+.cm-hero h1{font-size:34px;line-height:1.18;font-weight:700;margin:8px 0 10px;color:#fff;max-width:900px}
+.cm-hero .lead{font-size:17px;line-height:1.6;color:#e5eef8;max-width:860px;margin:0}
+.cm-hero .credito{position:absolute;right:14px;top:8px;font-size:11px;color:rgba(255,255,255,.75)}
+@media(max-width:620px){.cm-hero h1{font-size:26px}.cm-hero .lead{font-size:15.5px}}
+.cm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+@media(max-width:860px){.cm-stats{grid-template-columns:1fr 1fr}}
+.cm-stat{background:#fff;color:var(--azul-noite);border-radius:var(--raio);padding:16px 18px}
+.cm-stat .v{font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.cm-stat .r{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#5f6166;margin-top:6px}
+.cm-stat .s{font-size:12.5px;color:#454444;margin-top:4px;line-height:1.4}
+.cm-autores{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
+.cm-autor{background:#fff;border-radius:var(--raio);padding:12px 16px;display:flex;gap:12px;align-items:center;color:var(--azul-noite)}
+.cm-autor .ini{flex:0 0 38px;height:42px;background:var(--amarelo);color:var(--azul-noite);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.cm-autor a{font-weight:700;color:var(--azul-link);font-size:15px}
+.cm-autor .v{font-size:13px;color:#454444;margin-top:1px}
+
+/* ── Subnavegação (abas) ─────────────────────────────────────────── */
+.abas,.cm-subnav{position:sticky;top:0;z-index:20;background:var(--pub-bg);border-bottom:1px solid var(--pub-brd);box-shadow:0 2px 6px rgba(0,38,76,.05)}
+.abas-in{max-width:1240px;margin:0 auto;display:flex;overflow-x:auto;scrollbar-width:thin;padding:0 10px}
+.abas button{font-family:var(--pub-font);background:none;border:none;border-bottom:3px solid transparent;padding:14px 13px 11px;font-size:14px;font-weight:600;color:var(--azul-noite);cursor:pointer;white-space:nowrap}
+:root[data-theme="dark"] .abas button{color:var(--pub-txt2)}
+.abas button:hover{color:var(--azul-web)}
+.abas button[aria-selected="true"]{border-bottom-color:var(--azul-embrapa);color:var(--azul-embrapa)}
+
+/* ── Conteúdo ────────────────────────────────────────────────────── */
+.pub h2,.pub-h2{font-family:var(--pub-font);font-size:26px;font-weight:700;color:var(--azul-noite);margin:6px 0 14px;line-height:1.22}
+:root[data-theme="dark"] .pub h2,:root[data-theme="dark"] .pub-h2,:root[data-theme="dark"] .pub h3,:root[data-theme="dark"] .pub-h3{color:#e8eaed}
+.pub h3,.pub-h3{font-family:var(--pub-font);font-size:19px;font-weight:700;color:var(--azul-noite);margin:16px 0 8px;line-height:1.3}
+.pub h4{font-family:var(--pub-font);font-size:15px;font-weight:700;color:var(--pub-txt);margin:14px 0 6px}
+.pub p{font-size:15.5px;line-height:1.65;color:var(--pub-txt2);margin:0 0 10px;max-width:900px}
+.leitura{font-family:var(--pub-font);background:var(--pub-bg);border:1px solid var(--pub-brd);border-left:5px solid var(--verde-embrapa);
+  border-radius:var(--raio);padding:16px 20px;margin:0 0 18px;box-shadow:var(--sombra)}
+.leitura .rot{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--verde-embrapa);margin-bottom:8px}
+.leitura p{font-size:15px;line-height:1.65;color:var(--pub-txt);margin:0 0 9px;max-width:none}
+.leitura p:last-child{margin-bottom:0}
+.leitura.alerta{border-left-color:var(--laranja);background:var(--pub-alerta)}
+.leitura.alerta .rot{color:var(--marrom)}
+
+/* ── Figuras e tabelas (Manual, seções 25 e 26) ──────────────────── */
+figure.fig{margin:0}
+figcaption.fig-tit,.fig-tit{font-family:var(--pub-font);font-size:13.5px;line-height:1.5;color:var(--pub-txt);margin-top:12px}
+.fig-tit b{font-weight:700;color:var(--azul-embrapa)}
+:root[data-theme="dark"] .fig-tit b,:root[data-theme="dark"] .tab-tit b{color:#8cbcf0}
+.fig-fonte,.tab-fonte{font-family:var(--pub-font);font-size:12.5px;line-height:1.45;color:var(--pub-txt3);margin-top:4px}
+.tab-tit{font-family:var(--pub-font);font-size:13.5px;line-height:1.5;color:var(--pub-txt);margin:0 0 8px}
+.tab-tit b{font-weight:700;color:var(--azul-embrapa)}
+table.tab-pub{width:100%;border-collapse:collapse;font-family:var(--pub-font);font-size:13.5px;font-variant-numeric:tabular-nums}
+table.tab-pub thead th{background:var(--azul-noite);color:#fff;font-weight:600;text-align:right;padding:9px 10px;border:none}
+table.tab-pub thead th:first-child,table.tab-pub td:first-child{text-align:left}
+table.tab-pub td{text-align:right;padding:8px 10px;color:var(--pub-txt2);border-bottom:1px solid var(--pub-brd2)}
+table.tab-pub tbody tr:nth-child(even) td{background:var(--pub-bg2)}
+table.tab-pub tbody tr:last-child td{border-bottom:2px solid var(--azul-noite)}
+table.tab-pub tr.dest td{font-weight:700;color:var(--pub-txt)}
+
+/* ── Autoria (dentro dos painéis) ────────────────────────────────── */
+.autor-card{font-family:var(--pub-font);display:flex;gap:12px;align-items:center;background:#fff;border-radius:var(--raio);padding:12px 16px;margin:16px 0 0;max-width:560px;color:var(--azul-noite)}
+.autor-card .rot{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#5f6166}
+.autor-card .nome{font-size:15px;font-weight:700;color:var(--azul-noite);margin-top:1px}
+.autor-card .vinc{font-size:13px;color:#454444;margin-top:1px;line-height:1.4}
+.autor-card a{color:var(--azul-link);font-size:13px;font-weight:700;text-decoration:none;display:inline-block;margin-top:4px}
+.autor-card a:hover{text-decoration:underline}
+.autor-ico{flex:0 0 38px;height:42px;background:var(--amarelo);color:var(--azul-noite);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+
+/* ── Ficha da publicação ─────────────────────────────────────────── */
+.ficha{font-family:var(--pub-font);background:var(--pub-bg);color:var(--pub-txt2);border-top:1px solid var(--pub-brd);margin-top:34px}
+.ficha-in{max-width:1240px;margin:0 auto;padding:26px 22px;display:grid;grid-template-columns:1.1fr 1fr 1.1fr;gap:28px;font-size:13px;line-height:1.6}
+@media(max-width:860px){.ficha-in{grid-template-columns:1fr}}
+.ficha h5{font-size:13px;font-weight:700;color:var(--azul-noite);margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em}
+:root[data-theme="dark"] .ficha h5{color:#e8eaed}
+.ficha b{color:var(--pub-txt)}
+.ficha .cit{background:var(--pub-bg2);border:1px solid var(--pub-brd);padding:12px 14px;border-radius:var(--raio);word-break:break-word}
+.ficha .dir{grid-column:1/-1;border-top:1px solid var(--pub-brd);padding-top:12px;font-size:12px;color:var(--pub-txt3);display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
+.btn-cit{font-family:var(--pub-font);font-size:12.5px;font-weight:600;border:1px solid var(--azul-web);background:var(--pub-bg);color:var(--azul-web);border-radius:20px;padding:5px 14px;cursor:pointer;margin-top:8px}
+.btn-cit:hover{background:var(--azul-web);color:#fff}
+
+/* ── Rodapé Embrapa ──────────────────────────────────────────────── */
+.cm-rodape{background:var(--azul-noite);color:#fff;font-family:var(--pub-font)}
+.cm-rodape-in{max-width:1240px;margin:0 auto;padding:36px 22px 26px;display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:28px}
+@media(max-width:860px){.cm-rodape-in{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.cm-rodape-in{grid-template-columns:1fr}}
+.cm-rodape img.logo{height:44px;width:auto;margin-bottom:14px}
+.cm-rodape .end{font-size:13.5px;line-height:1.6;color:#fff}
+.cm-rodape h6{font-size:15px;font-weight:600;margin:4px 0 12px;color:#fff}
+.cm-rodape ul{list-style:none;margin:0;padding:0}
+.cm-rodape li{margin-bottom:8px}
+.cm-rodape a{color:var(--azul-rodape);text-decoration:none;font-size:13.5px}
+.cm-rodape a:hover{color:#fff;text-decoration:underline}
+.cm-rodape-base{background:#001b36;font-size:12.5px;color:#c9d6e3}
+.cm-rodape-base div{max-width:1240px;margin:0 auto;padding:12px 22px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* ── Impressão ──────────────────────────────────────────────────── */
+@media print{
+  .cm-topo nav,.no-print,.abas,.cm-subnav,.theme-btn,.ctrl{display:none!important}
+  .cm-hero{background:#fff!important;color:#000!important}.cm-hero *{color:#000!important}
+  body{background:#fff!important}
+  .sec,.panel{display:block!important}
+}

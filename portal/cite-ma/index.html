@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CITE-MA · Embrapa Maranhão</title>
+<meta name="description" content="Centro de Inteligência Territorial e Estratégica do Maranhão (CITE-MA), da Embrapa Maranhão: painéis interativos sobre agricultura familiar, sociobiodiversidade e biodiversidade no Maranhão.">
+<link rel="icon" href="img/embrapa-maranhao.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/cite-pub.css">
+<script src="assets/cite-pub.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--pub-bg2);color:var(--pub-txt)}
+.in{max-width:1240px;margin:0 auto;padding:0 22px}
+.salto{position:absolute;left:-999px;top:0;background:#fff;padding:8px 12px;z-index:99}.salto:focus{left:8px}
+.cm-hero-in{padding-top:30px;padding-bottom:40px}
+.botoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px;text-decoration:none;padding:11px 22px;border-radius:24px}
+.btn.p{background:var(--amarelo);color:var(--azul-noite)}.btn.p:hover{background:#ffd84d}
+.btn.s{border:2px solid #fff;color:#fff}.btn.s:hover{background:rgba(255,255,255,.12)}
+/* eixos */
+.eixos{margin-top:-26px;position:relative;z-index:2}
+.eixos .grade3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:860px){.eixos .grade3{grid-template-columns:1fr}}
+.eixo{background:#fff;border-radius:var(--raio);box-shadow:var(--sombra);padding:20px 22px;border-top:4px solid var(--c)}
+.eixo svg{width:34px;height:34px;color:var(--c)}
+.eixo h3{font-size:17px;color:var(--azul-noite);margin:10px 0 6px}
+.eixo p{font-size:14.5px;line-height:1.55;color:#454444;margin:0}
+/* seções */
+section.bloco{padding:46px 0}
+.tit-sec{font-size:28px;font-weight:700;color:var(--azul-noite);margin:0 0 8px}
+.sub-sec{font-size:16px;line-height:1.6;color:#454444;margin:0 0 22px;max-width:860px}
+.filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:22px;background:#fff;border-radius:var(--raio);padding:12px 14px;box-shadow:var(--sombra)}
+.filtros input{font:15px var(--pub-font);padding:9px 16px;border:1px solid #8e8e8d;border-radius:32px;min-width:240px;flex:1 1 260px;max-width:440px}
+.chip{font:600 13px var(--pub-font);padding:7px 14px;border-radius:20px;border:1px solid var(--azul-web);background:#fff;color:var(--azul-web);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--azul-noite);border-color:var(--azul-noite);color:#fff}
+.conta{margin-left:auto;font-size:13px;color:#5f6166}
+/* cartões de painel */
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px}
+@media(max-width:420px){.grade{grid-template-columns:1fr}}
+.cartao{background:#fff;border-radius:var(--raio);box-shadow:var(--sombra);display:flex;flex-direction:column;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.cartao:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,38,76,.14)}
+.cartao .capa{display:block;aspect-ratio:16/9;background:#dfe7ef center top/cover no-repeat;position:relative}
+.cartao .capa .tema{position:absolute;left:12px;top:12px;background:var(--c);color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:4px 10px;border-radius:14px}
+.cartao .capa .selo{position:absolute;right:12px;top:12px;background:rgba(0,38,76,.85);color:#fff;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:14px}
+.cartao .corpo{padding:16px 20px 0;display:flex;flex-direction:column;flex:1}
+.cartao h3{font-size:20px;line-height:1.25;margin:0 0 4px;color:var(--azul-noite)}
+.cartao .st{font-size:14px;color:#5f6166;margin:0 0 10px;line-height:1.4}
+.cartao .res{font-size:14.5px;line-height:1.6;color:#454444;margin:0 0 12px}
+.cartao details{font-size:14px;color:#454444;margin-bottom:12px}
+.cartao summary{cursor:pointer;font-weight:600;color:var(--azul-link)}
+.cartao details ul{margin:8px 0 4px 18px;padding:0}.cartao details li{margin-bottom:3px}
+.cartao .meta{font-size:12.5px;color:#5f6166;line-height:1.55;margin-bottom:12px}
+.cartao .meta b{color:#454444}
+.cartao .aut{margin-top:auto;border-top:1px solid #ececec;padding:12px 0;display:flex;flex-direction:column;gap:8px}
+.cartao .aut div{display:flex;gap:10px;align-items:center;font-size:13px;color:#454444}
+.cartao .aut .ini{flex:0 0 28px;height:32px;background:var(--amarelo);color:var(--azul-noite);font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.cartao .aut a{font-weight:600;text-decoration:none;color:var(--azul-link)}.cartao .aut a:hover{text-decoration:underline}
+.cartao .acao{padding:0 20px 20px}
+.cartao .acao a{display:block;text-align:center;background:var(--azul-web);color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:11px;border-radius:24px}
+.cartao .acao a:hover{background:var(--azul-noite)}
+.cartao.prep .acao a{background:#c2c2c2;pointer-events:none}
+.vazio{padding:30px;text-align:center;color:#5f6166;background:#fff;border-radius:var(--raio)}
+/* sobre */
+.sobre{display:grid;grid-template-columns:1.15fr 1fr;gap:36px;align-items:center}
+@media(max-width:900px){.sobre{grid-template-columns:1fr}}
+.sobre p{font-size:16px;line-height:1.7;color:#454444;margin:0 0 14px}
+.foto-sobre{position:relative;border-radius:var(--raio);overflow:hidden;box-shadow:var(--sombra)}
+.foto-sobre img{display:block;width:100%;height:auto}
+.foto-sobre figcaption{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font-size:12.5px;padding:26px 14px 10px}
+.objetivos{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px}
+@media(max-width:620px){.objetivos{grid-template-columns:1fr}}
+.objetivos div{background:#fff;border-radius:var(--raio);padding:14px 16px;font-size:14.5px;line-height:1.5;color:#454444;border-left:4px solid var(--verde-embrapa);box-shadow:var(--sombra)}
+/* faixa de fotos */
+.faixa{background:var(--azul-noite);color:#fff}
+.faixa .in{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0}
+@media(max-width:860px){.faixa .in{grid-template-columns:1fr}}
+.faixa .txt{padding:44px 36px;display:flex;flex-direction:column;justify-content:center}
+.faixa .txt h2{font-size:26px;margin:0 0 12px;color:#fff}
+.faixa .txt p{font-size:16px;line-height:1.7;color:#e5eef8;margin:0 0 12px}
+.faixa .img{min-height:320px;background:center/cover no-repeat;position:relative}
+.faixa .img span{position:absolute;right:10px;bottom:8px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000}
+/* passos */
+.passos{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+@media(max-width:900px){.passos{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.passos{grid-template-columns:1fr}}
+.passo{background:#fff;border-radius:var(--raio);padding:20px;box-shadow:var(--sombra)}
+.passo .n{width:34px;height:34px;border-radius:50%;background:var(--azul-noite);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.passo h3{font-size:16.5px;color:var(--azul-noite);margin:12px 0 6px}
+.passo p{font-size:14.5px;line-height:1.55;color:#454444;margin:0}
+</style>
+</head>
+<body>
+<a class="salto" href="#paineis">Ir para os painéis</a>
+<header id="topo"></header>
+
+<section class="cm-hero foto" style="background-image:url('img/roca-babacu-milho.jpg')">
+  <div class="cm-hero-in">
+    <div class="cm-trilha"><a href="https://www.embrapa.br/maranhao" target="_blank" rel="noopener">Embrapa Maranhão</a> › <b>CITE-MA</b></div>
+    <div class="cm-eyebrow">Centro de inteligência · Embrapa Maranhão</div>
+    <h1>Centro de Inteligência Territorial e Estratégica do Maranhão</h1>
+    <p class="lead">Painéis interativos que transformam dados públicos em informação para quem produz, pesquisa e decide sobre a agricultura familiar, a sociobiodiversidade e os recursos naturais do Maranhão — com dados atualizados, análises da Embrapa e uma leitura em linguagem simples do que os números significam.</p>
+    <div class="cm-stats">
+      <div class="cm-stat"><div class="v" id="st-n">3</div><div class="r">Painéis publicados</div></div>
+      <div class="cm-stat"><div class="v">10+</div><div class="r">Bases oficiais de dados</div></div>
+      <div class="cm-stat"><div class="v">2×</div><div class="r">Atualizações por mês</div></div>
+      <div class="cm-stat"><div class="v">2014</div><div class="r">Início das séries de preços</div></div>
+    </div>
+    <div class="botoes"><a class="btn p" href="#paineis">Explorar os painéis</a><a class="btn s" href="#sobre">Conhecer o CITE-MA</a></div>
+  </div>
+  <span class="credito">Foto: Ruan Pororoca (Embrapa)</span>
+</section>
+
+<div class="eixos"><div class="in"><div class="grade3">
+  <div class="eixo" style="--c:var(--verde-embrapa)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22V12"/><path d="M12 12C12 7 8 4 3 4c0 5 3 8 9 8z"/><path d="M12 14c0-4 3-7 9-7 0 5-3 7-9 7z"/></svg>
+    <h3>Sistemas de produção integrados</h3><p>Arranjos que combinam culturas, criações e floresta, como a Roça Sustentável, cultivada sem uso do fogo.</p></div>
+  <div class="eixo" style="--c:var(--azul-embrapa)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M5 8c2-3 5-5 7-5s5 2 7 5"/><path d="M4 13c3-2 5-3 8-3s5 1 8 3"/><circle cx="12" cy="17" r="2"/></svg>
+    <h3>Economia verde e da biodiversidade</h3><p>Cadeias da sociobiodiversidade — babaçu, meliponicultura e produtos da floresta — e a renda de quem vive delas.</p></div>
+  <div class="eixo" style="--c:var(--laranja)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M14 20c0-2.6 1.4-5 4-5s4 2 4 5"/></svg>
+    <h3>Inovação social</h3><p>Tecnologias e políticas que ampliam a inclusão produtiva da agricultura familiar e das comunidades tradicionais.</p></div>
+</div></div></div>
+
+<main>
+<section class="bloco" id="paineis"><div class="in">
+  <h2 class="tit-sec">Painéis</h2>
+  <p class="sub-sec">Cada painel traz, antes de abrir, um resumo do que ele trata, das perguntas que responde e de onde vêm os dados. Novos painéis são incluídos à medida que são concluídos e revisados.</p>
+  <div class="filtros" role="search">
+    <input type="search" id="busca" placeholder="Buscar por tema, produto ou palavra-chave" aria-label="Buscar painéis">
+    <div id="temas" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    <span class="conta" id="conta"></span>
+  </div>
+  <div class="grade" id="grade" aria-live="polite"><div class="vazio">Carregando o catálogo de painéis…</div></div>
+</div></section>
+
+<section class="faixa" aria-label="Do campo aos dados"><div class="in">
+  <div class="img" style="background-image:url('img/colheita-arroz.jpg')" role="img" aria-label="Agricultores colhendo arroz em área de Roça Sustentável no Maranhão"><span>Foto: Carlos Santiago (Embrapa)</span></div>
+  <div class="txt">
+    <h2>Do campo aos dados — e de volta ao campo</h2>
+    <p>Preço da farinha, valor da amêndoa de babaçu, custo da cesta básica, chuva no período de plantio: as decisões de quem produz dependem de informações que estão espalhadas em muitas bases públicas.</p>
+    <p>O CITE-MA reúne essas informações, acompanha sua evolução e as traduz em indicadores e recomendações que agricultores, técnicos de extensão, cooperativas e gestores públicos podem usar.</p>
+  </div>
+</div></section>
+
+<section class="bloco" id="sobre"><div class="in">
+  <div class="sobre">
+    <div>
+      <h2 class="tit-sec">Sobre o CITE-MA</h2>
+      <p>O <strong>Centro de Inteligência Territorial e Estratégica do Maranhão (CITE-MA)</strong> é uma iniciativa da Embrapa Maranhão para reunir, organizar e interpretar informações sobre o território maranhense e as atividades agropecuárias e extrativistas que nele se desenvolvem.</p>
+      <p>A Embrapa Maranhão é uma Unidade ecorregional da Empresa Brasileira de Pesquisa Agropecuária (Embrapa), criada em 2009, com sede em São Luís e uma Unidade de Execução de Pesquisa em Balsas. Atua prioritariamente nos biomas Amazônia e Cerrado, com foco em sistemas de produção integrados, economia verde e da biodiversidade e inovação social. O CITE-MA leva essas linhas de pesquisa a um formato aberto e contínuo: em vez de relatórios que envelhecem, painéis que se atualizam à medida que as instituições oficiais publicam novos dados.</p>
+    </div>
+    <figure class="foto-sobre"><img src="img/roca-aerea.jpg" alt="Vista aérea de área de Roça Sustentável com milho em linhas no Maranhão" loading="lazy"><figcaption>Roça Sustentável no Maranhão. Foto: Ruan Pororoca (Embrapa)</figcaption></figure>
+  </div>
+  <h3 class="pub-h3" style="margin-top:28px;color:var(--azul-noite)">Para que serve</h3>
+  <div class="objetivos">
+    <div>Acompanhar preços, renda e políticas públicas que afetam agricultores familiares, extrativistas e comunidades tradicionais.</div>
+    <div>Apoiar decisões de produção e comercialização com previsões e simulações de viabilidade econômica.</div>
+    <div>Oferecer a gestores públicos, técnicos de extensão, cooperativas e pesquisadores uma base de evidências comum e verificável.</div>
+    <div>Divulgar o conhecimento sobre a biodiversidade maranhense e seu uso sustentável.</div>
+  </div>
+</div></section>
+
+<section class="bloco" id="como" style="background:#fff"><div class="in">
+  <h2 class="tit-sec">Como os painéis são produzidos</h2>
+  <p class="sub-sec">Todos os painéis seguem as mesmas etapas, para que os resultados possam ser conferidos e reproduzidos.</p>
+  <div class="passos">
+    <div class="passo"><div class="n">1</div><h3>Dados oficiais</h3><p>Conab, IBGE, Banco Central, DIEESE, Ministério da Agricultura e Pecuária, MapBiomas e outras bases abertas, citadas em cada figura e tabela.</p></div>
+    <div class="passo"><div class="n">2</div><h3>Atualização automática</h3><p>Rotinas programadas consultam as fontes duas vezes por mês e incorporam os novos períodos sem apagar o histórico já publicado.</p></div>
+    <div class="passo"><div class="n">3</div><h3>Métodos explícitos</h3><p>Indicadores, modelos de previsão e simulações econômicas são documentados na seção de metodologia de cada painel.</p></div>
+    <div class="passo"><div class="n">4</div><h3>Linguagem simples</h3><p>Cada gráfico vem acompanhado de uma explicação sobre como lê-lo e o que os resultados significam para o público.</p></div>
+  </div>
+</div></section>
+</main>
+
+<footer id="rodape"></footer>
+
+<script>
+'use strict';
+CitePub.topo('#topo',{raiz:''});CitePub.rodape('#rodape',{raiz:''});
+const MES=['jan.','fev.','mar.','abr.','maio','jun.','jul.','ago.','set.','out.','nov.','dez.'];
+const dataPub=p=>{const m=(p||'').match(/^(\d{4})-(\d{2})/);return m?MES[+m[2]-1].replace(/^./,c=>c.toUpperCase())+'/'+m[1]:'';};
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const ini=n=>n.split(' ').filter(s=>s.length>2).map(s=>s[0]).slice(0,2).join('');
+let CAT=null,temaSel='todos';
+function cartao(p){
+  const t=CAT.temas[p.tema]||{nome:p.tema,cor:'#004993'};
+  const prep=p.status!=='publicado';const alvo=p.externo?' target="_blank" rel="noopener"':'';
+  return `<article class="cartao${prep?' prep':''}" style="--c:${esc(t.cor)}" aria-labelledby="t-${esc(p.id)}">
+    <a class="capa" href="${esc(p.url)}"${alvo} style="background-image:url('${esc(p.imagem||'')}')" aria-label="Abrir ${esc(p.titulo)}">
+      <span class="tema">${esc(t.nome)}</span><span class="selo">${prep?'Em preparação':p.externo?'Painel externo ↗':'Publicado em '+dataPub(p.publicado_em)}</span></a>
+    <div class="corpo">
+      <h3 id="t-${esc(p.id)}">${esc(p.titulo)}</h3>
+      <p class="st">${esc(p.subtitulo)}</p>
+      <p class="res">${esc(p.resumo)}</p>
+      ${p.destaques&&p.destaques.length?`<details><summary>O que você encontra</summary><ul>${p.destaques.map(d=>`<li>${esc(d)}</li>`).join('')}</ul></details>`:''}
+      <div class="meta"><b>Fontes:</b> ${esc(p.fontes)}<br><b>Atualização:</b> ${esc(p.atualizacao)}</div>
+      <div class="aut">${(p.autores||[]).map(a=>`<div><span class="ini" aria-hidden="true">${esc(ini(a.nome))}</span><span><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.nome)}</a><br>${esc(a.vinculo)}</span></div>`).join('')}</div>
+    </div>
+    <div class="acao"><a href="${esc(p.url)}"${alvo}>${prep?'Em breve':'Abrir painel'+(p.externo?' ↗':'')}</a></div>
+  </article>`;
+}
+function filtrar(){
+  const q=norm(document.getElementById('busca').value);
+  const lista=CAT.paineis.filter(p=>(temaSel==='todos'||p.tema===temaSel)&&(!q||norm([p.titulo,p.subtitulo,p.resumo,(p.destaques||[]).join(' '),p.fontes,(CAT.temas[p.tema]||{}).nome,(p.autores||[]).map(a=>a.nome).join(' ')].join(' ')).includes(q)));
+  document.getElementById('grade').innerHTML=lista.length?lista.map(cartao).join(''):'<div class="vazio">Nenhum painel encontrado para essa busca.</div>';
+  document.getElementById('conta').textContent=`${lista.length} de ${CAT.paineis.length} painéis`;
+}
+function iniciar(c){
+  CAT=c;const usados=[...new Set(c.paineis.map(p=>p.tema))];
+  document.getElementById('temas').innerHTML=[['todos','Todos os temas'],...usados.map(k=>[k,(c.temas[k]||{nome:k}).nome])].map(([k,n])=>`<button class="chip" data-t="${esc(k)}" aria-pressed="${k==='todos'}">${esc(n)}</button>`).join('');
+  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{temaSel=b.dataset.t;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));filtrar();});
+  document.getElementById('busca').oninput=filtrar;
+  document.getElementById('st-n').textContent=c.paineis.filter(p=>p.status==='publicado').length;
+  filtrar();
+}
+fetch('paineis.json',{cache:'no-cache'}).then(r=>r.json()).then(iniciar).catch(()=>{document.getElementById('grade').innerHTML='<div class="vazio">Não foi possível carregar o catálogo de painéis. Recarregue a página.</div>';});
+</script>
+</body>
+</html>
