@@ -177,7 +177,7 @@ input[type=range]{width:100%;accent-color:var(--g);margin-top:3px}
   <div class="cm-trilha"><a href="https://www.embrapa.br/maranhao" target="_blank" rel="noopener">Embrapa Maranhão</a> › <a href="../index.html">CITE-MA</a> › <b>Roça Sustentável</b></div>
   <div class="cm-eyebrow">Painel CITE-MA · Agricultura familiar · São Luís, MA / Novembro, 2026</div>
   <h1>Roça Sustentável</h1>
-  <p class="lead">Preços, previsões e viabilidade econômica da mandioca e das culturas consorciadas — milho, feijão-caupi e arroz — no Maranhão. Dados da Conab, do Banco Central, do IBGE e da NASA, atualizados automaticamente nos dias 5 e 20 de cada mês; dados até <b id="hs-update">…</b>.</p>
+  <p class="lead">Preços, previsões e viabilidade econômica da mandioca e das culturas consorciadas — milho, feijão-caupi e arroz — no Maranhão. A Roça Sustentável tem como referência a tecnologia <b>Sistema Bragantino</b>. Dados da Conab, do Banco Central, do IBGE e da NASA, atualizados automaticamente nos dias 5 e 20 de cada mês; dados até <b id="hs-update">…</b>.</p>
   <div class="kpis cm-kpis" id="kpis"></div>
   <div id="autor"></div>
 </div><span class="credito">Foto: Ruan Pororoca (Embrapa)</span></section>
@@ -2480,7 +2480,7 @@ const TAB_GUIA={
   8:'Desconta a inflação para mostrar se os preços realmente subiram em poder de compra. Um preço que sobe menos que a inflação representa perda de renda, mesmo que o valor em reais aumente.',
   9:'Compara os preços entre os elos da cadeia (produtor, atacado e varejo) e verifica se movimentos em um elo se transmitem aos outros. Razões maiores indicam que intermediários ficam com parcela maior do preço final.',
   10:'Mede a instabilidade dos preços. Períodos de volatilidade alta aumentam o risco para quem planta e para quem compra, e reforçam o valor de instrumentos como o preço mínimo e a armazenagem.',
-  11:'Calcula a viabilidade econômica de um hectare da Roça Sustentável em 5 anos: valor presente líquido (VPL), taxa interna de retorno (TIR), prazo de retorno e relação benefício/custo. Todos os parâmetros podem ser alterados.',
+  11:'Calcula a viabilidade econômica de um hectare da Roça Sustentável (sistema que tem como referência o Sistema Bragantino) em 5 anos: valor presente líquido (VPL), taxa interna de retorno (TIR), prazo de retorno e relação benefício/custo. Todos os parâmetros podem ser alterados.',
   12:'Compara o preço da mandioca em Ceasas de dez estados e da raiz ao produtor em vários estados. Mostra se o mercado maranhense acompanha o restante do país.',
   13:'Testa modelos de aprendizado de máquina que usam, além do histórico de preços, a chuva e a área colhida. Indica se essas informações externas melhoram as previsões.',
   14:'Relaciona os preços com a oferta: a área plantada de mandioca no Maranhão caiu fortemente nas últimas décadas, e a chuva do período de plantio influencia a colheita seguinte.',
@@ -2504,7 +2504,7 @@ function editorar(){
         <div class="fig-fonte">${F_PROHORT.replace('.',';')} previsões do autor.</div></div>
     </div>
     <div class="card"><h3 class="pub-h3">Sobre este painel</h3>
-      <p>A Roça Sustentável é um sistema de produção em que a mandioca é cultivada em consórcio rotacionado com grãos (milho ou arroz) e feijão-caupi, na mesma área, sem uso do fogo. Este painel reúne os preços desses produtos no Maranhão, projeta sua evolução e calcula a viabilidade econômica do sistema, para apoiar agricultores, técnicos de extensão e gestores públicos.</p>
+      <p>A Roça Sustentável é um sistema de produção em que a mandioca é cultivada em consórcio rotacionado com grãos (milho ou arroz) e feijão-caupi, na mesma área, sem uso do fogo. A tecnologia tem como referência o <strong>Sistema Bragantino</strong>, adaptado às condições de produção do Maranhão. Este painel reúne os preços desses produtos no Maranhão, projeta sua evolução e calcula a viabilidade econômica do sistema, para apoiar agricultores, técnicos de extensão e gestores públicos.</p>
       <p>Os dados são atualizados automaticamente a partir das bases públicas da Conab, do Banco Central, do IBGE e da NASA. As previsões são estimativas estatísticas: indicam tendências prováveis, não garantias. Use as abas para aprofundar cada tema; cada uma traz uma explicação de como ler seus gráficos.</p></div>
   </div>`);
   // guias por aba
@@ -2529,7 +2529,7 @@ function editorar(){
   CitePub.numerar(main);
   CitePub.autor('#autor');
   CitePub.ficha('#ficha',{titulo:'Roça Sustentável',subtitulo:'Preços, previsões e viabilidade econômica da mandioca e das culturas consorciadas no Maranhão',ano:2026,
-    notaFontes:'Fontes dos dados: Conab, Banco Central do Brasil, IBGE, NASA POWER e Ministério da Agricultura e Pecuária. Parâmetros técnicos do sistema de produção: Embrapa.'});
+    notaFontes:'Fontes dos dados: Conab, Banco Central do Brasil, IBGE, NASA POWER e Ministério da Agricultura e Pecuária. Parâmetros técnicos do sistema de produção: Embrapa. A Roça Sustentável tem como referência a tecnologia Sistema Bragantino.'});
 }
 
 // ── Leitura integrada (calculada a partir dos dados e das previsões) ──
