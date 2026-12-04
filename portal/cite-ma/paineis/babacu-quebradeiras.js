@@ -120,7 +120,10 @@ function rAgora(){
     {c:'',r:'Salário mínimo',v:brl(smV,0),d:'vigente · '+per(ma.p),s:'Referência para a renda em % do salário mínimo'},
   ].map(k=>`<div class="kpi ${k.c}"><div class="r">${k.r}</div><div class="v">${k.v}</div><div class="d">${k.d}</div><div class="s">${k.s}</div></div>`).join('');
   const rk=UFS.map(u=>({u,r:ult[u],v:val(ult[u])})).sort((a,b)=>pior(st.uni)(a.v,b.v));
-  document.getElementById('rank-sub').textContent=st.uni==='sm'?'Renda mensal da quebradeira em % do salário mínimo — da menor para a maior':`Quanto trabalho cada quebradeira precisa para a cesta (${CEN_TXT[st.cen]}) — do maior para o menor esforço`;
+  const prodTxt={jovem:'produtividade jovem 10 kg/dia',padrao:'produtividade padrão 7,5 kg/dia',idosa:'produtividade idosa 5 kg/dia'}[st.cen];
+  document.getElementById('rank-sub').textContent=st.uni==='sm'?`Renda mensal de cada quebradeira em % do salário mínimo (${prodTxt}) — da menor para a maior renda.`
+    :st.uni==='kg'?'Quantos quilos de amêndoa cada quebradeira precisa vender para adquirir uma cesta básica — do maior para o menor esforço.'
+    :`Quantos dias de trabalho cada quebradeira precisa para adquirir uma cesta básica (${prodTxt}) — do maior para o menor esforço.`;
   document.getElementById('rank').innerHTML=rk.map((x,i)=>`<div class="rk" style="--c:${COR[x.u]}"><div class="pos">${i+1}</div>
     <div><div class="uf">${x.u} · ${NOME[x.u]}</div><div class="cap">${CAP[x.u]}</div></div>
     <div class="val"><b>${fmtU(x.v)}</b><span>${brl(x.r.preco)}/kg · cesta ${brl(x.r.cesta)} · ${per(x.r.p)}</span></div></div>`).join('');
