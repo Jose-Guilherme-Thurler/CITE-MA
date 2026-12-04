@@ -83,4 +83,4 @@ Atualização manual (quando houver nova edição): MapBiomas, custos de produç
 
 ## Créditos das imagens
 
-Fotos de Ruan Pororoca e Carlos Santiago (Embrapa), publicadas na notícia “Roça Sustentável aumenta a produtividade da agricultura familiar no Maranhão”, de Guilhermina Cayres (Embrapa), na notícia “Inovação sustentável com babaçu dá autonomia a quebradeiras de coco do Maranhão” (Portal Embrapa), e de Thainara Nascimento (Embrapa), na notícia “Pesquisadores e meliponicultores trabalham juntos para salvar abelha em risco de extinção” (Portal Embrapa). Marca Embrapa em vetor conforme o padrão dos sites de Unidade, o mesmo usado no Guia de abelhas sem ferrão do Maranhão.
+Fotos de Ruan Pororoca e Carlos Santiago (Embrapa), publicadas na notícia “Roça Sustentável aumenta a produtividade da agricultura familiar no Maranhão”, de Guilhermina Cayres (Embrapa), na notícia “Inovação sustentável com babaçu dá autonomia a quebradeiras de coco do Maranhão” (Portal Embrapa). Marca Embrapa em vetor conforme o padrão dos sites de Unidade, o mesmo usado no Guia de abelhas sem ferrão do Maranhão.

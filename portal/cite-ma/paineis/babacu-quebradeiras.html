@@ -100,6 +100,17 @@ body{margin:0;background:var(--pub-bg2);color:var(--pub-txt)}
 
 <!-- ═══════════ 1. AGORA ═══════════ -->
 <section class="sec" id="agora" data-aba="Agora">
+  <div class="cartao">
+    <h3>Como ler este painel</h3>
+    <p>O babaçu é a base de renda de dezenas de milhares de famílias extrativistas — sobretudo mulheres, as quebradeiras de coco — no Maranhão e nos estados vizinhos. O preço da amêndoa, sozinho, diz pouco sobre a vida dessas famílias: o que importa é <strong>o que esse preço permite comprar</strong>. Por isso o painel converte o preço da amêndoa em <strong>dias de trabalho necessários para comprar uma cesta básica</strong> e acompanha esse número mês a mês desde 2014.</p>
+    <p>As abas seguem uma ordem de perguntas: <em>quanto</em> a quebradeira precisa trabalhar (Agora, Série histórica, Mapa de calor), <em>por que</em> esse esforço mudou (Por que mudou), se os estados estão ficando mais parecidos (Convergência), se a política de preço mínimo funciona na ponta (PGPM-Bio), quem fica com o valor da amêndoa (Cadeia de valor), que pressões a palmeira sofre (Uso da terra) e como a distância até o comprador pesa dentro do Maranhão (Macrorregiões).</p>
+    <dl class="glossario">
+      <dt>ICBQ — Índice da Cesta Básica da Quebradeira</dt><dd>Quantos quilos de amêndoa é preciso vender para comprar uma cesta básica na capital do estado. Quanto <strong>menor</strong>, melhor para a quebradeira.</dd>
+      <dt>Dias de trabalho</dt><dd>O ICBQ dividido pela quantidade de amêndoa que uma quebradeira extrai por dia: 10 kg (jovem), 7,5 kg (padrão) ou 5 kg (idosa).</dd>
+      <dt>PGPM-Bio</dt><dd>Política do governo federal que fixa um preço mínimo para produtos extrativistas. Quando a quebradeira vende abaixo desse preço, pode receber da Conab a diferença (subvenção), desde que acesse o programa.</dd>
+      <dt>Valores reais (deflacionados)</dt><dd>Valores corrigidos pela inflação (IPCA), para comparar épocas diferentes com o mesmo poder de compra do dinheiro.</dd>
+    </dl>
+  </div>
   <div class="ctrl barra">
     <div class="grp"><span class="rot">Cenário demográfico</span><div class="seg" data-ctl="cen">
       <button data-v="jovem">Jovem · 10 kg/dia</button><button data-v="padrao" aria-pressed="true">Padrão · 7,5 kg/dia</button><button data-v="idosa">Idosa · 5 kg/dia</button></div></div>
@@ -108,7 +119,7 @@ body{margin:0;background:var(--pub-bg2);color:var(--pub-txt)}
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="g2b">
-    <div class="cartao"><h3>Ranking — último mês disponível</h3><p style="font-size:14px;margin-bottom:12px" id="rank-sub">Quanto trabalho cada quebradeira precisa para a cesta</p><div class="rank" id="rank"></div></div>
+    <div class="cartao"><h3>Ranking — último mês disponível</h3><p style="font-size:14px;margin-bottom:12px" id="rank-sub">Quantos dias de trabalho cada quebradeira precisa para adquirir uma cesta básica (produtividade padrão 7,5 kg/dia) — do maior para o menor esforço.</p><div class="rank" id="rank"></div></div>
     <div class="cartao"><div class="tab" data-tab><div class="tab-tit">Preço da amêndoa, cesta básica, Índice da Cesta Básica da Quebradeira (ICBQ), esforço de trabalho, renda em relação ao salário mínimo e preço mínimo da Política de Garantia de Preços Mínimos para os Produtos da Sociobiodiversidade (PGPM-Bio), por estado, no último mês disponível.</div>
       <div style="overflow-x:auto"><table class="tab-pub" id="t-agora"></table></div>
       <div class="tab-fonte">Fonte: dados da Companhia Nacional de Abastecimento (Conab), do Departamento Intersindical de Estatística e Estudos Socioeconômicos (DIEESE) e do Banco Central do Brasil; cálculo do autor.</div></div></div>
@@ -124,17 +135,6 @@ body{margin:0;background:var(--pub-bg2);color:var(--pub-txt)}
       <div class="cw m"><canvas id="f-pevs"></canvas></div>
       <figcaption class="fig-tit">Produção de amêndoa de babaçu por estado, em mil toneladas, e participação do Maranhão na produção nacional.</figcaption>
       <div class="fig-fonte">Fonte: dados do Instituto Brasileiro de Geografia e Estatística (IBGE) — Produção da Extração Vegetal e da Silvicultura (PEVS).</div></figure></div>
-  </div>
-  <div class="cartao" style="margin-top:18px">
-    <h3>Como ler este painel</h3>
-    <p>O babaçu é a base de renda de dezenas de milhares de famílias extrativistas — sobretudo mulheres, as quebradeiras de coco — no Maranhão e nos estados vizinhos. O preço da amêndoa, sozinho, diz pouco sobre a vida dessas famílias: o que importa é <strong>o que esse preço permite comprar</strong>. Por isso o painel converte o preço da amêndoa em <strong>dias de trabalho necessários para comprar uma cesta básica</strong> e acompanha esse número mês a mês desde 2014.</p>
-    <p>As abas seguem uma ordem de perguntas: <em>quanto</em> a quebradeira precisa trabalhar (Agora, Série histórica, Mapa de calor), <em>por que</em> esse esforço mudou (Por que mudou), se os estados estão ficando mais parecidos (Convergência), se a política de preço mínimo funciona na ponta (PGPM-Bio), quem fica com o valor da amêndoa (Cadeia de valor), que pressões a palmeira sofre (Uso da terra) e como a distância até o comprador pesa dentro do Maranhão (Macrorregiões).</p>
-    <dl class="glossario">
-      <dt>ICBQ — Índice da Cesta Básica da Quebradeira</dt><dd>Quantos quilos de amêndoa é preciso vender para comprar uma cesta básica na capital do estado. Quanto <strong>menor</strong>, melhor para a quebradeira.</dd>
-      <dt>Dias de trabalho</dt><dd>O ICBQ dividido pela quantidade de amêndoa que uma quebradeira extrai por dia: 10 kg (jovem), 7,5 kg (padrão) ou 5 kg (idosa).</dd>
-      <dt>PGPM-Bio</dt><dd>Política do governo federal que fixa um preço mínimo para produtos extrativistas. Quando a quebradeira vende abaixo desse preço, pode receber da Conab a diferença (subvenção), desde que acesse o programa.</dd>
-      <dt>Valores reais (deflacionados)</dt><dd>Valores corrigidos pela inflação (IPCA), para comparar épocas diferentes com o mesmo poder de compra do dinheiro.</dd>
-    </dl>
   </div>
 </section>
 
