@@ -5,3 +5,6 @@
   for = "/dados/*"
   [headers.values]
     Cache-Control = "public, max-age=3600"
+    # dados públicos: permite que cópias dos painéis em outros sites
+    # (ex.: página do CITE-MA no Portal Embrapa) leiam os dados atualizados
+    Access-Control-Allow-Origin = "*"

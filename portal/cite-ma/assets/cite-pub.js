@@ -81,6 +81,29 @@
     D.plugins.legend.labels = Object.assign(D.plugins.legend.labels || {}, {
       filter: (it, data) => !(data.datasets[it.datasetIndex] || {}).semLegenda,
     });
+    // Dica de interação: em gráficos com mais de uma série na legenda, avisa
+    // que clicar em um item oculta/mostra a série (e a escala se reajusta).
+    if (!Chart.registry.plugins.get('citeDicaLegenda')) {
+      Chart.register({
+        id: 'citeDicaLegenda',
+        afterInit(chart) {
+          try {
+            const lg = chart.options.plugins && chart.options.plugins.legend;
+            if (lg && lg.display === false) return;
+            const vis = (chart.data.datasets || []).filter(d => !d.semLegenda).length;
+            const nCat = chart.config.type === 'doughnut' || chart.config.type === 'pie' ? (chart.data.labels || []).length : vis;
+            if (nCat < 2) return;
+            const cv = chart.canvas, alvo = cv.closest('figure, [data-fig], .card, .cartao') || cv.parentElement;
+            if (!alvo || alvo.querySelector('.fig-dica')) return;
+            const d = document.createElement('div');
+            d.className = 'fig-dica no-print';
+            d.textContent = 'Dica: clique em um item da legenda para ocultar ou mostrar essa série; a escala do gráfico se ajusta às séries que continuam visíveis. Clique de novo para trazê-la de volta.';
+            const ref = alvo.querySelector('.fig-fonte') || cv.parentElement;
+            ref.insertAdjacentElement('afterend', d);
+          } catch (e) { /* dica é opcional */ }
+        },
+      });
+    }
     if (D.scales && D.scales.category) {
       D.scales.category.ticks = Object.assign(D.scales.category.ticks || {}, {
         callback: function (v) { return per(this.getLabelForValue(v)); },
