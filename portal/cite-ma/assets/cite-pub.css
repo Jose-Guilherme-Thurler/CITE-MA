@@ -97,6 +97,11 @@ figcaption.fig-tit,.fig-tit{font-family:var(--pub-font);font-size:13.5px;line-he
 .fig-tit b{font-weight:700;color:var(--azul-embrapa)}
 :root[data-theme="dark"] .fig-tit b,:root[data-theme="dark"] .tab-tit b{color:#8cbcf0}
 .fig-fonte,.tab-fonte{font-family:var(--pub-font);font-size:12.5px;line-height:1.45;color:var(--pub-txt3);margin-top:4px}
+.fig-dica{font-family:var(--pub-font);font-size:12px;line-height:1.45;color:var(--pub-txt3);margin-top:6px;padding-left:18px;position:relative}
+.fig-dica::before{content:'ⓘ';position:absolute;left:0;top:0;color:var(--azul-web);font-weight:700}
+.leitura p+.rot,.leitura div+.rot,.leitura ul+.rot{margin-top:14px}
+.leitura ul{margin:0 0 9px 18px;padding:0;font-size:15px;line-height:1.6;color:var(--pub-txt)}
+.leitura li{margin-bottom:4px}
 .tab-tit{font-family:var(--pub-font);font-size:13.5px;line-height:1.5;color:var(--pub-txt);margin:0 0 8px}
 .tab-tit b{font-weight:700;color:var(--azul-embrapa)}
 table.tab-pub{width:100%;border-collapse:collapse;font-family:var(--pub-font);font-size:13.5px;font-variant-numeric:tabular-nums}

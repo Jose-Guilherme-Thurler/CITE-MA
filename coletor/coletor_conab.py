@@ -587,6 +587,16 @@ def coletar_espiga():
         pers = pers[:-1]                      # mês corrente incompleto
     flag = {p: (p in ref and statistics.median(ma[p]) / ref[p] > ESPIGA_LIM_MES)
             for p in pers}
+    # Mês sem referência das praças vizinhas (ex.: arquivo aberto ainda sem o
+    # mês nas outras Ceasas): compara com a mediana dos 12 meses anteriores do
+    # próprio CEASA/MA que já foram validados. Evita aceitar registros por
+    # embalagem (5× o normal) só porque faltou a referência regional.
+    for i, p in enumerate(pers):
+        if p in ref:
+            continue
+        hist = [statistics.median(ma[q]) for q in pers[max(0, i - 12):i] if not flag.get(q)]
+        if len(hist) >= 6 and statistics.median(ma[p]) / statistics.median(hist) > ESPIGA_LIM_MES:
+            flag[p] = True
     for i in range(1, len(pers) - 1):         # fecha buraco de 1 mês dentro do bloco
         if not flag[pers[i]] and flag[pers[i - 1]] and flag[pers[i + 1]]:
             flag[pers[i]] = True
