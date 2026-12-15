@@ -15,6 +15,7 @@ As duas versões convivem no mesmo site; o portal novo não substitui o antigo.
 |---|---|---|
 | Babaçu e quebradeiras de coco (ICBQ, PGPM-Bio, cadeia de valor e uso da terra) | `portal/cite-ma/paineis/babacu-quebradeiras.html` (+ `.js`) | automática |
 | Roça Sustentável (preços, previsões e viabilidade econômica; tecnologia que tem como referência o Sistema Bragantino) | `portal/cite-ma/paineis/roca-sustentavel.html` | automática |
+| Agricultura familiar no Matopiba (conjuntura econômica e territorial dos 337 municípios, 2013–2025) | `portal/cite-ma/paineis/conjuntura-af-matopiba.html` (+ `.js`) | anual (manual) |
 | Guia de abelhas sem ferrão do Maranhão (Aluisio José Pereira e Alexandre Piccinini) | https://aluisiopereirae.github.io/guiapi/ | externo |
 
 O painel do babaçu reúne os antigos módulos `icbq-monitor`, `icbq-modulo2` e `icbq-modulo3`, que continuam no site anterior. Os dois sites leem os mesmos arquivos de dados em `portal/dados/`.
@@ -25,6 +26,7 @@ O painel do babaçu reúne os antigos módulos `icbq-monitor`, `icbq-modulo2` e 
 portal/                      ← site publicado no Netlify
 ├── index.html, paineis/     ← site anterior (preservado)
 ├── dados/                   ← roca-data.json, babacu-data.json (gerados pelos coletores; usados pelos dois sites)
+│                              matopiba-dados.json, matopiba-geo.json (painel do Matopiba; atualização anual)
 └── cite-ma/                 ← PORTAL NOVO
     ├── index.html           ← apresentação + catálogo
     ├── paineis.json         ← CATÁLOGO: um objeto por painel
@@ -38,7 +40,8 @@ coletor/
 └── babacu-base.json         ← base histórica do Babaçu (inclui MapBiomas, custos Conab, fretes)
 scripts/
 ├── embutir_roca.py          ← atualiza a cópia offline das séries no HTML da Roça
-└── embutir_dados.py         ← embute um JSON de dados em um painel
+├── embutir_dados.py         ← embute um JSON de dados em um painel
+└── matopiba_complementos.py ← regiões do IBGE, composição por produto, rebanho e leite do painel do Matopiba
 .github/workflows/atualizar-dados.yml
 ```
 
@@ -80,6 +83,18 @@ python scripts/embutir_dados.py portal/dados/babacu-data.json portal/cite-ma/pai
 ```
 
 Atualização manual (quando houver nova edição): MapBiomas, custos de produção do babaçu e da soja (Conab) e fretes (Sifreca) — blocos `estatico` em `coletor/babacu-base.json`.
+
+## Atualização anual do painel do Matopiba
+
+O painel "Agricultura familiar no Matopiba" não tem coleta automática: seus dados vêm da análise do Relatório de Conjuntura (Série Documentos), que combina IBGE, Sicor, FNDE, PAA e MapBiomas. Quando sair um novo ano:
+
+1. Rode a análise do pacote de reprodução do estudo; o script `p04_painel_dados.py` gera o `dados.json` e o `geo.json` do painel.
+2. Acrescente as regiões do IBGE, a composição por produto do último ano, o rebanho bovino e a produção de leite (os campos de área e valor adicionado são copiados do arquivo publicado):
+```
+python scripts/matopiba_complementos.py caminho/para/dados.json portal/dados/matopiba-dados.json --anterior portal/dados/matopiba-dados.json
+```
+3. Copie o `geo.json` para `portal/dados/matopiba-geo.json` se a malha mudar.
+4. Revise os números citados nos textos de leitura estratégica de cada aba (`portal/cite-ma/paineis/conjuntura-af-matopiba.html`), nos destaques do topo e na data de atualização (`atualizado` em `conjuntura-af-matopiba.js`). As leituras do mapa dinâmico e do Explorador são calculadas a partir dos dados e se ajustam sozinhas.
 
 ## Créditos das imagens
 
