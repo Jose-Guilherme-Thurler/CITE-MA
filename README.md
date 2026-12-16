@@ -93,6 +93,7 @@ O painel "Agricultura familiar no Matopiba" não tem coleta automática: seus da
 ```
 python scripts/matopiba_complementos.py caminho/para/dados.json portal/dados/matopiba-dados.json --anterior portal/dados/matopiba-dados.json
 ```
+   Confira a aquicultura antes de publicar. A partir de 2025, a tabela 3940 do IBGE traz o subtotal "Peixes" além das espécies, e a análise original o somou junto, contando duas vezes R$ 427,8 milhões em 2025. O arquivo publicado já foi corrigido: usa só o total da tabela e recalcula os agregados (valor da produção, participações, quocientes locacionais, concentração e shift-share). Se a análise do estudo não for ajustada, a próxima rodada repete o erro.
 3. Copie o `geo.json` para `portal/dados/matopiba-geo.json` se a malha mudar.
 4. Revise os números citados nos textos de leitura estratégica de cada aba (`portal/cite-ma/paineis/conjuntura-af-matopiba.html`), nos destaques do topo e na data de atualização (`atualizado` em `conjuntura-af-matopiba.js`). As leituras do mapa dinâmico e do Explorador são calculadas a partir dos dados e se ajustam sozinhas.
 
