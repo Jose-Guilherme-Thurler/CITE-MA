@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agricultura familiar no Matopiba · CITE-MA</title>
+<meta name="claude:search" content="Painel interativo sobre a agricultura familiar nos 337 municípios do Matopiba, de 2013 a 2025. Abas com mapas dinâmicos animados por ano, gráficos de produção, crédito rural e Pronaf, agrodinâmica dos produtos, perfis municipais, compras públicas (PAA e PNAE), dupla safra e desmatamento, e um explorador municipal com tabela. Visual institucional em azul, com cabeçalho e cartões brancos.">
+<meta name="description" content="Painel CITE-MA (Embrapa Maranhão): conjuntura econômica e territorial da agricultura familiar nos 337 municípios do Matopiba, 2013–2025 — produção, crédito rural, agrodinâmica, compras públicas, intensificação e uso da terra.">
+<link rel="icon" href="../img/embrapa-maranhao.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/cite-pub.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="../assets/cite-pub.js"></script>
+<script>window.RAIZ="../";</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--pub-bg2);color:var(--pub-txt)}
+.conteudo{max-width:1240px;margin:0 auto;padding:26px 22px 10px}
+.sec{display:none}.sec.on{display:block}
+.cartao{background:var(--pub-bg);border-radius:var(--raio);box-shadow:var(--sombra);padding:20px 22px;margin-bottom:18px}
+.cartao>h3:first-child{margin-top:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}.g2>.cartao{margin-bottom:0}
+.g2b{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin-bottom:18px}.g2b>.cartao{margin-bottom:0}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px}.g3>.cartao{margin-bottom:0}
+@media(max-width:900px){.g2,.g2b,.g3{grid-template-columns:1fr}}
+.cw{position:relative;height:340px}.cw.m{height:290px}.cw.p{height:230px}.cw.g{height:420px}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:14px;font-size:13px;color:var(--pub-txt2)}
+.ctrl.barra{background:var(--pub-bg);border-radius:var(--raio);box-shadow:var(--sombra);padding:14px 18px;margin-bottom:18px}
+.ctrl .grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ctrl .rot{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pub-txt3)}
+.ctrl select,.ctrl input[type=search],.ctrl input[type=text]{font:500 14px var(--pub-font);padding:7px 10px;border:1px solid var(--pub-brd);border-radius:6px;background:var(--pub-bg);color:var(--pub-txt);max-width:100%}
+.seg{display:inline-flex;border:1px solid var(--azul-web);border-radius:20px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:500 13px var(--pub-font);background:var(--pub-bg);border:none;border-right:1px solid var(--azul-web);padding:7px 13px;color:var(--azul-web);cursor:pointer}
+.seg button:last-child{border-right:none}
+.seg button:hover{background:#eef4fa}
+.seg button[aria-pressed="true"]{background:var(--azul-noite);color:#fff}
+.btn{font:600 13px var(--pub-font);background:var(--azul-embrapa);color:#fff;border:none;border-radius:20px;padding:8px 16px;cursor:pointer}
+.btn:hover{background:var(--azul-noite)}.btn.sec2{background:var(--pub-bg);color:var(--azul-embrapa);border:1px solid var(--azul-embrapa)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+@media(max-width:900px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--pub-bg);border-radius:var(--raio);box-shadow:var(--sombra);padding:16px 18px;border-top:4px solid var(--azul-embrapa)}
+.kpi .r{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pub-txt3)}
+.kpi .v{font-size:28px;font-weight:700;color:var(--azul-noite);margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .s{font-size:13px;color:var(--pub-txt2);margin-top:6px;line-height:1.45}
+.kpi.verde{border-top-color:var(--verde-embrapa)}.kpi.laranja{border-top-color:var(--laranja)}.kpi.alerta{border-top-color:#b0281b}
+.insight{background:var(--azul-noite);color:#fff;border-radius:var(--raio);padding:22px 26px;margin-bottom:18px}
+.insight .rot{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--amarelo);margin-bottom:8px}
+.insight p{font-size:16px;line-height:1.7;color:#eef4fa;margin:0 0 10px;max-width:none}
+.insight p:last-child{margin:0}.insight b{color:#fff}.insight .dest{color:var(--amarelo);font-weight:700}
+.mapa-wrap{position:relative}
+svg.mapa{width:100%;height:auto;display:block;max-height:640px}
+svg.mapa .bgst{fill:#eef0f2;stroke:#c9ced4;stroke-width:.6}
+svg.mapa .mun{stroke:#fff;stroke-width:.35;cursor:pointer}
+svg.mapa .mun:hover{stroke:#111;stroke-width:1.3}
+svg.mapa .mun.sel{stroke:#d62828;stroke-width:2}
+svg.mapa .ufl{fill:none;stroke:#333;stroke-width:.9;pointer-events:none}
+svg.mapa .ov{pointer-events:none}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--pub-txt2);margin-top:8px;align-items:center}
+.leg i{display:inline-block;width:14px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.08)}
+.leg .tit{font-weight:700;color:var(--pub-txt3);text-transform:uppercase;font-size:11px;letter-spacing:.05em;width:100%}
+#tip{position:fixed;z-index:50;pointer-events:none;background:#fff;border:1px solid var(--pub-brd);border-radius:6px;box-shadow:0 4px 14px rgba(0,38,76,.18);padding:8px 11px;font:13px var(--pub-font);color:var(--pub-txt);display:none;max-width:280px;line-height:1.45}
+#tip b{color:var(--azul-noite)}#tip .m{color:var(--pub-txt3);font-size:12px}
+.ano-lab{font-size:30px;font-weight:700;color:var(--azul-noite);font-variant-numeric:tabular-nums;min-width:70px}
+input[type=range]{accent-color:var(--azul-embrapa);width:240px}
+.rank{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.rank .it{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:6px 10px;border-radius:6px;background:var(--pub-bg2);border-left:4px solid var(--c,#3a74b0);cursor:pointer}
+.rank .it:hover{background:#e6eef7}
+.rank .pos{font-weight:700;color:var(--pub-txt3)}.rank .val{font-weight:700;font-variant-numeric:tabular-nums}
+.rank .uf{font-size:11px;color:var(--pub-txt3);font-weight:700}
+.tabwrap{overflow:auto;max-height:520px;border:1px solid var(--pub-brd2);border-radius:6px}
+table.tab-pub th.ord{cursor:pointer;white-space:nowrap}
+table.tab-pub th.ord:after{content:' ⇅';opacity:.5;font-size:11px}
+table.tab-pub td.l{text-align:left}
+table.tab-pub tbody tr:hover td{background:#e6eef7;cursor:pointer}
+.ficha-mun{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 4px}
+@media(max-width:900px){.ficha-mun{grid-template-columns:1fr 1fr}}
+.fm{background:var(--pub-bg2);border-radius:6px;padding:12px 14px}
+.fm .r{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--pub-txt3)}
+.fm .v{font-size:21px;font-weight:700;color:var(--azul-noite);margin-top:3px;font-variant-numeric:tabular-nums}
+.fm .s{font-size:12px;color:var(--pub-txt2);margin-top:2px}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:14px;padding:3px 10px;margin:2px 6px 2px 0;color:#fff}
+.eq{font-family:"Courier New",monospace;background:var(--pub-bg2);border:1px solid var(--pub-brd);padding:10px 14px;border-radius:var(--raio);font-size:14px;margin:6px 0 12px;overflow-x:auto}
+.glossario dt{font-weight:700;color:var(--pub-txt);font-size:14.5px;margin-top:10px}
+.glossario dd{margin:2px 0 0;font-size:14.5px;line-height:1.6;color:var(--pub-txt2)}
+.nota-tab{font-size:12px;color:var(--pub-txt3);margin-top:6px}
+.small{font-size:13px;color:var(--pub-txt3)}
+.cb{position:relative;width:340px;max-width:100%}
+.cb input{width:100%;font:500 14px var(--pub-font);padding:8px 12px;border:1px solid var(--pub-brd);border-radius:6px;background:var(--pub-bg);color:var(--pub-txt)}
+.cb input:focus{outline:2px solid var(--azul-embrapa);outline-offset:1px}
+.cb input::placeholder{color:var(--pub-txt2);opacity:1}
+.cb ul{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 4px);max-height:340px;overflow:auto;margin:0;padding:4px 0;list-style:none;background:var(--pub-bg);border:1px solid var(--pub-brd);border-radius:8px;box-shadow:0 8px 24px rgba(0,38,76,.18)}
+.cb li{padding:7px 12px;font-size:14px;cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.cb li[aria-selected="true"]{background:#e6eef7}
+.cb li.atual{font-weight:700}
+.cb .cb-grupo{cursor:default;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pub-txt3);padding:9px 12px 3px;background:var(--pub-bg2)}
+.cb .cb-vazio{cursor:default;color:var(--pub-txt3)}
+.cb .cb-n{margin-left:auto;font-size:11.5px;color:var(--pub-txt3);font-weight:400}
+.cb .cb-uf{font-size:11px;font-weight:700;color:var(--pub-txt3)}
+.cb-grp{flex:1 1 320px}
+.ex-cab{display:grid;grid-template-columns:1fr 270px;gap:20px;align-items:start}
+.ex-loc{margin:0}.ex-loc svg.mapa{max-height:300px}
+@media(max-width:900px){.ex-cab{grid-template-columns:1fr}.ex-loc{max-width:320px;margin:0 auto}}
+.aviso-parcial{margin:10px 0 2px;padding:9px 12px;border-left:4px solid var(--laranja);background:#fff6ea;border-radius:4px;font-size:13.5px;color:var(--pub-txt)}
+.cw.xs{height:70px}
+.tabwrap.baixa{max-height:none;margin-top:10px}
+#ex-t-cad td:last-child,#ex-t-cad th{white-space:nowrap}
+i.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table.tab-pub tr.tot td{font-weight:700;border-top:2px solid var(--pub-brd)}
+table.tab-pub tr.dest td{background:#fff3c4}
+table.tab-pub.mini td{padding:5px 8px;font-size:13px}
+table.tab-pub th.ord.on{color:var(--azul-embrapa)}
+.ficha-mun.dois{grid-template-columns:1fr 1fr}.ficha-mun.one{grid-template-columns:1fr;margin:0}
+.fm .v.sm{font-size:17px}
+.g2i{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:600px){.g2i{grid-template-columns:1fr}}
+#ex-leit-txt p{margin:0 0 9px;font-size:15px;line-height:1.65}#ex-leit-txt p:last-child{margin:0}
+.lista-ref p{font-size:13.5px;line-height:1.55;margin-bottom:8px}
+</style>
+</head>
+<body class="pub">
+<header id="topo"></header>
+
+<section class="cm-hero">
+  <div class="cm-hero-in">
+    <div class="cm-trilha"><a href="https://www.embrapa.br/maranhao" target="_blank" rel="noopener">Embrapa Maranhão</a> › <a href="../index.html">CITE-MA</a> › <b>Agricultura familiar no Matopiba</b></div>
+    <div class="cm-eyebrow">Painel CITE-MA · Agricultura familiar · São Luís, MA / Dezembro, 2026</div>
+    <h1>Agricultura familiar no Matopiba</h1>
+    <p class="lead">Conjuntura econômica e territorial dos 337 municípios da delimitação oficial do Matopiba, de 2013 a 2025: quanto se produz e onde, para onde vai o crédito rural, como os produtos se deslocam entre os municípios, quanto as compras públicas alcançam a agricultura familiar e como a fronteira se intensifica e avança sobre o Cerrado.</p>
+    <div class="cm-stats">
+      <div class="cm-stat"><div class="v">R$ 68,9 bi</div><div class="r">Valor da produção, 2025</div><div class="s">85% em grãos e fibras; 59% só na soja (reais de 2025)</div></div>
+      <div class="cm-stat"><div class="v">80% · 12%</div><div class="r">Agricultura familiar, 2017</div><div class="s">dos estabelecimentos e do valor da produção, respectivamente</div></div>
+      <div class="cm-stat"><div class="v">9,0%</div><div class="r">Pronaf no crédito rural, 2025</div><div class="s">e 86% do Pronaf foi para a pecuária</div></div>
+      <div class="cm-stat"><div class="v">70%</div><div class="r">Área com dupla safra, 2025</div><div class="s">eram 28% em 2017; 5,4 milhões de ha de vegetação nativa suprimidos em 2019–2025</div></div>
+    </div>
+    <div id="autor"></div>
+  </div>
+</section>
+
+<nav class="abas no-print" aria-label="Seções do painel"><div class="abas-in" role="tablist" id="abas"></div></nav>
+
+<main class="conteudo">
+
+<!-- ═══════════ 1. VISÃO GERAL ═══════════ -->
+<section class="sec" id="visao" data-aba="Visão geral">
+  <div class="cartao">
+    <h3>Como ler este painel</h3>
+    <p>O Matopiba oficial reúne 337 municípios do Maranhão, do Tocantins, do Piauí e da Bahia (Decreto nº 8.447/2015). No mesmo território convivem dois Matopibas: a fronteira graneleira do Cerrado, que concentra o valor da produção, e a economia da agricultura familiar e da sociobiodiversidade, que concentra as pessoas. Este painel mede as duas com o mesmo rigor.</p>
+    <p>As abas seguem uma sequência de perguntas: o que e onde se produz (Produção), de onde vem o crescimento (Crescimento), para onde vai o crédito (Crédito rural), como os produtos se deslocam (Agrodinâmica), que perfis de município existem (Território), quanto chegam as compras públicas (Compras públicas) e como a agricultura se intensifica (Intensificação). O <b>Explorador</b> reúne tudo para cada município e também para regiões, estados, perfis e quadrantes. Todos os valores estão em reais de 2025, corrigidos pelo IPCA.</p>
+  </div>
+  <div class="insight">
+    <div class="rot">Leitura estratégica</div>
+    <p>Em 2025, os 337 municípios do Matopiba geraram <b>R$ 68,9 bilhões</b> em valor bruto da produção agropecuária (VBP): a soma do que lavouras, extrativismo, aquicultura e produtos de origem animal renderam aos produtores no ano, em reais de 2025. Grãos e fibras responderam por 85% desse valor e a soja, sozinha, por 59%. Cinco municípios do oeste baiano — São Desidério, Formosa do Rio Preto, Barreiras, Correntina e Luís Eduardo Magalhães — produziram um terço do total. Descontada a inflação, o valor cresceu 162% entre 2013 e 2025.</p>
+    <p>A agricultura familiar mostra o outro lado do território. No Censo Agropecuário de 2017, ela reunia <b>80% dos estabelecimentos e 71% das pessoas ocupadas</b> na agropecuária, mas apenas 21% da área e 12% do valor da produção. Em 2025, o Programa Nacional de Fortalecimento da Agricultura Familiar (Pronaf) representou <span class="dest">9,0% do crédito rural</span>, e 86% dele financiou a pecuária. As compras da agricultura familiar pelo Programa de Aquisição de Alimentos (PAA) e pelo Programa Nacional de Alimentação Escolar (PNAE) somaram R$ 66,9 milhões em 2022 — no município típico, o equivalente a 4% do Pronaf.</p>
+    <p>As diferenças internas são grandes. A Bahia gera 42% do valor da produção, mas o Piauí e o Tocantins foram as porções que mais cresceram desde 2013. O Maranhão reúne 58% da população (2022) e 54% dos estabelecimentos familiares (2017) do Matopiba, quase todos os municípios do perfil de bioeconomia e 39 dos 61 municípios em que o agronegócio e a agricultura familiar são fortes ao mesmo tempo.</p>
+    <p>O território muda depressa. A área agrícola com dois cultivos no mesmo ano (dupla safra) passou de 28% em 2017 para 70% em 2025, e a área irrigada mais que triplicou desde 2013. Ainda assim, <span class="dest">5,4 milhões de hectares</span> de vegetação nativa primária foram suprimidos entre 2019 e 2025, 26% deles nos municípios de alta coexistência. O arroz trocou o Maranhão pelo Tocantins, a produção de mandioca caiu 70% desde 2005 e a de amêndoa de babaçu, 83%.</p>
+    <p>Para as políticas públicas, a leitura conjunta indica que crédito, compras públicas, assistência técnica e regularização ambiental precisam ser desenhados por perfil de município, e não para o Matopiba como um bloco. Os números vêm de fontes públicas com limites próprios — o valor da pecuária no IBGE não inclui a venda de animais, o PNAE municipal não foi publicado depois de 2022 e o Censo Agropecuário mais recente é de 2017 —, detalhados na aba Metodologia. Use o mapa abaixo para acompanhar as mudanças ano a ano.</p>
+  </div>
+
+  <div class="ctrl barra" id="ctl-dm">
+    <div class="grp"><span class="rot">Indicador</span><select id="dm-ind"></select></div>
+    <div class="grp"><span class="rot">Ano</span><button class="btn" id="dm-play" type="button">▶ Animar</button><input type="range" id="dm-ano"><span class="ano-lab" id="dm-ano-lab"></span></div>
+    <div class="grp"><span class="rot">Destacar</span><div class="seg" id="dm-uf"><button aria-pressed="true" data-v="">Todos</button><button data-v="BA">BA</button><button data-v="MA">MA</button><button data-v="PI">PI</button><button data-v="TO">TO</button></div></div>
+  </div>
+  <div class="g2b">
+    <div class="cartao"><figure class="fig" data-fig><div class="mapa-wrap" id="dm-mapa"></div><div class="leg" id="dm-leg"></div>
+      <figcaption class="fig-tit" id="dm-tit">Mapa dinâmico.</figcaption>
+      <div class="fig-fonte" id="dm-fonte"></div></figure></div>
+    <div>
+      <div class="leitura" id="dm-leit" aria-live="polite"><div class="rot">O que observar</div><div id="dm-leit-txt"></div></div>
+      <div class="cartao"><figure class="fig" data-fig><div class="cw p"><canvas id="dm-serie"></canvas></div>
+        <figcaption class="fig-tit" id="dm-serie-tit">Total dos 337 municípios.</figcaption><div class="fig-fonte">Fonte: ver o mapa.</div></figure></div>
+      <div class="cartao"><h4 style="margin-top:0" id="dm-rank-tit">Dez maiores</h4><div class="rank" id="dm-rank"></div><div class="small" style="margin-top:8px">Clique em um município para abri-lo no Explorador.</div></div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-vbp-cad"></canvas></div>
+      <figcaption class="fig-tit">Valor bruto da produção agropecuária por cadeia produtiva, 2013–2025, em bilhões de reais de 2025.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (Produção Agrícola Municipal, Produção da Extração Vegetal e da Silvicultura e Pesquisa da Pecuária Municipal); cálculo do autor.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-af"></canvas></div>
+      <figcaption class="fig-tit">Participação da agricultura familiar nos estabelecimentos, no pessoal ocupado, na área e no valor da produção, por porção estadual, 2017.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (Censo Agropecuário 2017).</div></figure></div>
+  </div>
+</section>
+
+<!-- ═══════════ 2. PRODUÇÃO ═══════════ -->
+<section class="sec" id="producao" data-aba="Produção">
+  <div class="leitura longa">
+    <div class="rot">Leitura estratégica</div>
+    <p><b>O que os dados mostram.</b> O valor bruto da produção agropecuária (VBP) do Matopiba foi de R$ 68,9 bilhões em 2025, em reais de 2025: abaixo do pico de R$ 85,9 bilhões de 2022, ano de preços internacionais altos para os grãos, mas 162% acima de 2013. A Bahia respondeu por R$ 28,6 bilhões (42%), o Tocantins por R$ 16,9 bilhões (24%), o Maranhão por R$ 14,0 bilhões (20%) e o Piauí por R$ 9,4 bilhões (14%). Por cadeia, grãos e fibras somaram R$ 58,4 bilhões; os produtos de origem animal (leite, ovos e mel), R$ 3,1 bilhões; os alimentos básicos (arroz, feijão e mandioca), R$ 2,6 bilhões; a fruticultura, R$ 2,1 bilhões; e o extrativismo da sociobiodiversidade, R$ 72 milhões.</p>
+    <p><b>Diferenças internas.</b> O quociente locacional (QL) compara o peso de uma cadeia em um lugar com o seu peso no Matopiba; acima de 1, o lugar é especializado nela. Na média de 2023 a 2025, a Bahia se especializa em fruticultura (QL 1,56) e em outras lavouras; o Piauí, em grãos (1,15); o Tocantins, em alimentos básicos (2,88, puxados pelo arroz irrigado), olerícolas (2,42), aquicultura (2,22) e pecuária (1,97); e o Maranhão, em sociobiodiversidade (4,04), carvão, lenha e madeira (3,22), cana-de-açúcar (2,87) e pecuária (1,78). A pecuária tem QL acima de 1 em 232 municípios e os alimentos básicos em 193; os grãos, em apenas 90.</p>
+    <p><b>Por que acontece.</b> A produção de grãos depende de escala, capital, mecanização, terras planas das chapadas e logística de exportação, e por isso se concentra: os dez maiores municípios geraram 49% de todo o valor da produção em 2025, e o índice de Gini entre municípios ficou em 0,80 (1 seria todo o valor em um único município). A distribuição equivale à de 29 municípios de mesmo tamanho, em um território de 337. Já a pecuária leiteira, as roças de alimentos e o extrativismo estão em toda parte: os produtos de origem animal aparecem nos 337 municípios e o extrativismo da sociobiodiversidade em 253, com as menores concentrações entre as dez cadeias.</p>
+    <p><b>O que isso implica.</b> Políticas de polo — armazenagem, estradas, energia — atendem sobretudo à fronteira de grãos. As cadeias da agricultura familiar pedem instrumentos de alcance amplo: assistência técnica contínua, sanidade e qualidade do leite, pequenas agroindústrias, acesso a mercados locais e institucionais. Para a agenda de pesquisa e transferência de tecnologia da Embrapa, os dados apontam para sistemas de produção de leite, de mandioca e de arroz adaptados às condições familiares, para o manejo e o aproveitamento integral dos babaçuais e para a integração lavoura-pecuária em áreas já abertas.</p>
+    <p><b>Cautelas de leitura.</b> O VBP mede a produção a preços recebidos pelo produtor; não é renda líquida. O valor da pecuária na Pesquisa da Pecuária Municipal (PPM) do IBGE inclui leite, ovos e mel, mas não a venda de animais, o que subestima a pecuária de corte. No extrativismo, só entram os produtos individuais da Produção da Extração Vegetal e da Silvicultura (PEVS). Um QL muito alto em município pequeno pode refletir um valor absoluto modesto; confira o valor em reais no Explorador.</p>
+  </div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-vbp-uf"></canvas></div>
+      <figcaption class="fig-tit">Valor bruto da produção agropecuária por porção estadual, 2013–2025, em bilhões de reais de 2025.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM, PEVS e PPM); cálculo do autor.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-top"></canvas></div>
+      <figcaption class="fig-tit">Os quinze municípios com maior valor bruto da produção em 2025 e participação dos grãos e fibras, em bilhões de reais de 2025.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM, PEVS e PPM); cálculo do autor.</div></figure></div>
+  </div>
+  <div class="ctrl barra"><div class="grp"><span class="rot">Cadeia produtiva</span><select id="ql-cad"></select></div><div class="small">O quociente locacional compara o peso da cadeia no município com o seu peso no Matopiba: acima de 1, o município é especializado nela.</div></div>
+  <div class="g2b">
+    <div class="cartao"><figure class="fig" data-fig><div class="mapa-wrap" id="ql-mapa"></div><div class="leg" id="ql-leg"></div>
+      <figcaption class="fig-tit" id="ql-tit">Quociente locacional municipal, média de 2023 a 2025.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM, PEVS e PPM); cálculo do autor.</div></figure></div>
+    <div class="cartao"><div class="tab" data-tab><div class="tab-tit">Quociente locacional das cadeias produtivas por porção estadual, 2025.</div>
+      <div style="overflow-x:auto"><table class="tab-pub" id="t-ql"></table></div>
+      <div class="tab-fonte">Fonte: IBGE (PAM, PEVS e PPM); cálculo do autor. Em negrito, valores acima de 1.</div></div></div>
+  </div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-hhi"></canvas></div>
+      <figcaption class="fig-tit">Concentração espacial do valor da produção por cadeia produtiva (índice de Herfindahl-Hirschman), 2025.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM, PEVS e PPM); cálculo do autor. O índice vai de perto de zero (produção repartida entre muitos municípios) a 1 (toda em um município).</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-cr"></canvas></div>
+      <figcaption class="fig-tit">Participação dos cinco e dos dez maiores municípios no valor da produção, 2013–2025.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM, PEVS e PPM); cálculo do autor.</div></figure></div>
+  </div>
+</section>
+
+<!-- ═══════════ 3. CRESCIMENTO ═══════════ -->
+<section class="sec" id="crescimento" data-aba="Crescimento">
+  <div class="leitura longa">
+    <div class="rot">Leitura estratégica</div>
+    <p><b>O que os dados mostram.</b> Entre 2013 e 2025, o valor bruto da produção agropecuária (VBP) do Matopiba aumentou R$ 42,6 bilhões em reais de 2025, ou 162%. Para separar as fontes desse crescimento, o painel usa a decomposição estrutural-diferencial (<i>shift-share</i>, na versão de Esteban-Marquillas, 1972). Ela divide o crescimento de cada porção estadual em quatro partes: o efeito regional (quanto teria crescido se acompanhasse o ritmo do Matopiba), o estrutural (a vantagem de estar especializada em cadeias que cresceram mais), o competitivo (o desempenho próprio dentro de cada cadeia) e o alocativo (estar especializada justamente onde é mais competitiva).</p>
+    <p><b>Diferenças internas.</b> A Bahia cresceu R$ 16,5 bilhões, menos que os R$ 19,6 bilhões que teria ganhado ao ritmo do Matopiba: a estrutura ajudou (+R$ 2,9 bilhões), mas o efeito competitivo foi de −R$ 5,2 bilhões. O Tocantins cresceu R$ 12,0 bilhões, com o maior efeito competitivo (+R$ 7,1 bilhões). O Piauí ganhou R$ 7,0 bilhões, com efeitos estrutural e competitivo positivos (+R$ 0,4 e +R$ 2,1 bilhões). O Maranhão cresceu R$ 7,1 bilhões e é a única porção com os dois efeitos negativos: estrutural de −R$ 2,0 bilhões e competitivo de −R$ 2,3 bilhões. Por cadeia, os grãos cresceram 207%, a pecuária 120%, a fruticultura 98% e a aquicultura 87%; os alimentos básicos ficaram praticamente estáveis (+8%), e o extrativismo da sociobiodiversidade caiu 64%.</p>
+    <p><b>Por que acontece.</b> A Bahia é um polo maduro, com pouca terra nova a incorporar; a expansão se deslocou para o Tocantins e o Piauí, onde ainda há chapadas a abrir. O Maranhão carrega cadeias em declínio, como babaçu e carvão, e perdeu participação dentro das cadeias que cresceram. Na produtividade da terra, os municípios menos produtivos cresceram mais rápido (coeficiente β de −0,025, com meia-vida de 24 anos, isto é, o tempo para reduzir à metade a distância entre eles), mas a dispersão entre os municípios aumentou (de 0,63 para 0,69): a aproximação é lenta e não fecha a distância. Ela é clara no Tocantins (meia-vida de 6 anos) e no Maranhão (15 anos); na Bahia e no Piauí, não é estatisticamente significativa.</p>
+    <p><b>O que isso implica.</b> Para os municípios de base familiar da Bahia e do Piauí, que não estão alcançando os polos, a prioridade é a produtividade: assistência técnica, crédito de investimento e tecnologias adequadas à pequena escala. No Maranhão, o desafio é duplo: diversificar para cadeias que crescem e agregar valor às tradicionais, como o babaçu. É uma agenda direta para a Embrapa: sistemas de produção para lavouras alimentares e frutíferas, aproveitamento integral do coco babaçu e integração de atividades em áreas já abertas.</p>
+    <p><b>Cautelas de leitura.</b> A decomposição é uma identidade contábil: descreve de onde veio o crescimento, não as causas. Comparar dois anos isolados pode exagerar os resultados; com as médias de 2013–2015 e 2023–2025, o crescimento é de 129% e o coeficiente β, de −0,034 (meia-vida de 17 anos) — a direção se mantém. A produtividade da terra é o valor das lavouras por hectare colhido, por isso também reflete preços e a mudança no tipo de cultura.</p>
+  </div>
+  <div class="cartao">
+    <div class="ctrl"><div class="grp"><span class="rot">Período</span><div class="seg" id="ss-per"><button aria-pressed="true" data-v="ss_2013_2025">2013 e 2025</button><button data-v="ss_trienal">Médias 2013–2015 e 2023–2025</button></div></div></div>
+    <figure class="fig" data-fig><div class="cw"><canvas id="f-ss"></canvas></div>
+      <figcaption class="fig-tit">Decomposição do crescimento do valor da produção por porção estadual (método de Esteban-Marquillas), em bilhões de reais de 2025.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM, PEVS e PPM); cálculo do autor. Efeito regional: crescimento ao ritmo médio do Matopiba; estrutural: vantagem de estar especializado em cadeias dinâmicas; competitivo: desempenho próprio nas cadeias; alocativo: especialização onde é mais competitivo.</div></figure></div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-conv"></canvas></div>
+      <figcaption class="fig-tit">Crescimento anual da produtividade da terra entre 2013 e 2025 em função da produtividade inicial (cada ponto é um município).</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM); cálculo do autor. Produtividade = valor da produção das lavouras por hectare colhido, em reais de 2025. Coeficiente β = −0,025; meia-vida de 24 anos.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-sigma"></canvas></div>
+      <figcaption class="fig-tit">Dispersão da produtividade da terra entre os municípios (desvio-padrão do logaritmo), 2013–2025.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM); cálculo do autor. Linha subindo = municípios mais distantes entre si.</div></figure></div>
+  </div>
+  <div class="cartao"><div class="tab" data-tab><div class="tab-tit">Convergência da produtividade da terra por porção estadual, 2013–2025.</div>
+    <div style="overflow-x:auto"><table class="tab-pub" id="t-conv"></table></div>
+    <div class="tab-fonte">Fonte: IBGE (PAM); cálculo do autor. Erros-padrão robustos. Meia-vida: anos necessários para fechar metade da distância entre municípios menos e mais produtivos.</div></div></div>
+</section>
+
+<!-- ═══════════ 4. CRÉDITO ═══════════ -->
+<section class="sec" id="credito" data-aba="Crédito rural">
+  <div class="leitura alerta longa">
+    <div class="rot">Leitura estratégica</div>
+    <p><b>O que os dados mostram.</b> O crédito rural contratado nos 337 municípios passou de R$ 15,7 bilhões em 2013 para o pico de R$ 37,2 bilhões em 2023 e recuou para R$ 26,0 bilhões em 2025, em reais de 2025, segundo o Sistema de Operações do Crédito Rural e do Proagro (Sicor), do Banco Central. O Programa Nacional de Fortalecimento da Agricultura Familiar (Pronaf) dobrou no período, de R$ 1,2 bilhão para R$ 2,3 bilhões, em 143,3 mil contratos em 2025, com valor médio de R$ 16,3 mil. Sua participação no crédito rural caiu de 7,4% em 2013 para 3,6% em 2022 e voltou a 9,0% em 2025.</p>
+    <p><b>Diferenças internas.</b> O Pronaf segue as famílias, e não o valor produzido: a correlação entre os municípios ordenados pelo Pronaf e pelo número de estabelecimentos familiares é de 0,69, e com o valor da produção é nula. O Maranhão concentrou 49% do Pronaf em 2025 (R$ 1,1 bilhão); a Bahia, 23%; o Tocantins, 21%; e o Piauí, 7%. O município típico aplicou R$ 7,7 mil por estabelecimento familiar por ano em 2023–2025, mais na Bahia (R$ 9,7 mil). O Tocantins faz poucos contratos de valor alto (0,13 contrato por estabelecimento), e o Piauí, muitos contratos menores (0,88). O crédito fora do Pronaf acompanha a soja.</p>
+    <p><b>Por que acontece.</b> Entre 2015 e 2025, de 86% a 92% do Pronaf financiou a pecuária, quase sempre a compra e a manutenção de bovinos: em 2023–2025, a pecuária ficou com 97% do Pronaf no Tocantins e 84% no Maranhão. O gado funciona como poupança e reserva de liquidez para as famílias, sofre menos com a seca e os preços, e a operação é mais simples para os agentes financeiros. As lavouras alimentares quase não usam crédito: o Pronaf financiou 0,6% da área colhida de mandioca em 2025 (5,6% em 2017), e um terço do custeio agrícola do Pronaf não teve seguro em 2023–2025. As linhas criadas para diversificar a produção — Bioeconomia, Floresta e Agroecologia — somaram R$ 25 milhões em 2025, cerca de 1% do programa.</p>
+    <p><b>O que isso implica.</b> Ampliar o crédito para lavouras, sociobiodiversidade e agroindústria familiar exige combinar financiamento, seguro e assistência técnica, porque um projeto agrícola sem acompanhamento é arriscado para a família e para o banco. Como metade do Pronaf vem do Fundo Constitucional de Financiamento do Nordeste (FNE), o Banco do Nordeste é peça-chave. A Embrapa pode contribuir com coeficientes técnicos e sistemas de produção que deem base a projetos de crédito para mandioca, fruticultura, olerícolas e produtos do babaçu.</p>
+    <p><b>Cautelas de leitura.</b> Os valores de 2016 são baixos em todas as linhas, provável problema de registro na fonte. Comparar o Pronaf com o valor da produção exagera o peso da pecuária (21 vezes), porque o IBGE não conta a venda de animais; com a estrutura do Censo Agropecuário de 2017, em que a produção animal é 62% do valor da agricultura familiar, a diferença cai para cerca de 1,5 vez — continua alta. Os microdados do Sicor são usados só no nível estadual, porque não identificam o município de parte das operações.</p>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="r">Crédito rural 2025</div><div class="v">R$ 26,0 bi</div><div class="s">77% sem programa específico; ticket médio de R$ 1,5 milhão</div></div>
+    <div class="kpi verde"><div class="r">Pronaf 2025</div><div class="v">R$ 2,3 bi</div><div class="s">9,0% do crédito; 143 mil contratos; ticket médio de R$ 16 mil</div></div>
+    <div class="kpi laranja"><div class="r">Pecuária no Pronaf</div><div class="v">86%</div><div class="s">em 2025; 96% do Pronaf com produto especificado (2023–2025)</div></div>
+    <div class="kpi alerta"><div class="r">Custeio agrícola do Pronaf sem seguro</div><div class="v">33%</div><div class="s">média 2023–2025; o Proagro cobria mais de 97% até 2018</div></div>
+  </div>
+  <div class="cartao">
+    <div class="ctrl"><div class="grp"><span class="rot">Mostrar</span><div class="seg" id="cr-modo"><button aria-pressed="true" data-v="v">Valor</button><button data-v="p">Participação</button></div></div></div>
+    <figure class="fig" data-fig><div class="cw"><canvas id="f-cred"></canvas></div>
+      <figcaption class="fig-tit">Crédito rural contratado nos 337 municípios por programa, 2013–2025 (todas as finalidades).</figcaption>
+      <div class="fig-fonte">Fonte: Banco Central do Brasil (Sicor); cálculo do autor. Valores em bilhões de reais de 2025. Os valores de 2016 são baixos em todos os programas, o que sugere problema de registro na fonte.</div></figure></div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-pron-ativ"></canvas></div>
+      <figcaption class="fig-tit">Pronaf por atividade e participação da pecuária, 2013–2025.</figcaption>
+      <div class="fig-fonte">Fonte: Banco Central do Brasil (Sicor); cálculo do autor. Valores em bilhões de reais de 2025.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-pron-sub"></canvas></div>
+      <figcaption class="fig-tit">Pronaf por subprograma, 2019, 2023 e 2025, em milhões de reais de 2025.</figcaption>
+      <div class="fig-fonte">Fonte: Banco Central do Brasil (Sicor); cálculo do autor.</div></figure></div>
+  </div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-vies"></canvas></div>
+      <figcaption class="fig-tit">Participação das cadeias no Pronaf com produto especificado e no valor bruto da produção, média de 2023 a 2025.</figcaption>
+      <div class="fig-fonte">Fonte: Banco Central do Brasil (Sicor) e IBGE; cálculo do autor. O valor da pecuária no IBGE não inclui a venda de animais; com a estrutura do Censo Agropecuário, que inclui, o peso da pecuária no Pronaf é cerca de 1,5 vez o seu peso no valor gerado pela agricultura familiar.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-cob"></canvas></div>
+      <figcaption class="fig-tit">Área financiada pelo crédito de custeio em proporção da área colhida, por lavoura, média de 2023 a 2025.</figcaption>
+      <div class="fig-fonte">Fonte: Banco Central do Brasil (Sicor) e IBGE (PAM); cálculo do autor.</div></figure></div>
+  </div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-proagro"></canvas></div>
+      <figcaption class="fig-tit">Participação do Proagro (seguro público) no valor do custeio agrícola, por programa, 2013–2025.</figcaption>
+      <div class="fig-fonte">Fonte: Banco Central do Brasil (Sicor); cálculo do autor.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-fontes"></canvas></div>
+      <figcaption class="fig-tit">Fontes de recursos do crédito rural por programa, média de 2023 a 2025, em bilhões de reais de 2025.</figcaption>
+      <div class="fig-fonte">Fonte: Banco Central do Brasil (Sicor); cálculo do autor. FNE e FNO: fundos constitucionais do Nordeste e do Norte; LCA: Letras de Crédito do Agronegócio; Obrigatórios: exigibilidade dos depósitos à vista.</div></figure></div>
+  </div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-pron-estab"></canvas></div>
+      <figcaption class="fig-tit">Pronaf (média de 2023 a 2025) e número de estabelecimentos familiares (2017) por município, em escala logarítmica.</figcaption>
+      <div class="fig-fonte">Fonte: Banco Central do Brasil (Sicor) e IBGE (Censo Agropecuário 2017); cálculo do autor. Passe o cursor para ver o município.</div></figure></div>
+    <div class="cartao"><div class="tab" data-tab><div class="tab-tit">Crédito rural nos quatro estados inteiros por porte do produtor, taxa de juros e instituição financeira, 2025 (microdados do Sicor).</div>
+      <div style="overflow-x:auto"><table class="tab-pub" id="t-micro"></table></div>
+      <div class="tab-fonte">Fonte: Banco Central do Brasil (microdados do Sicor); cálculo do autor. Os microdados não identificam o município em todas as operações; por isso são apresentados para os quatro estados inteiros.</div></div></div>
+  </div>
+</section>
+
+<!-- ═══════════ 5. AGRODINÂMICA ═══════════ -->
+<section class="sec" id="agro" data-aba="Agrodinâmica">
+  <div class="leitura longa">
+    <div class="rot">Leitura estratégica</div>
+    <p><b>O que os dados mostram.</b> A agrodinâmica (Garagorry e Chaib Filho, Embrapa, 2008) acompanha onde cada produto é produzido. Os municípios são ordenados do maior para o menor produtor, e o painel mostra o menor grupo que reúne metade da produção (G50), o centro de gravidade (o ponto médio geográfico da produção) e quanto a distribuição mudou entre os estados (índice L1, de 0, sem mudança, a 1, mudança total). São 12 produtos, de 2005 a 2025, e o crédito rural, de 2013 a 2025.</p>
+    <p><b>Diferenças internas.</b> A soja cresceu 336% em volume (de 4,9 milhões para 21,2 milhões de toneladas), mas o centro de gravidade se moveu só 50 quilômetros e o G50 passou de 7 para 10 municípios: ela cresceu sobre o mesmo núcleo. O milho cresceu 447% e seu centro andou 182 quilômetros rumo ao sul do Maranhão, com a segunda safra. O crédito fora do Pronaf, que cresceu 62% em termos reais entre 2013 e 2025, seguiu o mesmo caminho da soja. Os produtos da agricultura familiar se moveram de outra forma. O arroz caiu 27% em volume e o G50 encolheu de 28 para 2 municípios: o centro saiu de Balsas (MA) para Chapada de Areia (TO), 347 quilômetros, e o Tocantins já produz 84% do total. A mandioca perdeu 70% do volume e se espalhou (G50 de 26 para 47 municípios). A amêndoa de babaçu caiu 83% sem sair do lugar: 96% continua no Maranhão, e o centro se moveu 12 quilômetros. O leite cresceu 63% de forma dispersa (G50 de 38 para 37).</p>
+    <p><b>Por que acontece.</b> O arroz trocou as roças de sequeiro maranhenses pelos projetos irrigados por inundação das várzeas tocantinenses, de maior produtividade e escala. A mandioca recuou com o esvaziamento das roças e se pulverizou entre pequenos produtores. O babaçu perdeu volume no próprio território, sinal de que o problema não está na localização, e sim em fatores como o preço pago à quebradeira, o acesso aos babaçuais e o mercado para os produtos.</p>
+    <p><b>O que isso implica.</b> O crédito da agricultura familiar não acompanhou esses movimentos: o Pronaf cresceu 102% em termos reais desde 2013, mas manteve metade do valor no Maranhão e o G50 em cerca de 55 municípios, seguindo a pecuária e o número de famílias. Para a segurança alimentar local, a perda de arroz e mandioca nas áreas familiares pede política de abastecimento, assistência técnica e tecnologia — arroz de terras altas, variedades e manejo de mandioca, manejo dos babaçuais —, campos em que a Embrapa tem tecnologias disponíveis.</p>
+    <p><b>Cautelas de leitura.</b> A agrodinâmica usa quantidades físicas (toneladas, litros, cabeças), não valor. Os anos de referência são 2005, 2010, 2015, 2020 e 2025; um ano atípico pode deslocar o resultado. Os dados de extrativismo dependem de levantamentos declaratórios do IBGE, e o crédito é atribuído ao município registrado na operação.</p>
+  </div>
+  <div class="ctrl barra">
+    <div class="grp"><span class="rot">Produto</span><select id="ag-prod"></select></div>
+    <div class="grp"><span class="rot">Ano</span><button class="btn" id="ag-play" type="button">▶ Animar</button><input type="range" id="ag-ano"><span class="ano-lab" id="ag-ano-lab"></span></div>
+    <div class="grp"><span class="rot">Cores</span><div class="seg" id="ag-modo"><button aria-pressed="true" data-v="q">Quartéis do ano</button><button data-v="g">Grupo G50: quem entrou e quem saiu</button></div></div>
+  </div>
+  <div class="g2b">
+    <div class="cartao"><figure class="fig" data-fig><div class="mapa-wrap" id="ag-mapa"></div><div class="leg" id="ag-leg"></div>
+      <figcaption class="fig-tit" id="ag-tit">Agrodinâmica.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM, PEVS e PPM) e Banco Central do Brasil (Sicor); metodologia de Garagorry e Chaib Filho (2008). A linha vermelha mostra a trajetória do centro de gravidade da produção desde o primeiro ano.</div></figure></div>
+    <div>
+      <div class="kpis" style="grid-template-columns:1fr 1fr" id="ag-kpis"></div>
+      <div class="cartao"><figure class="fig" data-fig><div class="cw p"><canvas id="ag-serie"></canvas></div>
+        <figcaption class="fig-tit" id="ag-serie-tit">Produção total e municípios no grupo G50.</figcaption><div class="fig-fonte">Fonte: ver o mapa.</div></figure></div>
+      <div class="cartao"><figure class="fig" data-fig><div class="cw p"><canvas id="ag-uf"></canvas></div>
+        <figcaption class="fig-tit">Distribuição da produção entre as porções estaduais no ano selecionado e no primeiro ano.</figcaption><div class="fig-fonte">Fonte: ver o mapa.</div></figure></div>
+    </div>
+  </div>
+  <div class="cartao"><div class="tab" data-tab><div class="tab-tit">Indicadores agrodinâmicos por produto: primeiro e último ano da série.</div>
+    <div style="overflow-x:auto"><table class="tab-pub" id="t-agro"></table></div>
+    <div class="tab-fonte">Fonte: IBGE (PAM, PEVS e PPM) e Banco Central do Brasil (Sicor); cálculo do autor. G50: municípios que concentram metade da produção. Concentração: 0 (produção igualmente repartida) a 1 (toda em um município). L1: fração da produção que mudou de porção estadual. Cantor: proporção de municípios do G50 que entraram ou saíram. Centro: deslocamento do centro de gravidade, em quilômetros.</div></div></div>
+</section>
+
+<!-- ═══════════ 6. TERRITÓRIO ═══════════ -->
+<section class="sec" id="territorio" data-aba="Território">
+  <div class="leitura longa">
+    <div class="rot">Leitura estratégica</div>
+    <p><b>O que os dados mostram.</b> Um agrupamento estatístico (k-médias) de onze atributos — produção, uso da terra, peso da agricultura familiar e da agropecuária, população rural e perfil de renda das famílias agricultoras — organiza os 337 municípios em cinco perfis. A fronteira graneleira consolidada reúne 39 municípios (12%) e gerou R$ 45,6 bilhões, 66% do valor bruto da produção agropecuária (VBP) de 2025. A fronteira em expansão tem 87 municípios e R$ 14,7 bilhões; a pecuária extensiva, 75 municípios e R$ 3,7 bilhões. A agricultura familiar diversificada é o maior perfil, com 107 municípios: produz R$ 4,7 bilhões, mas reúne 48% dos estabelecimentos familiares, 45% da população rural e metade do Programa Nacional de Fortalecimento da Agricultura Familiar (Pronaf). O perfil de bioeconomia e sociobiodiversidade tem 29 municípios, 27 no Maranhão.</p>
+    <p><b>Diferenças internas.</b> No Tocantins predominam a fronteira em expansão (62 municípios) e a pecuária extensiva (49). No Maranhão, a agricultura familiar diversificada (61) e a bioeconomia (27). Na Bahia e no Piauí, os municípios familiares (18 e 17) convivem com polos consolidados (7 e 8). O índice de coexistência combina dois eixos — força do agronegócio e força da agricultura familiar e da bioeconomia — e separa quatro quadrantes: 108 municípios com agronegócio dominante, 108 com agricultura familiar e bioeconomia dominantes, 60 de baixa atividade e <b>61 de alta coexistência</b>, fortes nos dois eixos ao mesmo tempo, 39 deles no Maranhão, 11 no Piauí, 6 na Bahia e 5 no Tocantins. Jaborandi (BA), Buriti, Brejo, Milagres do Maranhão e Anapurus (MA) lideram o índice.</p>
+    <p><b>Por que acontece.</b> A fronteira avança sobre um território já ocupado por comunidades rurais e extrativistas. Onde ela encontra a base familiar, há disputa por terra e água e pressão sobre a vegetação: os municípios de alta coexistência são 18% do total, mas responderam por 26% da vegetação nativa suprimida entre 2019 e 2025.</p>
+    <p><b>O que isso implica.</b> Cada perfil pede uma combinação própria de instrumentos. Na fronteira consolidada, regularização ambiental e infraestrutura; na fronteira em expansão, ordenamento territorial e apoio às famílias nas bordas da soja; na pecuária extensiva, recuperação de pastagens e qualidade do leite; na bioeconomia, preço mínimo, acesso aos babaçuais e beneficiamento; na agricultura familiar diversificada, assistência técnica, crédito de investimento e compras públicas. Os municípios de alta coexistência são o lugar indicado para arranjos que conciliem produção, conservação e permanência das famílias, e para a pesquisa participativa da Embrapa.</p>
+    <p><b>Cautelas de leitura.</b> A qualidade do agrupamento é modesta (silhueta de 0,20): os perfis são gradientes, e municípios próximos das fronteiras entre grupos poderiam estar em outro. Os atributos têm anos diferentes — valor da produção de 2023 a 2025, uso da terra de 2024, agricultura familiar de 2017, valor adicionado de 2021 e população de 2022.</p>
+  </div>
+  <div class="ctrl barra"><div class="grp"><span class="rot">Mapa</span><div class="seg" id="tr-modo"><button aria-pressed="true" data-v="t">Perfis municipais</button><button data-v="q">Quadrantes de coexistência</button></div></div><div class="small">Clique em um município para abri-lo no Explorador.</div></div>
+  <div class="g2b">
+    <div class="cartao"><figure class="fig" data-fig><div class="mapa-wrap" id="tr-mapa"></div><div class="leg" id="tr-leg"></div>
+      <figcaption class="fig-tit" id="tr-tit">Perfis municipais.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE, Banco Central do Brasil (Sicor) e MapBiomas; cálculo do autor.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw g"><canvas id="f-coex"></canvas></div>
+      <figcaption class="fig-tit">Posição dos municípios nos eixos do agronegócio e da bioeconomia e agricultura familiar.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE, Banco Central do Brasil (Sicor) e MapBiomas; cálculo do autor. As linhas tracejadas são as medianas dos eixos.</div></figure></div>
+  </div>
+  <div class="cartao"><div class="tab" data-tab><div class="tab-tit">Perfis municipais: municípios, valor da produção, agricultura familiar, crédito e uso da terra.</div>
+    <div style="overflow-x:auto"><table class="tab-pub" id="t-tipo"></table></div>
+    <div class="tab-fonte">Fonte: IBGE, Banco Central do Brasil (Sicor) e MapBiomas; cálculo do autor. VBP 2025 e Pronaf (média 2023–2025) em reais de 2025; estabelecimentos de 2017; população rural de 2022; dupla safra de 2025; vegetação nativa suprimida de 2019 a 2025.</div></div></div>
+</section>
+
+<!-- ═══════════ 7. COMPRAS PÚBLICAS ═══════════ -->
+<section class="sec" id="compras" data-aba="Compras públicas">
+  <div class="leitura alerta longa">
+    <div class="rot">Leitura estratégica</div>
+    <p><b>O que os dados mostram.</b> O Programa de Aquisição de Alimentos (PAA) e o Programa Nacional de Alimentação Escolar (PNAE) compraram R$ 66,9 milhões da agricultura familiar nos 337 municípios em 2022, em reais de 2025: R$ 10,0 milhões pelo PAA e R$ 56,9 milhões pelo PNAE. No município típico, o valor equivale a 3,9% do crédito do Programa Nacional de Fortalecimento da Agricultura Familiar (Pronaf). Naquele ano, 295 municípios acessaram ao menos um dos programas, e 42 não acessaram nenhum.</p>
+    <p><b>A trajetória.</b> O PAA chegou a R$ 51,1 milhões em 2015, em 194 municípios, e encolheu até R$ 10,0 milhões em 2022, em 115. Com a recriação do programa em 2023, alcançou R$ 53,1 milhões em 2024, em 265 municípios, e R$ 30,0 milhões em 2025, em 167. No PNAE, as compras da agricultura familiar subiram de R$ 43,8 milhões em 2013 para R$ 56,9 milhões em 2022, embora os repasses federais tenham caído de R$ 231 milhões para R$ 152 milhões. A lei exige que ao menos 30% dos recursos federais do PNAE comprem da agricultura familiar: a parcela de municípios que cumpriram passou de 22% em 2013 para 63% em 2022 (203 de 324 com dados).</p>
+    <p><b>Diferenças internas.</b> O painel cruza a capacidade de oferta (número de estabelecimentos familiares, acima ou abaixo da mediana de 497) com o acesso (compra pública por estabelecimento, acima ou abaixo de R$ 205). Há 78 municípios <b>subatendidos</b> — muitas famílias agricultoras e pouca compra —: 32 no Maranhão, 21 na Bahia, 21 no Tocantins e 4 no Piauí. Caxias (MA), com 3.780 estabelecimentos familiares, recebeu R$ 191 por estabelecimento; Paratinga (BA), com 3.125, R$ 18; Bom Jesus da Lapa (BA), com 3.045, menos de R$ 3. Outros 70 municípios, 58 no Maranhão, são bem atendidos. Dos 42 sem acesso, 18 estão no Tocantins e 16 no Piauí.</p>
+    <p><b>Por que acontece e o que implica.</b> As compras dependem da organização dos agricultores em associações e cooperativas, do cadastro da agricultura familiar, da capacidade da prefeitura de fazer chamadas públicas e da logística de entrega. Direcionar o PAA e o apoio às chamadas públicas para os municípios subatendidos eleva a renda das famílias com instrumentos que já existem. A Embrapa pode apoiar com boas práticas de processamento — farinha, polpas, derivados do babaçu — que ajudam os produtos a cumprir as exigências sanitárias.</p>
+    <p><b>Cautelas de leitura.</b> O Fundo Nacional de Desenvolvimento da Educação (FNDE) não publicou o PNAE municipal de 2018 nem o de 2023 em diante; por isso a classificação usa 2022. Em 2020, com as escolas fechadas na pandemia, a compra caiu. As redes estaduais de ensino foram excluídas da análise municipal (a do Tocantins comprou R$ 18,4 milhões da agricultura familiar em 2022). O PAA inclui o PAA Leite.</p>
+  </div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-paa"></canvas></div>
+      <figcaption class="fig-tit">Compras da agricultura familiar pelo PAA (2013–2025) e pelo PNAE (2013–2022) nos 337 municípios, em milhões de reais de 2025.</figcaption>
+      <div class="fig-fonte">Fonte: Ministério do Desenvolvimento e Assistência Social, Família e Combate à Fome (PAA, inclusive PAA Leite) e FNDE (PNAE, redes municipais); cálculo do autor. PNAE de 2018 e de 2023 em diante não publicados.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-pnae30"></canvas></div>
+      <figcaption class="fig-tit">Proporção de municípios que destinaram ao menos 30% dos recursos do PNAE à agricultura familiar e municípios atendidos pelo PAA, 2013–2025.</figcaption>
+      <div class="fig-fonte">Fonte: FNDE e Ministério do Desenvolvimento e Assistência Social; cálculo do autor.</div></figure></div>
+  </div>
+  <div class="g2b">
+    <div class="cartao"><figure class="fig" data-fig><div class="mapa-wrap" id="cp-mapa"></div><div class="leg" id="cp-leg"></div>
+      <figcaption class="fig-tit">Situação dos municípios nos mercados institucionais (PAA e PNAE), 2022.</figcaption>
+      <div class="fig-fonte">Fonte: FNDE, Ministério do Desenvolvimento e Assistência Social e IBGE (Censo Agropecuário 2017); cálculo do autor. Alta capacidade: número de estabelecimentos familiares acima da mediana dos municípios com acesso; subatendido: alta capacidade e compra pública por estabelecimento abaixo da mediana.</div></figure></div>
+    <div class="cartao"><div class="tab" data-tab><div class="tab-tit">Municípios subatendidos com mais estabelecimentos familiares, 2022.</div>
+      <div class="tabwrap" style="max-height:600px"><table class="tab-pub" id="t-sub"></table></div>
+      <div class="tab-fonte">Fonte: FNDE, Ministério do Desenvolvimento e Assistência Social e IBGE; cálculo do autor. Compra por estabelecimento em reais de 2025.</div></div></div>
+  </div>
+</section>
+
+<!-- ═══════════ 8. INTENSIFICAÇÃO ═══════════ -->
+<section class="sec" id="intens" data-aba="Intensificação">
+  <div class="leitura longa">
+    <div class="rot">Leitura estratégica</div>
+    <p><b>O que os dados mostram.</b> A área agrícola com dois ou mais cultivos no mesmo ano (dupla safra) passou de 28% em 2017 para 70% em 2025, segundo o MapBiomas: em 2025, 3,6 milhões de hectares tiveram dois ou mais ciclos e 1,5 milhão, um só. A área irrigada subiu de 204 mil hectares em 2013 para 674 mil em 2025 — 411 mil em pivôs centrais e 143 mil em arroz por inundação. Ao mesmo tempo, a vegetação nativa recuou de 65,1 milhões de hectares em 1985 para 53,6 milhões em 2013 e 47,7 milhões em 2024, enquanto a agricultura passou de 0,3 milhão para 5,9 milhões de hectares e as pastagens, de 3,6 milhões para 14,6 milhões.</p>
+    <p><b>Diferenças internas.</b> O Tocantins lidera a dupla safra (de 45% para 84%), seguido do Piauí (de 18% para 72%), do Maranhão (de 46% para 71%) e da Bahia (de 19% para 63%). A perda anual de vegetação nativa primária foi de 511 mil hectares em 2015, passou de 1 milhão em 2023 e ficou em 798 mil em 2025. Entre 2019 e 2025, somou 5,4 milhões de hectares: 2,0 milhões no Maranhão, 1,5 milhão no Tocantins, 1,1 milhão na Bahia e 0,8 milhão no Piauí. Por perfil, a fronteira em expansão suprimiu 1,8 milhão de hectares, a fronteira consolidada 1,7 milhão e a agricultura familiar diversificada 1,4 milhão.</p>
+    <p><b>Por que acontece.</b> A segunda safra de milho ou algodão depois da soja é a forma mais barata de produzir mais na mesma área, e se espalhou com cultivares de ciclo curto e plantio direto. Mas a intensificação não substituiu a expansão: com terra relativamente barata, abrir novas áreas continua vantajoso. O fato de 1,4 milhão de hectares terem sido suprimidos em municípios de agricultura familiar diversificada indica que a conversão já alcança territórios de base familiar, seja por arrendamento e venda de terras, seja pela abertura de pastagens.</p>
+    <p><b>O que isso implica.</b> Para conter a conversão, a regularização ambiental dos imóveis, o monitoramento e o crédito condicionado precisam caminhar com alternativas produtivas: recuperar pastagens degradadas e integrar lavoura, pecuária e floresta permite aumentar a produção sem abrir área. Para a agricultura familiar, tecnologias que elevem a produtividade das áreas já abertas e valorizem a vegetação em pé — como o extrativismo do babaçu — são parte da resposta, e estão no centro da agenda da Embrapa no Cerrado.</p>
+    <p><b>Cautelas de leitura.</b> Os dados vêm de classificação de imagens de satélite: a cobertura municipal vai até 2024 (Coleção 10) e os demais produtos até 2025 (Coleção 11). A dupla safra conta os ciclos detectados na mesma área no ano. A perda de vegetação primária não inclui a vegetação secundária e não distingue supressão autorizada de ilegal.</p>
+  </div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-dupla"></canvas></div>
+      <figcaption class="fig-tit">Área agrícola com dois ou mais ciclos de cultivo por ano, por porção estadual, 2017–2025.</figcaption>
+      <div class="fig-fonte">Fonte: MapBiomas (Coleção 11, ciclos agrícolas a 10 m); cálculo do autor.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-2safra"></canvas></div>
+      <figcaption class="fig-tit">Área de milho e de algodão de segunda safra, 2005–2025, em milhões de hectares.</figcaption>
+      <div class="fig-fonte">Fonte: MapBiomas (Coleção 11); cálculo do autor.</div></figure></div>
+  </div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-irrig"></canvas></div>
+      <figcaption class="fig-tit">Área irrigada por sistema, 1990–2025, em mil hectares.</figcaption>
+      <div class="fig-fonte">Fonte: MapBiomas (Coleção 11); cálculo do autor.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-desmat"></canvas></div>
+      <figcaption class="fig-tit">Perda anual de vegetação nativa primária e secundária, 2000–2025, em mil hectares.</figcaption>
+      <div class="fig-fonte">Fonte: MapBiomas (Coleção 11, desmatamento anual); cálculo do autor.</div></figure></div>
+  </div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-uso"></canvas></div>
+      <figcaption class="fig-tit">Área de agricultura, de pastagem e de vegetação nativa nos 337 municípios, 1985–2024, em milhões de hectares.</figcaption>
+      <div class="fig-fonte">Fonte: MapBiomas (Coleção 10); cálculo do autor.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="f-desmat-tipo"></canvas></div>
+      <figcaption class="fig-tit">Vegetação nativa primária suprimida de 2019 a 2025 por perfil municipal e por quadrante de coexistência, em milhões de hectares.</figcaption>
+      <div class="fig-fonte">Fonte: MapBiomas (Coleção 11); cálculo do autor.</div></figure></div>
+  </div>
+</section>
+
+<!-- ═══════════ 9. EXPLORADOR ═══════════ -->
+<section class="sec" id="explorador" data-aba="Explorador">
+  <div class="cartao">
+    <h3>Como usar o explorador</h3>
+    <p>Escolha o <b>nível</b> de análise — um município, uma região do IBGE (microrregião, mesorregião, região imediata ou intermediária), a porção de um estado no Matopiba, um perfil municipal ou um quadrante de coexistência — e digite o nome no campo de busca; acentos e maiúsculas não importam. Também é possível clicar em um município em qualquer mapa do painel ou em uma linha da tabela no fim desta aba.</p>
+    <p>Para cada unidade, o painel monta um dossiê: indicadores principais, localização no mapa, uma leitura automática que compara a unidade com o município típico do seu estado, do seu perfil e do Matopiba, a composição do valor da produção por cadeia e por produto em 2025, a economia e a população, as compras públicas e as séries de 2013 a 2025. Nos agregados, os valores são a soma dos municípios do Matopiba que fazem parte da unidade; quando uma região do IBGE fica só em parte dentro do recorte, um aviso informa quantos municípios foram considerados.</p>
+  </div>
+  <div class="ctrl barra">
+    <div class="grp"><label class="rot" for="ex-nivel">Nível</label><select id="ex-nivel"></select></div>
+    <div class="grp cb-grp"><label class="rot" for="ex-busca" id="ex-busca-rot">Município</label>
+      <div class="cb"><input type="text" id="ex-busca" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ex-opcoes" autocomplete="off" spellcheck="false" placeholder="Digite o nome">
+        <ul id="ex-opcoes" role="listbox" aria-label="Resultados da busca" hidden></ul></div></div>
+  </div>
+  <div class="cartao" id="ex-card">
+    <div class="ex-cab">
+      <div>
+        <h3 id="ex-nome" style="margin-top:0">Município</h3>
+        <div id="ex-chips"></div>
+        <div class="ficha-mun" id="ex-fichas"></div>
+      </div>
+      <figure class="fig ex-loc" data-fig><div id="ex-mapa"></div>
+        <figcaption class="fig-tit">Localização no Matopiba (em azul).</figcaption></figure>
+    </div>
+    <div class="leitura" id="ex-leit" style="margin-top:14px"><div class="rot">Leitura automática</div><div id="ex-leit-txt"></div></div>
+  </div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw xs"><canvas id="ex-comp"></canvas></div>
+      <figcaption class="fig-tit" id="ex-comp-tit">Composição do valor bruto da produção por cadeia, 2025.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM, PEVS e PPM); cálculo do autor. Reais de 2025. QL = quociente locacional médio de 2023 a 2025 (acima de 1 indica especialização em relação ao Matopiba).</div></figure>
+      <div class="tabwrap baixa"><table class="tab-pub" id="ex-t-cad"></table></div></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="ex-prod"></canvas></div>
+      <figcaption class="fig-tit" id="ex-prod-tit">Principais produtos no valor da produção, 2025.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM, PEVS, PPM e aquicultura), 2025; cálculo do autor. Participações calculadas sobre a soma dos produtos.</div></figure>
+      <div class="tabwrap baixa"><table class="tab-pub" id="ex-t-prod"></table></div></div>
+  </div>
+  <div class="g2">
+    <div class="cartao"><h4 style="margin-top:0">Economia e população</h4><div class="ficha-mun dois" id="ex-eco"></div>
+      <div class="fig-fonte">Fonte: IBGE (PIB dos Municípios, Pesquisa da Pecuária Municipal 2025, Censo Demográfico 2022, estimativas de população 2025 e Censo Agropecuário 2017); cálculo do autor.</div></div>
+    <div class="cartao"><h4 style="margin-top:0">Compras públicas da agricultura familiar</h4><div id="ex-compras"></div>
+      <div class="fig-fonte">Fonte: FNDE (PNAE, redes municipais de ensino) e Ministério do Desenvolvimento e Assistência Social (PAA); cálculo do autor. A classificação usa os valores de 2022, último ano com PAA e PNAE publicados.</div></div>
+  </div>
+  <div class="cartao" id="ex-membros-card" hidden><div class="tab" data-tab><div class="tab-tit" id="ex-membros-tit">Municípios do grupo.</div>
+    <div class="tabwrap"><table class="tab-pub" id="ex-membros"></table></div>
+    <div class="tab-fonte">Fonte: IBGE e Banco Central do Brasil (Sicor); cálculo do autor. Reais de 2025. Clique em uma linha para abrir o município.</div></div></div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="ex-vbp"></canvas></div>
+      <figcaption class="fig-tit" id="ex-vbp-tit">Valor bruto da produção por cadeia, 2013–2025.</figcaption>
+      <div class="fig-fonte">Fonte: IBGE (PAM, PEVS e PPM); cálculo do autor. Milhões de reais de 2025.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw"><canvas id="ex-cred"></canvas></div>
+      <figcaption class="fig-tit" id="ex-cred-tit">Crédito rural por programa, 2013–2025.</figcaption>
+      <div class="fig-fonte">Fonte: Banco Central do Brasil (Sicor); cálculo do autor. Milhões de reais de 2025. Os valores de 2016 são baixos em todo o território, provável problema de registro.</div></figure></div>
+  </div>
+  <div class="g2">
+    <div class="cartao"><figure class="fig" data-fig><div class="cw m"><canvas id="ex-inst"></canvas></div>
+      <figcaption class="fig-tit" id="ex-inst-tit">Compras públicas da agricultura familiar (PAA e PNAE), 2013–2025.</figcaption>
+      <div class="fig-fonte">Fonte: Ministério do Desenvolvimento e Assistência Social e FNDE; cálculo do autor. Mil reais de 2025. O PNAE de 2018 e de 2023 em diante não foi publicado.</div></figure></div>
+    <div class="cartao"><figure class="fig" data-fig><div class="cw m"><canvas id="ex-terra"></canvas></div>
+      <figcaption class="fig-tit" id="ex-terra-tit">Dupla safra e vegetação nativa primária suprimida, 2013–2025.</figcaption>
+      <div class="fig-fonte">Fonte: MapBiomas (Coleção 11); cálculo do autor.</div></figure></div>
+  </div>
+  <div class="cartao"><div class="tab" data-tab><div class="tab-tit" id="t-mun-tit">Os 337 municípios do Matopiba: principais indicadores.</div>
+    <div class="ctrl" style="margin-top:6px">
+      <div class="grp"><label class="rot" for="tb-uf">Estado</label><select id="tb-uf"><option value="">Todos</option><option value="BA">Bahia</option><option value="MA">Maranhão</option><option value="PI">Piauí</option><option value="TO">Tocantins</option></select></div>
+      <div class="grp"><label class="rot" for="tb-tipo">Perfil</label><select id="tb-tipo"><option value="">Todos</option></select></div>
+      <div class="grp"><label class="rot" for="tb-quad">Quadrante</label><select id="tb-quad"><option value="">Todos</option></select></div>
+      <div class="grp"><label class="rot" for="tb-busca">Buscar</label><input type="text" id="tb-busca" placeholder="Nome"></div>
+      <button class="btn sec2" id="tb-csv" type="button">Baixar tabela (CSV)</button>
+    </div>
+    <div class="tabwrap"><table class="tab-pub" id="t-mun"></table></div>
+    <div class="tab-fonte">Fonte: IBGE, Banco Central do Brasil (Sicor), FNDE, Ministério do Desenvolvimento e Assistência Social e MapBiomas; cálculo do autor. Valores em reais de 2025. A tabela segue o nível escolhido acima; nos agregados, os filtros de estado, perfil e quadrante selecionam os municípios que entram na soma. Clique no cabeçalho para ordenar e na linha para abrir o dossiê.</div></div></div>
+</section>
+
+<!-- ═══════════ 10. METODOLOGIA ═══════════ -->
+<section class="sec" id="metodo" data-aba="Metodologia">
+  <div class="cartao">
+    <h2>Metodologia e fontes</h2>
+    <p>Este painel acompanha o documento <b>Relatório de Conjuntura da Agricultura Familiar no Matopiba</b> (Série Documentos, Embrapa Maranhão), que detalha os métodos, os resultados e a literatura. O universo são os 337 municípios do Decreto nº 8.447/2015; o painel municipal vai de 2013 a 2025, com séries mais longas para o uso da terra (desde 1985) e para a agrodinâmica (desde 2005).</p>
+    <h3>Anos de referência</h3>
+    <div style="overflow-x:auto"><table class="tab-pub" id="t-anos"></table></div>
+    <h3>Métodos</h3>
+    <p><b>Valor bruto da produção:</b> soma do valor das lavouras (PAM, tabela 5457), da extração vegetal (PEVS, tabela 289, só produtos individuais), dos produtos de origem animal e da aquicultura (PPM, tabelas 74 e 3940), corrigido pelo IPCA médio anual para reais de 2025. Na aquicultura, a partir de 2025 a tabela 3940 traz também o subtotal "Peixes", que soma as espécies de peixe; o painel usa só o total da tabela, para não contar o mesmo valor duas vezes.</p>
+    <p><b>Quociente locacional:</b> participação da cadeia no valor do município dividida pela participação da cadeia no valor do Matopiba.</p>
+    <div class="eq">QL<sub>i,m</sub> = (VBP<sub>i,m</sub> / VBP<sub>m</sub>) ÷ (VBP<sub>i</sub> / VBP)</div>
+    <p><b>Decomposição do crescimento (Esteban-Marquillas, 1972):</b> a variação do valor de cada porção estadual é a soma dos efeitos regional, estrutural, competitivo e alocativo, com a estrutura homotética calculada pela composição do Matopiba.</p>
+    <div class="eq">ΔX<sub>r</sub> = X<sub>r</sub>·G + Σ<sub>i</sub> X<sub>ri</sub>(g<sub>i</sub> − G) + Σ<sub>i</sub> X*<sub>ri</sub>(g<sub>ri</sub> − g<sub>i</sub>) + Σ<sub>i</sub> (X<sub>ri</sub> − X*<sub>ri</sub>)(g<sub>ri</sub> − g<sub>i</sub>)</div>
+    <p><b>Convergência:</b> regressão da taxa anual de crescimento da produtividade da terra (2013–2025) sobre o logaritmo da produtividade inicial; erros-padrão robustos; meia-vida = ln 2 ÷ λ, com λ = −ln(1 + βT) ÷ T.</p>
+    <p><b>Agrodinâmica (Garagorry e Chaib Filho, 2008):</b> quartéis pelo menor conjunto de municípios que acumula 25%, 50% e 75% da produção; indicador de concentração K/(K−1) × ½Σ|f<sub>m</sub> − 1/K|; distância L1 = ½Σ|p − q|; distância de Cantor = |A Δ B| ÷ |A ∪ B|; centro de gravidade ponderado pelo volume.</p>
+    <p><b>Tipologia:</b> k-means com cinco grupos sobre onze atributos padronizados (participação de grãos e da sociobiodiversidade no VBP 2023–2025; agricultura, pastagem, vegetação nativa e expansão agrícola do MapBiomas, 1985–2024; participação da agricultura familiar em área e estabelecimentos e de estabelecimentos do grupo B do Pronaf, 2017; peso da agropecuária no valor adicionado, 2021; população rural, 2022).</p>
+    <p><b>Coexistência:</b> eixo do agronegócio (grãos, área agrícola, expansão, escala do VBP e do crédito) e eixo da bioeconomia e agricultura familiar (participação familiar em área e estabelecimentos, sociobiodiversidade, vegetação nativa, população rural e grupo B), normalizados de 0 a 1; índice = média geométrica; quadrantes pelas medianas.</p>
+    <h3>Limites</h3>
+    <p>O Censo Agropecuário 2017 é a única fonte que separa a agricultura familiar por município. O valor da pecuária no IBGE não inclui a venda de animais. O PNAE municipal de 2018 e de 2023 em diante não foi publicado pelo FNDE; as compras das redes estaduais de ensino foram excluídas da análise municipal. Os valores de crédito de 2016 são baixos em todas as linhas, provável problema de registro. Os microdados do Sicor não identificam o município de todas as operações e são usados apenas no nível estadual. A cobertura da terra por município vai até 2024 (Coleção 10 do MapBiomas); os demais produtos do MapBiomas, até 2025 (Coleção 11).</p>
+    <h3>Glossário</h3>
+    <dl class="glossario">
+      <dt>Valor bruto da produção (VBP)</dt><dd>Valor, a preços recebidos pelo produtor, do que as lavouras, a extração vegetal, a aquicultura e os produtos de origem animal geraram no ano.</dd>
+      <dt>Pronaf</dt><dd>Programa Nacional de Fortalecimento da Agricultura Familiar, linha de crédito rural com juros subsidiados para agricultores familiares; o grupo B é o microcrédito para as famílias de menor renda.</dd>
+      <dt>PAA e PNAE</dt><dd>Programa de Aquisição de Alimentos e Programa Nacional de Alimentação Escolar; o PNAE deve destinar ao menos 30% dos recursos federais à compra de produtos da agricultura familiar.</dd>
+      <dt>Dupla safra</dt><dd>Duas ou mais lavouras na mesma área no mesmo ano, como soja seguida de milho.</dd>
+      <dt>G50</dt><dd>Menor grupo de municípios que concentra metade da produção de um produto em um ano.</dd>
+      <dt>Centro de gravidade</dt><dd>Ponto médio geográfico da produção, ponderado pelo volume de cada município.</dd>
+    </dl>
+    <h3>Fontes de dados</h3>
+    <div class="lista-ref">
+      <p>BANCO CENTRAL DO BRASIL. Matriz de Dados do Crédito Rural (Sicor) e microdados de operações. Brasília, DF, 2026.</p>
+      <p>FNDE. PNAE: dados da agricultura familiar. Brasília, DF, 2026.</p>
+      <p>IBGE. Produção Agrícola Municipal; Produção da Extração Vegetal e da Silvicultura; Pesquisa da Pecuária Municipal; Censo Agropecuário 2017; Censo Demográfico 2022; Produto Interno Bruto dos Municípios. Rio de Janeiro, 2019–2026.</p>
+      <p>MAPBIOMAS. Coleções 10 e 11 da série anual de mapas de cobertura e uso da terra do Brasil; módulos de agricultura, irrigação e desmatamento. 2025–2026.</p>
+      <p>MINISTÉRIO DO DESENVOLVIMENTO E ASSISTÊNCIA SOCIAL, FAMÍLIA E COMBATE À FOME. Programa de Aquisição de Alimentos: execução municipal. Brasília, DF, 2026.</p>
+      <p>ESTEBAN-MARQUILLAS, J. M. A reinterpretation of shift-share analysis. Regional and Urban Economics, v. 2, n. 3, p. 249-255, 1972.</p>
+      <p>GARAGORRY, F. L.; CHAIB FILHO, H. Elementos de agrodinâmica. Brasília, DF: Embrapa, 2008.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<section class="ficha" id="ficha"></section>
+<footer id="rodape"></footer>
+<div id="tip"></div>
+
+<script src="conjuntura-af-matopiba.js"></script>
+</body>
+</html>

@@ -155,7 +155,7 @@
     el.innerHTML = `<div class="ficha-in">
       <div><h5>Sobre esta publicação</h5>
         <b>${o.titulo}</b><br>Embrapa Maranhão · Centro de Inteligência Territorial e Estratégica do Maranhão (CITE-MA)<br>São Luís, MA, ${o.ano}
-        <div style="margin-top:10px">Publicação digital: painel interativo (HTML)<br>Dados atualizados automaticamente; última atualização: <span class="ficha-atual">${o.atualizado || '…'}</span></div></div>
+        <div style="margin-top:10px">Publicação digital: painel interativo (HTML)<br>${o.modoAtualizacao || 'Dados atualizados automaticamente'}; última atualização: <span class="ficha-atual">${o.atualizado || '…'}</span></div></div>
       <div><h5>Autoria e responsabilidade</h5>
         ${autores.map(a => `<b>${a.nome}</b><br>${a.detalhe}<br><a href="${a.url}" target="_blank" rel="noopener">Perfil na Embrapa</a>`).join('<br><br>')}
         ${o.notaFontes ? `<div style="margin-top:10px">${o.notaFontes}</div>` : ''}</div>
@@ -188,6 +188,7 @@
       <div><h6>Painéis</h6><ul>
         <li><a href="${r}paineis/babacu-quebradeiras.html">Babaçu e quebradeiras de coco</a></li>
         <li><a href="${r}paineis/roca-sustentavel.html">Roça Sustentável</a></li>
+        <li><a href="${r}paineis/conjuntura-af-matopiba.html">Agricultura familiar no Matopiba</a></li>
         <li><a href="https://aluisiopereirae.github.io/guiapi/" target="_blank" rel="noopener">Guia de abelhas sem ferrão</a></li>
         <li><a href="${r}index.html#paineis">Todos os painéis</a></li></ul></div>
       <div><h6>CITE-MA</h6><ul>

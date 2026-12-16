@@ -1,105 +1,133 @@
 {
-  "_instrucoes": "Catálogo do Portal CITE-MA. Para publicar um novo painel, acrescente um objeto à lista 'paineis' (a ordem da lista é a ordem de exibição). Campos: id (único, sem espaços), titulo, subtitulo, resumo (2 a 4 frases em linguagem simples), tema (deve existir em 'temas'), url (caminho interno, ex.: 'paineis/arquivo.html', ou endereço externo completo), externo (true quando hospedado fora deste site), status ('publicado' ou 'em-preparacao'), publicado_em (AAAA-MM), atualizacao (texto curto), destaques (lista de 2 a 4 itens), fontes (texto curto) e autores (nome, vinculo, url do perfil na Embrapa) e imagem (miniatura 16:9 em img/, ex.: captura de tela do painel).",
-  "temas": {
-    "sociobiodiversidade": {
-      "nome": "Sociobiodiversidade",
-      "cor": "#155a9e"
-    },
-    "agricultura-familiar": {
-      "nome": "Agricultura familiar",
-      "cor": "#008351"
-    },
-    "biodiversidade": {
-      "nome": "Biodiversidade",
-      "cor": "#8a6500"
-    }
+ "_instrucoes": "Catálogo do Portal CITE-MA. Para publicar um novo painel, acrescente um objeto à lista 'paineis' (a ordem da lista é a ordem de exibição). Campos: id (único, sem espaços), titulo, subtitulo, resumo (2 a 4 frases em linguagem simples), tema (deve existir em 'temas'), url (caminho interno, ex.: 'paineis/arquivo.html', ou endereço externo completo), externo (true quando hospedado fora deste site), status ('publicado' ou 'em-preparacao'), publicado_em (AAAA-MM), atualizacao (texto curto), destaques (lista de 2 a 4 itens), fontes (texto curto) e autores (nome, vinculo, url do perfil na Embrapa) e imagem (miniatura 16:9 em img/, ex.: captura de tela do painel).",
+ "temas": {
+  "sociobiodiversidade": {
+   "nome": "Sociobiodiversidade",
+   "cor": "#155a9e"
   },
-  "paineis": [
+  "agricultura-familiar": {
+   "nome": "Agricultura familiar",
+   "cor": "#008351"
+  },
+  "biodiversidade": {
+   "nome": "Biodiversidade",
+   "cor": "#8a6500"
+  }
+ },
+ "paineis": [
+  {
+   "id": "babacu-quebradeiras",
+   "titulo": "Babaçu e quebradeiras de coco",
+   "subtitulo": "Poder de compra, política de preços mínimos e captura de valor na cadeia do babaçu",
+   "resumo": "Mostra, mês a mês desde 2014, quantos dias de quebra de coco uma quebradeira precisa trabalhar para comprar uma cesta básica no Maranhão, no Pará, no Tocantins, no Piauí e no Ceará — o Índice da Cesta Básica da Quebradeira (ICBQ). Explica o que move esse esforço, avalia se o preço mínimo da Política de Garantia de Preços Mínimos para os Produtos da Sociobiodiversidade (PGPM-Bio) chega à quebradeira e calcula quanto do valor do óleo de babaçu fica com quem coleta e quebra o coco.",
+   "tema": "sociobiodiversidade",
+   "url": "paineis/babacu-quebradeiras.html",
+   "externo": false,
+   "status": "publicado",
+   "publicado_em": "2026-11",
+   "atualizacao": "Automática, nos dias 5 e 20 de cada mês",
+   "destaques": [
+    "Índice da Cesta Básica da Quebradeira por estado",
+    "Preço pago × preço mínimo da PGPM-Bio",
+    "Participação da quebradeira no preço do óleo exportado",
+    "Babaçu, soja e pasto na disputa pela terra"
+   ],
+   "fontes": "Conab, DIEESE, Banco Central do Brasil, MAPA, Comexstat, MapBiomas",
+   "autores": [
     {
-      "id": "babacu-quebradeiras",
-      "titulo": "Babaçu e quebradeiras de coco",
-      "subtitulo": "Poder de compra, política de preços mínimos e captura de valor na cadeia do babaçu",
-      "resumo": "Mostra, mês a mês desde 2014, quantos dias de quebra de coco uma quebradeira precisa trabalhar para comprar uma cesta básica no Maranhão, no Pará, no Tocantins, no Piauí e no Ceará — o Índice da Cesta Básica da Quebradeira (ICBQ). Explica o que move esse esforço, avalia se o preço mínimo da Política de Garantia de Preços Mínimos para os Produtos da Sociobiodiversidade (PGPM-Bio) chega à quebradeira e calcula quanto do valor do óleo de babaçu fica com quem coleta e quebra o coco.",
-      "tema": "sociobiodiversidade",
-      "url": "paineis/babacu-quebradeiras.html",
-      "externo": false,
-      "status": "publicado",
-      "publicado_em": "2026-11",
-      "atualizacao": "Automática, nos dias 5 e 20 de cada mês",
-      "destaques": [
-        "Índice da Cesta Básica da Quebradeira por estado",
-        "Preço pago × preço mínimo da PGPM-Bio",
-        "Participação da quebradeira no preço do óleo exportado",
-        "Babaçu, soja e pasto na disputa pela terra"
-      ],
-      "fontes": "Conab, DIEESE, Banco Central do Brasil, MAPA, Comexstat, MapBiomas",
-      "autores": [
-        {
-          "nome": "José Guilherme Leite Thurler",
-          "vinculo": "Economista, Embrapa Maranhão",
-          "url": "https://www.embrapa.br/equipe/-/empregado/364225/jose-guilherme-leite-thurler"
-        }
-      ],
-      "imagem": "img/capa-babacu.jpg"
-    },
-    {
-      "id": "roca-sustentavel",
-      "titulo": "Roça Sustentável",
-      "subtitulo": "Preços, previsões e viabilidade econômica da mandioca e das culturas consorciadas no Maranhão",
-      "resumo": "Reúne os preços da mandioca, da farinha e dos grãos do consórcio no Maranhão, projeta sua evolução para os próximos meses com modelos estatísticos e de aprendizado de máquina e calcula a viabilidade econômica de um hectare da Roça Sustentável — sistema que cultiva mandioca em rotação com milho ou arroz e feijão-caupi, sem uso do fogo, e que tem como referência a tecnologia Sistema Bragantino. Ajuda a decidir entre vender a raiz ou fazer farinha e a avaliar o risco de cada arranjo de cultivo.",
-      "tema": "agricultura-familiar",
-      "url": "paineis/roca-sustentavel.html",
-      "externo": false,
-      "status": "publicado",
-      "publicado_em": "2026-11",
-      "atualizacao": "Automática, nos dias 5 e 20 de cada mês",
-      "destaques": [
-        "Previsão de preços com intervalo de confiança",
-        "Decisão entre raiz in natura e farinha",
-        "Valor presente líquido e risco por arranjo",
-        "Comparação entre Ceasas de dez estados"
-      ],
-      "fontes": "Conab, Banco Central do Brasil, IBGE, NASA POWER, MAPA",
-      "autores": [
-        {
-          "nome": "José Guilherme Leite Thurler",
-          "vinculo": "Economista, Embrapa Maranhão",
-          "url": "https://www.embrapa.br/equipe/-/empregado/364225/jose-guilherme-leite-thurler"
-        }
-      ],
-      "imagem": "img/capa-roca.jpg"
-    },
-    {
-      "id": "guia-abelhas-sem-ferrao",
-      "titulo": "Guia de abelhas sem ferrão do Maranhão",
-      "subtitulo": "Espécies de meliponíneos com ocorrência no estado",
-      "resumo": "Guia das 63 espécies de abelhas sem ferrão registradas no Maranhão, com nomes conferidos no Catálogo Moure, fichas biológicas, fotos e registros por município. Indica quais espécies podem ser criadas na meliponicultura, onde fazem seus ninhos e quais cultivos polinizam, e traz um atlas anatômico e orientações sobre a criação legal.",
-      "tema": "biodiversidade",
-      "url": "https://aluisiopereirae.github.io/guiapi/",
-      "externo": true,
-      "status": "publicado",
-      "publicado_em": "2026-11",
-      "atualizacao": "Revisões periódicas da lista de espécies",
-      "destaques": [
-        "63 espécies de 19 gêneros",
-        "Fichas com fotos e registros por município",
-        "Espécies manejáveis e cultivos polinizados",
-        "Atlas anatômico e criação legal"
-      ],
-      "fontes": "Catálogo Moure, registros de ocorrência e literatura especializada",
-      "autores": [
-        {
-          "nome": "Aluisio José Pereira",
-          "vinculo": "Pesquisador, Embrapa Maranhão",
-          "url": "https://www.embrapa.br/equipe/-/empregado/364662/aluisio-jose-pereira"
-        },
-        {
-          "nome": "Alexandre Piccinini",
-          "vinculo": "Pesquisador, Embrapa Maranhão",
-          "url": "https://www.embrapa.br/equipe/-/empregado/364404/alexandre-piccinini"
-        }
-      ],
-      "imagem": "img/capa-guiapi.jpg"
+     "nome": "José Guilherme Leite Thurler",
+     "vinculo": "Economista, Embrapa Maranhão",
+     "url": "https://www.embrapa.br/equipe/-/empregado/364225/jose-guilherme-leite-thurler"
     }
-  ]
+   ],
+   "imagem": "img/capa-babacu.jpg"
+  },
+  {
+   "id": "roca-sustentavel",
+   "titulo": "Roça Sustentável",
+   "subtitulo": "Preços, previsões e viabilidade econômica da mandioca e das culturas consorciadas no Maranhão",
+   "resumo": "Reúne os preços da mandioca, da farinha e dos grãos do consórcio no Maranhão, projeta sua evolução para os próximos meses com modelos estatísticos e de aprendizado de máquina e calcula a viabilidade econômica de um hectare da Roça Sustentável — sistema que cultiva mandioca em rotação com milho ou arroz e feijão-caupi, sem uso do fogo, e que tem como referência a tecnologia Sistema Bragantino. Ajuda a decidir entre vender a raiz ou fazer farinha e a avaliar o risco de cada arranjo de cultivo.",
+   "tema": "agricultura-familiar",
+   "url": "paineis/roca-sustentavel.html",
+   "externo": false,
+   "status": "publicado",
+   "publicado_em": "2026-11",
+   "atualizacao": "Automática, nos dias 5 e 20 de cada mês",
+   "destaques": [
+    "Previsão de preços com intervalo de confiança",
+    "Decisão entre raiz in natura e farinha",
+    "Valor presente líquido e risco por arranjo",
+    "Comparação entre Ceasas de dez estados"
+   ],
+   "fontes": "Conab, Banco Central do Brasil, IBGE, NASA POWER, MAPA",
+   "autores": [
+    {
+     "nome": "José Guilherme Leite Thurler",
+     "vinculo": "Economista, Embrapa Maranhão",
+     "url": "https://www.embrapa.br/equipe/-/empregado/364225/jose-guilherme-leite-thurler"
+    }
+   ],
+   "imagem": "img/capa-roca.jpg"
+  },
+  {
+   "id": "conjuntura-af-matopiba",
+   "titulo": "Agricultura familiar no Matopiba",
+   "subtitulo": "Conjuntura econômica e territorial dos 337 municípios, 2013–2025",
+   "resumo": "Mostra, para os 337 municípios da delimitação oficial do Matopiba, quanto e onde se produz, para onde vai o crédito rural e o Pronaf, como os produtos e o crédito se deslocam entre os municípios (agrodinâmica), quanto as compras públicas (PAA e PNAE) alcançam a agricultura familiar e como a fronteira se intensifica e avança sobre o Cerrado, com mapas dinâmicos de 2013 a 2025 e um explorador municipal.",
+   "tema": "agricultura-familiar",
+   "url": "paineis/conjuntura-af-matopiba.html",
+   "externo": false,
+   "status": "publicado",
+   "publicado_em": "2026-12",
+   "atualizacao": "Anual, com a publicação de novos dados do IBGE, do Banco Central e do FNDE",
+   "destaques": [
+    "Mapa dinâmico de 17 indicadores, 2013–2025, com leitura automática",
+    "Crédito rural e concentração do Pronaf na pecuária",
+    "Agrodinâmica de 12 produtos e do crédito",
+    "Cinco perfis municipais e 61 municípios de alta coexistência",
+    "Explorador por município, região do IBGE, estado, perfil e quadrante"
+   ],
+   "fontes": "IBGE, Banco Central do Brasil (Sicor), FNDE, Ministério do Desenvolvimento e Assistência Social, MapBiomas",
+   "autores": [
+    {
+     "nome": "José Guilherme Leite Thurler",
+     "vinculo": "Economista, Embrapa Maranhão",
+     "url": "https://www.embrapa.br/equipe/-/empregado/364225/jose-guilherme-leite-thurler"
+    }
+   ],
+   "imagem": "img/capa-matopiba.jpg"
+  },
+  {
+   "id": "guia-abelhas-sem-ferrao",
+   "titulo": "Guia de abelhas sem ferrão do Maranhão",
+   "subtitulo": "Espécies de meliponíneos com ocorrência no estado",
+   "resumo": "Guia das 63 espécies de abelhas sem ferrão registradas no Maranhão, com nomes conferidos no Catálogo Moure, fichas biológicas, fotos e registros por município. Indica quais espécies podem ser criadas na meliponicultura, onde fazem seus ninhos e quais cultivos polinizam, e traz um atlas anatômico e orientações sobre a criação legal.",
+   "tema": "biodiversidade",
+   "url": "https://aluisiopereirae.github.io/guiapi/",
+   "externo": true,
+   "status": "publicado",
+   "publicado_em": "2026-11",
+   "atualizacao": "Revisões periódicas da lista de espécies",
+   "destaques": [
+    "63 espécies de 19 gêneros",
+    "Fichas com fotos e registros por município",
+    "Espécies manejáveis e cultivos polinizados",
+    "Atlas anatômico e criação legal"
+   ],
+   "fontes": "Catálogo Moure, registros de ocorrência e literatura especializada",
+   "autores": [
+    {
+     "nome": "Aluisio José Pereira",
+     "vinculo": "Pesquisador, Embrapa Maranhão",
+     "url": "https://www.embrapa.br/equipe/-/empregado/364662/aluisio-jose-pereira"
+    },
+    {
+     "nome": "Alexandre Piccinini",
+     "vinculo": "Pesquisador, Embrapa Maranhão",
+     "url": "https://www.embrapa.br/equipe/-/empregado/364404/alexandre-piccinini"
+    }
+   ],
+   "imagem": "img/capa-guiapi.jpg"
+  }
+ ]
 }
